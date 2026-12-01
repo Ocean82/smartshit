@@ -81,6 +81,36 @@ test('F4 cycles absolute markers and a signature hint follows the call', async (
   await expect(page.getByLabel('Formula')).toHaveValue('=SUM(A1, B$2')
 })
 
+test('name box selects ranges and flags unknown names', async ({ page }) => {
+  await gotoApp(page)
+  const nameBtn = page.getByTitle(/Name Box/)
+  await nameBtn.click()
+  await page.keyboard.type('B2:D4')
+  await page.keyboard.press('Enter')
+  await expect(nameBtn).toHaveText('B2:D4')
+  await nameBtn.click()
+  await page.keyboard.type('nonsense')
+  await page.keyboard.press('Enter')
+  const box = page.getByLabel('Cell reference (Go to cell)')
+  await expect(box).toHaveAttribute('aria-invalid', 'true')
+  await page.keyboard.press('Escape')
+  await expect(nameBtn).toHaveText('B2:D4')
+})
+
+test('formula bar expands to show a long formula', async ({ page }) => {
+  await gotoApp(page)
+  await cell(page, 'A1').click()
+  const bar = page.getByLabel('Formula')
+  await bar.click()
+  await page.keyboard.type('=' + 'SUM(A1)+'.repeat(20) + '1')
+  const collapsed = (await bar.boundingBox())!.height
+  await page.getByRole('button', { name: 'Expand editor' }).click()
+  await expect(bar).toBeFocused() // expanding must not end the edit
+  expect((await bar.boundingBox())!.height).toBeGreaterThan(collapsed * 2)
+  await page.getByRole('button', { name: 'Collapse editor' }).click()
+  await expect(bar).toHaveValue(/^=SUM\(A1\)\+.*\+1$/)
+})
+
 test('formula bar can be edited and Enter commits', async ({ page }) => {
   await gotoApp(page)
   await editCell(page, 'A1', '5')

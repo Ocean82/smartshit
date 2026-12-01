@@ -95,7 +95,7 @@ export function activeCall(value: string): { name: string; argIndex: number } | 
 }
 
 /** Apply F4 to the formula input that has focus; keeps the caret on the toggled reference. */
-export function toggleAbsoluteAtCaret(input: HTMLInputElement): void {
+export function toggleAbsoluteAtCaret(input: HTMLInputElement | HTMLTextAreaElement): void {
   const st = useStore.getState();
   const res = cycleRefAbsolute(st.editValue, input.selectionEnd ?? st.editValue.length);
   if (!res) return;
@@ -120,7 +120,7 @@ export function tryStartPoint(row: number, col: number, e: { target: EventTarget
   if (!st.editingCell || !st.editValue.startsWith('=')) return false;
   if (e.target instanceof Element && e.target.closest('[data-cell-editor]')) return false;
   const input = document.activeElement;
-  if (!(input instanceof HTMLInputElement) || !input.matches('[data-cell-editor], [data-formula-bar-input]')) return false;
+  if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) || !input.matches('[data-cell-editor], [data-formula-bar-input]')) return false;
 
   const apply = (r: number, c: number) => {
     const text = r === row && c === col

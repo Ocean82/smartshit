@@ -168,3 +168,14 @@ export function shiftNamedRangesOnSheet(
   }
   return out
 }
+
+/** Resolve name-box text (A1, $A$1:C3, or a named range) to a selection and optional target sheet. */
+export function resolveNameBoxInput(raw: string, namedRanges: NamedRange[]): { sheetId: string | null; sel: Selection } | null {
+  const named = namedRanges.find((n) => n.name.toLowerCase() === raw.trim().toLowerCase())
+  const range = normalizeRangeText(named ? named.range : raw)
+  if (!range) return null
+  const [a, b] = range.replace(/\$/g, '').split(':').map((p) => tryCellToRef(p))
+  const end = b ?? a
+  if (!a || !end) return null
+  return { sheetId: named?.sheetId ?? null, sel: { startRow: a.row, startCol: a.col, endRow: end.row, endCol: end.col } }
+}

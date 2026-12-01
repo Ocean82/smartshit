@@ -3,6 +3,7 @@ import {
   expandNamedRangesInFormula,
   isValidNamedRangeName,
   normalizeRangeText,
+  resolveNameBoxInput,
   selectionToAbsRange,
   shiftA1Range,
   shiftNamedRangesOnSheet,
@@ -70,5 +71,18 @@ describe('shiftNamedRangesOnSheet / shiftA1Range', () => {
   it('drops a name whose only row was deleted', () => {
     const names = [{ name: 'One', sheetId: 's1', range: '$A$1' }]
     expect(shiftNamedRangesOnSheet(names, 's1', 'row', 0, 'delete')).toEqual([])
+  })
+})
+
+describe('resolveNameBoxInput', () => {
+  const names = [{ name: 'Sales', sheetId: 's2', range: '$B$2:$B$9' }]
+  it('resolves cells, ranges and named ranges', () => {
+    expect(resolveNameBoxInput('b10', names)).toEqual({ sheetId: null, sel: { startRow: 9, startCol: 1, endRow: 9, endCol: 1 } })
+    expect(resolveNameBoxInput('A1:C3', names)?.sel).toEqual({ startRow: 0, startCol: 0, endRow: 2, endCol: 2 })
+    expect(resolveNameBoxInput('sales', names)).toEqual({ sheetId: 's2', sel: { startRow: 1, startCol: 1, endRow: 8, endCol: 1 } })
+  })
+  it('rejects junk', () => {
+    expect(resolveNameBoxInput('hello', names)).toBeNull()
+    expect(resolveNameBoxInput('A0', names)).toBeNull()
   })
 })

@@ -5,13 +5,14 @@
  * Shows:
  * - Cell reference (e.g., "A1") or range (e.g., "A1:C3") on the left
  * - Formula/value content on the right (editable)
- * - Cancel (X) and Confirm (✓) buttons when editing
+ * - Cancel (X) and Confirm (âœ“) buttons when editing
  */
 import React, { useCallback, useRef, useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { colToLetter, refToCell, cellToRef } from '@/engine/spreadsheet';
-import { X, Check, FunctionSquare } from 'lucide-react';
+import { resolveNameBoxInput } from '@/lib/namedRanges';
+import { X, Check, FunctionSquare, ChevronDown, ChevronUp } from 'lucide-react';
 import { commitActiveEdit } from '@/components/grid/EditingController';
 import { MAX_ROWS, MAX_COLS } from '@/components/grid/GridViewport';
 import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
@@ -40,10 +41,12 @@ export function FormulaBar() {
       setSelection: s.setSelection,
     })),
   );
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const nameBoxRef = useRef<HTMLInputElement>(null);
   const [nameBoxValue, setNameBoxValue] = useState('');
   const [nameBoxEditing, setNameBoxEditing] = useState(false);
+  const [nameBoxError, setNameBoxError] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   // Derive the cell reference label
   const cellRef = (() => {
@@ -103,7 +106,7 @@ export function FormulaBar() {
       const col = e.key === 'Enter' ? ref.col : (e.shiftKey ? Math.max(0, ref.col - 1) : Math.min(MAX_COLS - 1, ref.col + 1));
       setSelection({ startRow: row, startCol: col, endRow: row, endCol: col });
       focusGrid();
-    } else if (e.key === 'F4' && e.target instanceof HTMLInputElement) {
+    } else if (e.key === 'F4' && e.target instanceof HTMLTextAreaElement) {
       e.preventDefault();
       toggleAbsoluteAtCaret(e.target);
     } else if (e.key === 'Escape') {
@@ -113,27 +116,26 @@ export function FormulaBar() {
     }
   }, [editingCell, cancelEdit, setSelection]);
   // Name box: Go to Cell
-  const handleNameBoxSubmit = useCallback(() => {
-    const val = nameBoxValue.trim().toUpperCase();
-    if (!val) {
+  const handleNameBoxSubmit = useCallback((fromEnter = false) => {
+    const st = useStore.getState();
+    const target = resolveNameBoxInput(nameBoxValue, st.workbook.namedRanges ?? []);
+    if (!target) {
+      // Enter on unrecognised text keeps the box open and flags it; blur just closes.
+      if (nameBoxValue.trim() && fromEnter) { setNameBoxError(true); return; }
       setNameBoxEditing(false);
       return;
     }
-    // Parse cell reference like "A1" or "B10"
-    const match = val.match(/^([A-Z]+)(\d+)$/);
-    if (match) {
-      const ref = cellToRef(val);
-      setSelection({ startRow: ref.row, startCol: ref.col, endRow: ref.row, endCol: ref.col });
-      // The grid scrolls with its real row heights, column widths and frozen panes.
-      useStore.getState().revealCell(ref.row, ref.col);
-    }
+    if (target.sheetId && target.sheetId !== st.getActiveSheet().id) st.setActiveSheet(target.sheetId);
+    setSelection(target.sel);
+    // The grid scrolls with its real row heights, column widths and frozen panes.
+    st.revealCell(target.sel.startRow, target.sel.startCol);
     setNameBoxEditing(false);
   }, [nameBoxValue, setSelection]);
 
   const handleNameBoxKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      handleNameBoxSubmit();
+      handleNameBoxSubmit(true);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       setNameBoxEditing(false);
@@ -141,19 +143,22 @@ export function FormulaBar() {
   }, [handleNameBoxSubmit]);
 
   return (
-    <div className="flex h-9 md:h-7 border-b items-center gap-0 shrink-0" style={{ background: 'var(--surface-panel)', borderColor: 'var(--neutral-200)' }}>
+    <div className={`flex ${expanded ? 'h-24' : 'h-9 md:h-7'} border-b items-start gap-0 shrink-0`} style={{ background: 'var(--surface-panel)', borderColor: 'var(--neutral-200)' }}>
       {/* Cell name box (Go to Cell) */}
-      <div className="w-[80px] h-full border-r flex items-center" style={{ borderColor: 'var(--neutral-200)' }}>
+      <div className="w-[80px] h-9 md:h-7 border-r flex items-center" style={{ borderColor: 'var(--neutral-200)' }}>
         {nameBoxEditing ? (
           <input
             ref={nameBoxRef}
             className="w-full h-full px-2 text-xs font-mono text-center outline-none border-none"
-            style={{ background: 'var(--accent-50)', color: 'var(--accent-700)' }}
+            style={nameBoxError ? { background: 'var(--error-50, #fef2f2)', color: 'var(--error)' } : { background: 'var(--accent-50)', color: 'var(--accent-700)' }}
             value={nameBoxValue}
-            onChange={(e) => setNameBoxValue(e.target.value.toUpperCase())}
-            onBlur={handleNameBoxSubmit}
+            onChange={(e) => { setNameBoxError(false); setNameBoxValue(e.target.value.toUpperCase()); }}
+            onFocus={(e) => e.target.select()}
+            onBlur={() => handleNameBoxSubmit()}
             onKeyDown={handleNameBoxKeyDown}
             autoFocus
+            aria-invalid={nameBoxError}
+            title={nameBoxError ? 'Not a cell, range or named range' : undefined}
             aria-label="Cell reference (Go to cell)"
           />
         ) : (
@@ -162,10 +167,11 @@ export function FormulaBar() {
             className="w-full h-full px-2 text-xs font-mono text-center transition-colors cursor-text"
             style={{ color: 'var(--ink-secondary)' }}
             onClick={() => {
+              setNameBoxError(false);
               setNameBoxEditing(true);
               setNameBoxValue(cellRef);
             }}
-            title="Name Box — click to go to a cell (e.g. A1, B10)"
+            title="Name Box — go to a cell, range or named range (e.g. B10, A1:C3, Sales)"
           >
             {cellRef || 'A1'}
           </button>
@@ -173,7 +179,7 @@ export function FormulaBar() {
       </div>
 
       {/* Action buttons (show when editing) */}
-      <div className="flex items-center gap-0.5 px-1 border-r h-full" style={{ borderColor: 'var(--neutral-200)' }}>
+      <div className="flex items-center gap-0.5 px-1 border-r h-9 md:h-7" style={{ borderColor: 'var(--neutral-200)' }}>
         {isEditing ? (
           <>
             <button
@@ -211,22 +217,39 @@ export function FormulaBar() {
       </div>
 
       {/* Formula/value editor area */}
-      <div className="flex-1 h-full flex items-center overflow-hidden">
-        <input
+      <div className="flex-1 h-full flex items-start overflow-hidden">
+        {/* A textarea (not an input) so line breaks in cell text survive and the bar can grow. */}
+        <textarea
           ref={inputRef}
           data-formula-bar-input
-          className="w-full h-full px-2 text-[13px] font-mono outline-none border-none truncate"
+          rows={1}
+          wrap={expanded ? 'soft' : 'off'}
+          className={`w-full h-full px-2 text-[13px] leading-[18px] font-mono outline-none border-none resize-none py-[9px] md:py-[5px] ${
+            expanded ? 'whitespace-pre-wrap overflow-y-auto' : 'whitespace-nowrap overflow-hidden'
+          }`}
           style={{ color: 'var(--ink-primary)', background: 'var(--surface-panel)' }}
           value={cellContent}
           readOnly={!isEditing}
           placeholder="Empty"
-          title={cellContent || 'Click to edit'}
+          title={expanded ? undefined : (cellContent || 'Click to edit')}
           onFocus={handleFocus}
           onBlur={handleBlur}
           onChange={(e) => setEditValue(e.target.value)}
           onKeyDown={handleKeyDown}
           aria-label="Formula"
         />
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setExpanded((v) => !v)}
+          className="shrink-0 h-9 md:h-7 px-1.5 transition-colors"
+          style={{ color: 'var(--neutral-400)' }}
+          title={expanded ? 'Collapse editor' : 'Expand editor'}
+          aria-label={expanded ? 'Collapse editor' : 'Expand editor'}
+          aria-expanded={expanded}
+        >
+          {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </button>
       </div>
     </div>
   );
