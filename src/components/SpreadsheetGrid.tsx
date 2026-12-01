@@ -5,7 +5,7 @@ import { useStore } from '@/store/useStore';
 import { colToLetter, refToCell, cellToRef } from '@/engine/spreadsheet';
 import { ColumnFilterButton } from '@/components/grid/ColumnFilterPopover';
 import { FormulaAutocomplete } from './FormulaAutocomplete';
-import { tryStartPoint, refHighlightShadow } from '@/lib/formulaPoint';
+import { tryStartPoint, refHighlightShadow, targetAtPoint, type PointTarget } from '@/lib/formulaPoint';
 import { extractFormulaRefs } from '@/lib/formulaRefs';
 import { FindReplaceDialog } from './FindReplaceDialog';
 import { SelectionOverlay } from '@/components/SelectionOverlay';
@@ -359,6 +359,20 @@ function PendingActionBar({ description, changeCount, actionId, onApply, onRejec
 
 // ─── Column Header ────────────────────────────────────────────────────────────
 
+/**
+ * While a formula is being edited, a press anywhere on a header points at it, including the
+ * hover-revealed filter/unhide buttons (the filter button sits over the header's centre even
+ * while invisible). Only the resize handle keeps its own behaviour.
+ */
+const isResizeHandle = (t: EventTarget) => t instanceof Element && !!t.closest('[role="separator"]');
+
+/** Swallow the click that follows a pointing press so neither the header nor its buttons act on it. */
+const swallowPointedClick = (pointed: { current: boolean }) => (e: React.MouseEvent) => {
+  if (!pointed.current) return;
+  e.stopPropagation();
+  e.preventDefault();
+};
+
 interface ColumnHeaderProps {
   col: number;
   width: number;
@@ -370,16 +384,25 @@ interface ColumnHeaderProps {
   unhideCols?: number[];
   onUnhideCols?: (cols: number[]) => void;
   onSelect: (col: number) => void;
+  /** Formula pointing hook; true when the press inserted a reference (the click is then ignored). */
+  onPoint?: (target: PointTarget, e: React.MouseEvent) => boolean;
   onResizeStart: (col: number, e: React.PointerEvent<HTMLDivElement>) => void;
   onResizeMove: (e: React.PointerEvent<HTMLDivElement>) => void;
   onResizeEnd: (e: React.PointerEvent<HTMLDivElement>) => void;
   onAutoFit: (col: number) => void;
 }
 
-function ColumnHeader({ col, width, isSelected, sortDirection, isFiltered, stickyLeft, unhideCols, onUnhideCols, onSelect, onResizeStart, onResizeMove, onResizeEnd, onAutoFit }: ColumnHeaderProps) {
+function ColumnHeader({ col, width, isSelected, sortDirection, isFiltered, stickyLeft, unhideCols, onUnhideCols, onSelect, onPoint, onResizeStart, onResizeMove, onResizeEnd, onAutoFit }: ColumnHeaderProps) {
+  const pointed = useRef(false);
   return (
     <div
       role="columnheader"
+      data-col-header={col}
+      onMouseDown={(e) => {
+        // Re-evaluated on every press so a drag that ends elsewhere can't swallow the next click.
+        pointed.current = !isResizeHandle(e.target) && (onPoint?.({ kind: 'col', col }, e) ?? false);
+      }}
+      onClickCapture={swallowPointedClick(pointed)}
       aria-colindex={col + 2}
       className={`relative group shrink-0 border-b border-r border-gray-300 flex items-center justify-center text-[11px] font-medium cursor-pointer transition-colors ${
         isSelected
@@ -436,16 +459,24 @@ interface RowHeaderProps {
   unhideRows?: number[];
   onUnhideRows?: (rows: number[]) => void;
   onSelect: (row: number) => void;
+  /** Formula pointing hook; true when the press inserted a reference (the click is then ignored). */
+  onPoint?: (target: PointTarget, e: React.MouseEvent) => boolean;
   onResizeStart: (row: number, e: React.PointerEvent<HTMLDivElement>) => void;
   onResizeMove: (e: React.PointerEvent<HTMLDivElement>) => void;
   onResizeEnd: (e: React.PointerEvent<HTMLDivElement>) => void;
   onAutoFit: (row: number) => void;
 }
 
-function RowHeader({ row, height, isSelected, stickyZIndex = 10, unhideRows, onUnhideRows, onSelect, onResizeStart, onResizeMove, onResizeEnd, onAutoFit }: RowHeaderProps) {
+function RowHeader({ row, height, isSelected, stickyZIndex = 10, unhideRows, onUnhideRows, onSelect, onPoint, onResizeStart, onResizeMove, onResizeEnd, onAutoFit }: RowHeaderProps) {
+  const pointed = useRef(false);
   return (
     <div
       role="rowheader"
+      data-row-header={row}
+      onMouseDown={(e) => {
+        pointed.current = !isResizeHandle(e.target) && (onPoint?.({ kind: 'row', row }, e) ?? false);
+      }}
+      onClickCapture={swallowPointedClick(pointed)}
       aria-colindex={1}
       className={`group shrink-0 border-b border-r border-gray-300 flex items-center justify-center text-[11px] font-medium cursor-pointer transition-colors sticky left-0 ${
         isSelected
@@ -714,6 +745,18 @@ export function SpreadsheetGrid() {
     };
   }, [viewport.gridRef, viewport.rowOffsets, viewport.displayRowCount, viewport.displayColCount, viewport.displayRows, viewport.displayCols, displayColOffsets]);
 
+  // Drag hit-test for formula pointing: real cells/headers first (exact under frozen panes), then
+  // geometry for merge-covered placeholders and merge boxes, which carry no cell id.
+  const resolvePointAt = useCallback((x: number, y: number): PointTarget | null => {
+    const hit = targetAtPoint(x, y);
+    if (hit) return hit;
+    const el = viewport.gridRef.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (x < r.left + ROW_HEADER_WIDTH || y < r.top + COL_HEADER_HEIGHT || x > r.right || y > r.bottom) return null;
+    return { kind: 'cell', ...pointToCellInViewport(x, y) };
+  }, [viewport.gridRef, pointToCellInViewport]);
+
   // The grid's cell area in client pixels (headers excluded), for drag auto-scroll.
   const getScrollArea = useCallback(() => {
     const el = viewport.gridRef.current;
@@ -918,9 +961,15 @@ export function SpreadsheetGrid() {
         }
       }
     }
-    if (e.button === 0 && tryStartPoint(row, col, e)) return;
+    if (tryStartPoint({ kind: 'cell', row, col }, e, { merges: mergeIndex, resolveAt: resolvePointAt })) return;
     selectionManager.handleMouseDown(row, col, e);
-  }, [selectionContentRect, selectionManager, viewport.gridRef, sheet.cells]);
+  }, [selectionContentRect, selectionManager, viewport.gridRef, sheet.cells, mergeIndex, resolvePointAt]);
+
+  // Pointing from a column/row header (B:B, 3:3); the header suppresses its own click when this returns true.
+  const handleHeaderPoint = useCallback(
+    (target: PointTarget, e: React.MouseEvent) => tryStartPoint(target, e, { merges: mergeIndex, resolveAt: resolvePointAt }),
+    [mergeIndex, resolvePointAt],
+  );
 
 
   // Touch support
@@ -992,6 +1041,8 @@ export function SpreadsheetGrid() {
               : {}),
           }}
           aria-hidden="true"
+          // Covered cell of a multi-row merge: act on the merge anchor (select it, or point at it).
+          onMouseDown={(e) => handleCellMouseDown(merge.startRow, merge.startCol, e)}
         />
       );
     }
@@ -1122,6 +1173,7 @@ export function SpreadsheetGrid() {
           unhideRows={unhideGap}
           onUnhideRows={handleUnhideRows}
           onSelect={selectionManager.handleRowSelect}
+          onPoint={handleHeaderPoint}
           onResizeStart={rowResize.handleResizeStart}
           onResizeMove={rowResize.handleResizeMove}
           onResizeEnd={rowResize.handleResizeEnd}
@@ -1186,6 +1238,7 @@ export function SpreadsheetGrid() {
                 unhideCols={gapAfter(col, nextDisplayActual)}
                 onUnhideCols={handleUnhideCols}
                 onSelect={selectionManager.handleColSelect}
+                onPoint={handleHeaderPoint}
                 onResizeStart={resizeState.handleResizeStart}
                 onResizeMove={resizeState.handleResizeMove}
                 onResizeEnd={resizeState.handleResizeEnd}
@@ -1215,6 +1268,7 @@ export function SpreadsheetGrid() {
                 unhideCols={gapAfter(col, nextDisplayActual)}
                 onUnhideCols={handleUnhideCols}
                 onSelect={selectionManager.handleColSelect}
+                onPoint={handleHeaderPoint}
                 onResizeStart={resizeState.handleResizeStart}
                 onResizeMove={resizeState.handleResizeMove}
                 onResizeEnd={resizeState.handleResizeEnd}

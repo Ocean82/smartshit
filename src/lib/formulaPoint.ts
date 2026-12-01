@@ -1,10 +1,11 @@
 /**
- * Point mode: clicking/dragging grid cells while typing a formula inserts references.
- * ponytail: mouse only, same-sheet refs only. Arrow-key pointing and sheet-tab
- * pointing are the upgrade path.
+ * Point mode: while typing a formula, clicking/dragging cells or headers, or pressing arrow
+ * keys in the cell editor, inserts references at the caret.
+ * ponytail: same-sheet refs only; sheet-tab pointing is the upgrade path.
  */
 import { useStore } from '@/store/useStore';
-import { cellToRef, refToCell } from '@/engine/spreadsheet';
+import { cellToRef, colToLetter, refToCell } from '@/engine/spreadsheet';
+import { getMergeAt, type MergeIndex } from '@/lib/merge';
 import { extractFormulaRefs, refContains, refIsOnSheet, type FormulaRef } from '@/lib/formulaRefs';
 
 export interface PointSpan { start: number; end: number }
@@ -124,60 +125,212 @@ export function toggleAbsoluteAtCaret(input: HTMLInputElement | HTMLTextAreaElem
   const st = useStore.getState();
   const res = cycleRefAbsolute(st.editValue, input.selectionEnd ?? st.editValue.length);
   if (!res) return;
+  // F4 right after pointing keeps the pointed reference live, so the next click still re-points it.
+  const live = st.editingCell ? liveSession(st.editingCell, st.editValue, input.selectionEnd ?? st.editValue.length) : null;
+  if (live && live.span.start === res.span.start) session = { ...live, span: res.span, text: res.value.slice(res.span.start, res.span.end) };
   st.setEditValue(res.value);
   requestAnimationFrame(() => input.setSelectionRange(res.span.end, res.span.end));
 }
 
-let lastSpan: PointSpan | null = null;
-let lastCell: string | null = null;
+// ─── Pointing session ─────────────────────────────────────────────────────────
+// One module-level session per edit: the span of the reference last inserted by
+// pointing, the text inserted, and the anchor/head targets it was built from.
+// A session is only "live" while the editor text at the span still equals what we
+// inserted and the caret sits right after it; anything else starts a fresh insert.
 
-const cellUnder = (x: number, y: number) => {
-  const id = document.elementFromPoint(x, y)?.closest('[data-cell-id]')?.getAttribute('data-cell-id');
-  return id ? cellToRef(id) : null;
+export type PointTarget =
+  | { kind: 'cell'; row: number; col: number }
+  | { kind: 'col'; col: number }
+  | { kind: 'row'; row: number };
+
+interface PointSession {
+  editingCell: string;
+  span: PointSpan;
+  text: string;
+  anchor: PointTarget;
+  head: PointTarget;
+}
+
+let session: PointSession | null = null;
+
+/** Grow a cell rectangle until no merged range straddles its edge. */
+function coverMerges(r0: number, c0: number, r1: number, c1: number, merges?: MergeIndex) {
+  if (!merges || merges.anchors.size === 0) return { r0, c0, r1, c1 };
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const m of merges.anchors.values()) {
+      const overlaps = m.startRow <= r1 && m.endRow >= r0 && m.startCol <= c1 && m.endCol >= c0;
+      if (!overlaps) continue;
+      if (m.startRow < r0 || m.endRow > r1 || m.startCol < c0 || m.endCol > c1) {
+        r0 = Math.min(r0, m.startRow); r1 = Math.max(r1, m.endRow);
+        c0 = Math.min(c0, m.startCol); c1 = Math.max(c1, m.endCol);
+        changed = true;
+      }
+    }
+  }
+  return { r0, c0, r1, c1 };
+}
+
+/**
+ * Reference text for the span anchor..head. The anchor's kind wins (dragging from a column
+ * header into the grid still yields a column range). A single click on a merged cell gives its
+ * top-left cell, like Excel and Sheets; a dragged range is widened to cover any merges it cuts.
+ */
+export function pointRefText(anchor: PointTarget, head: PointTarget, merges?: MergeIndex): string {
+  if (anchor.kind === 'col') {
+    const hc = head.kind === 'row' ? anchor.col : head.col;
+    return `${colToLetter(Math.min(anchor.col, hc))}:${colToLetter(Math.max(anchor.col, hc))}`;
+  }
+  if (anchor.kind === 'row') {
+    const hr = head.kind === 'col' ? anchor.row : head.row;
+    return `${Math.min(anchor.row, hr) + 1}:${Math.max(anchor.row, hr) + 1}`;
+  }
+  const hr = head.kind === 'col' ? anchor.row : head.row;
+  const hc = head.kind === 'row' ? anchor.col : head.col;
+  if (hr === anchor.row && hc === anchor.col) {
+    const m = merges ? getMergeAt(merges, anchor.row, anchor.col) : null;
+    return refToCell(m ? m.startRow : anchor.row, m ? m.startCol : anchor.col);
+  }
+  const box = coverMerges(Math.min(anchor.row, hr), Math.min(anchor.col, hc), Math.max(anchor.row, hr), Math.max(anchor.col, hc), merges);
+  return `${refToCell(box.r0, box.c0)}:${refToCell(box.r1, box.c1)}`;
+}
+
+/** The live session for this edit and caret, or null (and the stale session is dropped). */
+function liveSession(editingCell: string, value: string, caret: number): PointSession | null {
+  const s = session;
+  if (s && s.editingCell === editingCell && caret === s.span.end && value.slice(s.span.start, s.span.end) === s.text) return s;
+  session = null;
+  return null;
+}
+
+type FormulaField = HTMLInputElement | HTMLTextAreaElement;
+
+function focusedFormulaField(): FormulaField | null {
+  const el = document.activeElement;
+  return (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.matches('[data-cell-editor], [data-formula-bar-input]')
+    ? el
+    : null;
+}
+
+/** Insert (or re-point) the reference for anchor..head at the caret. False when no reference fits here. */
+function applyPoint(field: FormulaField, anchor: PointTarget, head: PointTarget, merges?: MergeIndex): boolean {
+  const st = useStore.getState();
+  if (!st.editingCell) return false;
+  const caret = field.selectionEnd ?? st.editValue.length;
+  const live = liveSession(st.editingCell, st.editValue, caret);
+  const text = pointRefText(anchor, head, merges);
+  const res = insertPointRef(st.editValue, caret, live?.span ?? null, text);
+  if (!res) return false;
+  session = { editingCell: st.editingCell, span: res.span, text, anchor, head };
+  st.setEditValue(res.value);
+  // React re-renders the controlled field with the new value; put the caret back after the ref.
+  field.setSelectionRange(res.span.end, res.span.end);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => field.setSelectionRange(res.span.end, res.span.end));
+  return true;
+}
+
+/** Whether a mousedown on a grid cell/header should be consumed as pointing right now. */
+function canPoint(target: EventTarget): FormulaField | null {
+  const st = useStore.getState();
+  if (!st.editingCell || !st.editValue.startsWith('=')) return null;
+  if (target instanceof Element && target.closest('[data-cell-editor]')) return null;
+  const field = focusedFormulaField();
+  if (!field) return null;
+  const caret = field.selectionEnd ?? st.editValue.length;
+  const live = liveSession(st.editingCell, st.editValue, caret);
+  return insertPointRef(st.editValue, caret, live?.span ?? null, 'A1') ? field : null;
+}
+
+/** Default drag hit-test: headers by data attribute, cells by data-cell-id. */
+export function targetAtPoint(x: number, y: number): PointTarget | null {
+  const el = document.elementFromPoint(x, y);
+  const colHead = el?.closest('[data-col-header]')?.getAttribute('data-col-header');
+  if (colHead != null) return { kind: 'col', col: Number(colHead) };
+  const rowHead = el?.closest('[data-row-header]')?.getAttribute('data-row-header');
+  if (rowHead != null) return { kind: 'row', row: Number(rowHead) };
+  const id = el?.closest('[data-cell-id]')?.getAttribute('data-cell-id');
+  return id ? { kind: 'cell', ...cellToRef(id) } : null;
+}
+
+export interface PointOptions {
+  /** Hit-test used while dragging (defaults to {@link targetAtPoint}). */
+  resolveAt?: (x: number, y: number) => PointTarget | null;
+  merges?: MergeIndex;
+}
+
+/**
+ * Call from a cell or header mousedown. Returns true when the press was consumed as a reference
+ * insertion; the caller must then skip its normal selection handling. Focus stays in the editor.
+ */
+export function tryStartPoint(
+  target: PointTarget,
+  e: { target: EventTarget; preventDefault(): void; button?: number },
+  opts: PointOptions = {},
+): boolean {
+  if (e.button != null && e.button !== 0) return false;
+  const field = canPoint(e.target);
+  if (!field) return false;
+  e.preventDefault(); // keep focus (and the edit) in the editor
+  applyPoint(field, target, target, opts.merges);
+  const resolveAt = opts.resolveAt ?? targetAtPoint;
+  let last = target;
+  const onMove = (ev: MouseEvent) => {
+    if ((ev.buttons & 1) === 0) return stop();
+    const head = resolveAt(ev.clientX, ev.clientY);
+    if (!head || (head.kind === last.kind && JSON.stringify(head) === JSON.stringify(last))) return;
+    last = head;
+    applyPoint(field, target, head, opts.merges);
+  };
+  const stop = () => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', stop);
+    window.removeEventListener('blur', stop);
+  };
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', stop);
+  window.addEventListener('blur', stop);
+  return true;
+}
+
+const ARROWS: Record<string, [number, number]> = {
+  ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
 };
 
 /**
- * Call from a grid cell mousedown. Returns true when the click was consumed as a reference
- * insertion (the caller must then skip normal selection handling). Focus stays in the editor.
+ * Arrow keys in the cell editor point at cells, Google Sheets style: when the caret expects a
+ * reference (or follows one just pointed) an arrow inserts/moves it, Shift+arrow extends it.
+ * Otherwise returns false and the arrow moves the caret as usual.
+ * ponytail: steps one cell at a time; Ctrl+arrow jumps and merge-skipping are the upgrade path.
  */
-export function tryStartPoint(row: number, col: number, e: { target: EventTarget; preventDefault(): void; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): boolean {
+export function tryPointArrow(
+  key: string,
+  shift: boolean,
+  field: FormulaField,
+  bounds: { rows: number; cols: number },
+  merges?: MergeIndex,
+): boolean {
+  const step = ARROWS[key];
   const st = useStore.getState();
-  if (!st.editingCell || !st.editValue.startsWith('=')) return false;
-  if (e.target instanceof Element && e.target.closest('[data-cell-editor]')) return false;
-  const input = document.activeElement;
-  if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) || !input.matches('[data-cell-editor], [data-formula-bar-input]')) return false;
-
-  const apply = (r: number, c: number) => {
-    const text = r === row && c === col
-      ? refToCell(row, col)
-      : `${refToCell(Math.min(row, r), Math.min(col, c))}:${refToCell(Math.max(row, r), Math.max(col, c))}`;
-    const cur = useStore.getState();
-    const caret = lastSpan ? lastSpan.end : (input.selectionEnd ?? cur.editValue.length);
-    const res = insertPointRef(cur.editValue, caret, lastSpan, text);
-    if (!res) return false;
-    lastSpan = res.span;
-    cur.setEditValue(res.value);
-    requestAnimationFrame(() => input.setSelectionRange(res.span.end, res.span.end));
-    return true;
+  if (!step || !st.editingCell || !st.editValue.startsWith('=')) return false;
+  const caret = field.selectionEnd ?? st.editValue.length;
+  if (field.selectionStart !== field.selectionEnd) return false;
+  const live = liveSession(st.editingCell, st.editValue, caret);
+  let anchor: PointTarget;
+  let from: { row: number; col: number };
+  if (live && live.head.kind === 'cell' && live.anchor.kind === 'cell') {
+    anchor = live.anchor;
+    from = live.head;
+  } else {
+    if (!insertPointRef(st.editValue, caret, null, 'A1')) return false;
+    from = cellToRef(st.editingCell); // first arrow moves off the cell being edited
+    anchor = { kind: 'cell', ...from };
+  }
+  const head: PointTarget = {
+    kind: 'cell',
+    row: Math.min(bounds.rows - 1, Math.max(0, from.row + step[0])),
+    col: Math.min(bounds.cols - 1, Math.max(0, from.col + step[1])),
   };
-
-  // Only re-point the previous reference while the caret is still at its end, in the same edit.
-  if (lastSpan && (lastCell !== st.editingCell || input.selectionEnd !== lastSpan.end || st.editValue.length < lastSpan.end)) lastSpan = null;
-  if (!insertPointRef(st.editValue, lastSpan ? lastSpan.end : (input.selectionEnd ?? st.editValue.length), lastSpan, 'A1')) return false;
-  e.preventDefault(); // keep focus (and the edit) in the editor
-  lastCell = st.editingCell;
-  apply(row, col);
-
-  const onMove = (ev: MouseEvent) => {
-    if ((ev.buttons & 1) === 0) return onUp();
-    const t = cellUnder(ev.clientX, ev.clientY);
-    if (t) apply(t.row, t.col);
-  };
-  const onUp = () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-  };
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
+  if (!applyPoint(field, shift ? anchor : head, head, merges)) return false;
+  st.revealCell(head.row, head.col);
   return true;
 }

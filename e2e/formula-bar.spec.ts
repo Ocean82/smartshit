@@ -209,6 +209,63 @@ test('the cell editor grows with its text and is capped', async ({ page }) => {
   await page.keyboard.press('Escape')
 })
 
+test('pointing at column and row headers inserts whole-column/row references', async ({ page }) => {
+  await gotoApp(page)
+  await cell(page, 'F1').dblclick()
+  await page.keyboard.type('=SUM(')
+  const editor = page.locator('[data-cell-editor]')
+  const colHeader = (c: number) => page.locator(`[data-col-header="${c}"]`)
+  await colHeader(1).click()
+  await expect(editor).toHaveValue('=SUM(B:B')
+  await colHeader(1).hover()
+  await page.mouse.down()
+  await colHeader(3).hover()
+  await page.mouse.up()
+  await expect(editor).toHaveValue('=SUM(B:D')
+  await page.keyboard.type(',')
+  await page.locator('[data-row-header="2"]').click()
+  await expect(editor).toHaveValue('=SUM(B:D,3:3')
+  // The header click was consumed: still editing, and the hidden filter button under the click did not open.
+  await expect(editor).toBeFocused()
+  await expect(page.getByLabel('Column filter')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+})
+
+test('pointing at a merged cell inserts its top-left cell', async ({ page }) => {
+  await gotoApp(page)
+  await cell(page, 'B2').hover()
+  await page.mouse.down()
+  await cell(page, 'C3').hover()
+  await page.mouse.up()
+  await cell(page, 'B2').click({ button: 'right', modifiers: ['Shift'] })
+  await page.getByText('Merge Cells', { exact: true }).click()
+  await cell(page, 'E1').dblclick()
+  await page.keyboard.type('=')
+  // Click inside the merge, on its covered lower-right part.
+  const box = (await cell(page, 'B2').boundingBox())!
+  await page.mouse.click(box.x + box.width - 8, box.y + box.height - 6)
+  await expect(page.locator('[data-cell-editor]')).toHaveValue('=B2')
+  await page.keyboard.press('Escape')
+})
+
+test('arrow keys point at cells while a reference is expected', async ({ page }) => {
+  await gotoApp(page)
+  await editCell(page, 'C1', '4')
+  await editCell(page, 'C2', '6')
+  await cell(page, 'C3').dblclick()
+  await page.keyboard.type('=SUM(')
+  const editor = page.locator('[data-cell-editor]')
+  await page.keyboard.press('ArrowUp')
+  await expect(editor).toHaveValue('=SUM(C2')
+  await page.keyboard.press('Shift+ArrowUp')
+  await expect(editor).toHaveValue('=SUM(C1:C2')
+  await page.keyboard.type(')')
+  await page.keyboard.press('ArrowLeft') // no reference fits after ")": the caret moves instead
+  await expect(editor).toHaveValue('=SUM(C1:C2)')
+  await page.keyboard.press('Enter')
+  await expect(cell(page, 'C3')).toContainText('10')
+})
+
 test('formula bar can be edited and Enter commits', async ({ page }) => {
   await gotoApp(page)
   await editCell(page, 'A1', '5')

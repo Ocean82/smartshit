@@ -9,7 +9,8 @@ import { useStore } from '@/store/useStore';
 import { cellToRef } from '@/engine/spreadsheet';
 import { replaceActiveToken } from '@/lib/formulaParse';
 import { MAX_ROWS, MAX_COLS } from './GridViewport';
-import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
+import { toggleAbsoluteAtCaret, tryPointArrow } from '@/lib/formulaPoint';
+import { buildMergeIndex } from '@/lib/merge';
 
 interface EditingControllerConfig {
   setEditingCell: (id: string | null) => void;
@@ -117,6 +118,14 @@ export function useEditingController(config: EditingControllerConfig) {
     } else if (e.key === 'F4' && e.target instanceof HTMLInputElement) {
       e.preventDefault();
       toggleAbsoluteAtCaret(e.target);
+    } else if (
+      e.key.startsWith('Arrow') &&
+      !e.defaultPrevented && // the autocomplete list already used it
+      !e.altKey && !e.ctrlKey && !e.metaKey &&
+      e.target instanceof HTMLInputElement && e.target.hasAttribute('data-cell-editor')
+    ) {
+      const merges = buildMergeIndex(useStore.getState().getActiveSheet().mergedCells);
+      if (tryPointArrow(e.key, e.shiftKey, e.target, { rows: MAX_ROWS, cols: MAX_COLS }, merges)) e.preventDefault();
     } else if (e.key === 'Escape') {
       setEditingCell(null);
       setEditValue('');
