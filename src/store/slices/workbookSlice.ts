@@ -260,6 +260,7 @@ export interface WorkbookActions {
   setEditValue: (val: string) => void
   setCellValidation: (cellId: string, validation: DataValidation | null) => void
   validateCellValue: (cellId: string, value: string | number | null) => { valid: boolean; message?: string }
+  setCellValidationError: (cellId: string, message?: string) => void
   copy: () => void
   cut: () => void
   paste: () => void
@@ -838,6 +839,14 @@ export function createWorkbookActions(
         });
       },
 
+      setCellValidationError: (cellId, message) => {
+        set((s) => {
+          const cell = s.workbook.sheets.find((sh) => sh.id === s.activeSheetId)?.cells[cellId];
+          if (!cell || cell.validationError === message) return;
+          if (message) cell.validationError = message;
+          else delete cell.validationError;
+        });
+      },
       validateCellValue: (cellId, value) => {
         const sheet = get().getActiveSheet();
         const cell = sheet.cells[cellId];

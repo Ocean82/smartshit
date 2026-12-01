@@ -745,9 +745,6 @@ export function SpreadsheetGrid() {
   const editingController = useEditingController({
     setEditingCell: selectionManager.setEditingCell,
     setEditValue: selectionManager.setEditValue,
-    setCellValue,
-    pushHistory,
-    validateCellValue: useStore.getState().validateCellValue,
     setSelection: selectionManager.setSelection,
     focusGrid: () => viewport.gridRef.current?.focus({ preventScroll: true }),
   });

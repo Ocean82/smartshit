@@ -14,9 +14,6 @@ import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
 interface EditingControllerConfig {
   setEditingCell: (id: string | null) => void;
   setEditValue: (val: string) => void;
-  setCellValue: (cellId: string, value: string | number | boolean | null, formula?: string) => void;
-  pushHistory: (desc: string) => void;
-  validateCellValue: (cellId: string, value: string | number | null) => { valid: boolean; message?: string };
   setSelection: (sel: { startRow: number; startCol: number; endRow: number; endCol: number }) => void;
   focusGrid: () => void;
 }
@@ -49,19 +46,9 @@ export function commitActiveEdit() {
   // Validate cell value
   const cellVal = val.startsWith('=') ? null : (val !== '' && !isNaN(Number(val)) ? Number(val) : (val || null));
   const result = storeState.validateCellValue(currentEditingCell, cellVal);
-
-  const state = useStore.getState();
-  const cell = state.getActiveSheet().cells[currentEditingCell];
-  if (cell) {
-    if (!result.valid) {
-      cell.validationError = result.message;
-    } else {
-      delete cell.validationError;
-    }
-  }
-
-  state.setEditingCell(null);
-  state.setEditValue('');
+  storeState.setCellValidationError(currentEditingCell, result.valid ? undefined : result.message);
+  storeState.setEditingCell(null);
+  storeState.setEditValue('');
 }
 export function useEditingController(config: EditingControllerConfig) {
   const {

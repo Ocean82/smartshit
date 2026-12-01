@@ -164,6 +164,8 @@ export interface AppState extends UIState, UIActions, FileActions, ChatActions {
   // Validation
   setCellValidation: (cellId: string, validation: DataValidation | null) => void
   validateCellValue: (cellId: string, value: string | number | null) => { valid: boolean; message?: string }
+  /** Set (message) or clear (undefined) the validation warning shown on a cell. */
+  setCellValidationError: (cellId: string, message?: string) => void
 
   // History
   pushHistory: (desc: string) => void
