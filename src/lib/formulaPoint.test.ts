@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { activeCall, cycleRefAbsolute, insertPointRef, refHighlightShadow } from './formulaPoint';
+import { extractFormulaRefs } from './formulaRefs';
+import { activeCall, colorSegments, cycleRefAbsolute, insertPointRef, refHighlightShadow } from './formulaPoint';
+
+describe('colorSegments', () => {
+  it('colours references, keeps text intact and reuses a colour for a repeated ref', () => {
+    const segs = colorSegments('=SUM(A1:B2)+C1+C1');
+    expect(segs.map((s) => s.text).join('')).toBe('=SUM(A1:B2)+C1+C1');
+    const colored = segs.filter((s) => s.color);
+    expect(colored.map((s) => s.text)).toEqual(['A1:B2', 'C1', 'C1']);
+    expect(colored[1].color).toBe(colored[2].color);
+    expect(colored[0].color).not.toBe(colored[1].color);
+  });
+  it('matches grid outline colours even with a cross-sheet ref first', () => {
+    const f = '=Other!A1+B2';
+    const b2 = colorSegments(f).find((s) => s.text === 'B2')!.color!;
+    expect(refHighlightShadow(extractFormulaRefs(f), 1, 1, 'Sheet1')).toContain(b2);
+    expect(refHighlightShadow(extractFormulaRefs(f), 0, 0, 'Sheet1')).toBe(''); // A1 on Sheet1 is not referenced
+  });
+});
 
 describe('cycleRefAbsolute', () => {
   const cycle = (v: string, caret: number) => cycleRefAbsolute(v, caret)?.value;
@@ -24,7 +42,6 @@ describe('activeCall', () => {
     expect(activeCall('=SUM(A1)+')).toBeNull();
   });
 });
-import { extractFormulaRefs } from './formulaRefs';
 
 describe('refHighlightShadow', () => {
   const refs = extractFormulaRefs('=SUM(A1:B2)+C1+C1');

@@ -23,7 +23,7 @@ test('Enter in the bar accepts the suggestion and the popup anchors under the ba
   expect(Math.abs(popupBox!.y - (barBox!.y + barBox!.height))).toBeLessThan(40)
   await page.keyboard.press('Enter')
   await expect(bar).toHaveValue('=SUM(A1)+IFERROR(')
-  await expect(cell(page, 'C3')).not.toContainText('IFERROR')
+  await expect(page.locator('[data-cell-editor]')).toBeVisible() // still editing, not committed
 })
 
 test('focus can move from the bar to the cell editor without committing', async ({ page }) => {
@@ -109,6 +109,29 @@ test('formula bar expands to show a long formula', async ({ page }) => {
   expect((await bar.boundingBox())!.height).toBeGreaterThan(collapsed * 2)
   await page.getByRole('button', { name: 'Collapse editor' }).click()
   await expect(bar).toHaveValue(/^=SUM\(A1\)\+.*\+1$/)
+})
+
+test('formula text is coloured in the cell editor and the bar, aligned with the real input', async ({ page }) => {
+  await gotoApp(page)
+  await cell(page, 'C1').dblclick()
+  await page.keyboard.type('=A1+B2')
+  const mirrorRef = cell(page, 'C1').locator('[aria-hidden="true"] span', { hasText: 'A1' })
+  await expect(mirrorRef).toHaveCSS('color', 'rgb(37, 99, 235)')
+  await expect(page.locator('[data-cell-editor]')).toHaveCSS('color', 'rgba(0, 0, 0, 0)')
+  // The coloured copy must sit exactly over the real text: compare caret position at the end of the text.
+  const mirrorBox = await cell(page, 'C1').locator('[aria-hidden="true"]').evaluate((m) => {
+    const r = document.createRange(); r.selectNodeContents(m); const b = r.getBoundingClientRect(); return { left: b.left, width: b.width }
+  })
+  const inputBox = await page.locator('[data-cell-editor]').evaluate((el) => {
+    const i = el as HTMLInputElement; const s = document.createElement('span')
+    const cs = getComputedStyle(i); s.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${cs.font}`; s.textContent = i.value
+    document.body.appendChild(s); const w = s.getBoundingClientRect().width; s.remove()
+    return { left: i.getBoundingClientRect().left + parseFloat(cs.paddingLeft), width: w }
+  })
+  expect(Math.abs(mirrorBox.left - inputBox.left)).toBeLessThan(1.5)
+  expect(Math.abs(mirrorBox.width - inputBox.width)).toBeLessThan(1.5)
+  await expect(page.getByLabel('Formula').locator('xpath=preceding-sibling::div[@aria-hidden="true"]/span', { hasText: 'B2' })).toHaveCSS('color', 'rgb(220, 38, 38)')
+  await page.keyboard.press('Escape')
 })
 
 test('formula bar can be edited and Enter commits', async ({ page }) => {

@@ -16,6 +16,7 @@ import { X, Check, FunctionSquare, ChevronDown, ChevronUp } from 'lucide-react';
 import { commitActiveEdit } from '@/components/grid/EditingController';
 import { MAX_ROWS, MAX_COLS } from '@/components/grid/GridViewport';
 import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
+import { FormulaTextMirror } from '@/components/grid/FormulaTextMirror';
 
 export function FormulaBar() {
   // Re-render only on selection / edit-state / active-sheet changes, not on
@@ -70,6 +71,7 @@ export function FormulaBar() {
   })();
 
   const isEditing = !!editingCell;
+  const colored = isEditing && cellContent.startsWith('=');
 
   // Focusing the bar input starts editing the selected cell (if not already editing).
   const handleFocus = useCallback(() => {
@@ -218,16 +220,26 @@ export function FormulaBar() {
 
       {/* Formula/value editor area */}
       <div className="flex-1 h-full flex items-start overflow-hidden">
+        <div className="relative flex-1 h-full min-w-0" style={{ background: 'var(--surface-panel)' }}>
+        {colored && (
+          <FormulaTextMirror
+            value={cellContent}
+            fieldRef={inputRef}
+            className={`absolute inset-0 px-2 text-[13px] leading-[18px] font-mono py-[9px] md:py-[5px] [scrollbar-gutter:stable] ${
+              expanded ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'
+            }`}
+          />
+        )}
         {/* A textarea (not an input) so line breaks in cell text survive and the bar can grow. */}
         <textarea
           ref={inputRef}
           data-formula-bar-input
           rows={1}
           wrap={expanded ? 'soft' : 'off'}
-          className={`w-full h-full px-2 text-[13px] leading-[18px] font-mono outline-none border-none resize-none py-[9px] md:py-[5px] ${
+          className={`relative w-full h-full px-2 text-[13px] leading-[18px] font-mono outline-none border-none resize-none py-[9px] md:py-[5px] bg-transparent [scrollbar-gutter:stable] ${
             expanded ? 'whitespace-pre-wrap overflow-y-auto' : 'whitespace-nowrap overflow-hidden'
           }`}
-          style={{ color: 'var(--ink-primary)', background: 'var(--surface-panel)' }}
+          style={colored ? { color: 'transparent', caretColor: 'var(--ink-primary)' } : { color: 'var(--ink-primary)' }}
           value={cellContent}
           readOnly={!isEditing}
           placeholder="Empty"
@@ -238,6 +250,7 @@ export function FormulaBar() {
           onKeyDown={handleKeyDown}
           aria-label="Formula"
         />
+        </div>
         <button
           type="button"
           onMouseDown={(e) => e.preventDefault()}

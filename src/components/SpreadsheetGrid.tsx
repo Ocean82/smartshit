@@ -6,7 +6,7 @@ import { colToLetter, refToCell, cellToRef } from '@/engine/spreadsheet';
 import { ColumnFilterButton } from '@/components/grid/ColumnFilterPopover';
 import { FormulaAutocomplete } from './FormulaAutocomplete';
 import { tryStartPoint, refHighlightShadow } from '@/lib/formulaPoint';
-import { extractFormulaRefs, refIsOnSheet } from '@/lib/formulaRefs';
+import { extractFormulaRefs } from '@/lib/formulaRefs';
 import { FindReplaceDialog } from './FindReplaceDialog';
 import { SelectionOverlay } from '@/components/SelectionOverlay';
 import { getCheckboxToggleValue } from '@/lib/checkbox';
@@ -964,9 +964,9 @@ export function SpreadsheetGrid() {
   // References in the formula being edited, outlined on the grid.
   const editRefs = useMemo(
     () => editingController.editingCell && editingController.editValue.startsWith('=')
-      ? extractFormulaRefs(editingController.editValue).filter((r) => refIsOnSheet(r, sheet.name))
+      ? extractFormulaRefs(editingController.editValue)
       : [],
-    [editingController.editingCell, editingController.editValue, sheet.name],
+    [editingController.editingCell, editingController.editValue],
   );
 
   const renderDataCell = (row: number, col: number, rowHeight: number, stickyLeft: number | null, stickyZ: number) => {
@@ -1019,8 +1019,8 @@ export function SpreadsheetGrid() {
         isSelected={selected}
         isCrosshair={crosshair}
         mergeBoxed={isMergeCell && isMergeHead && merge.endRow > merge.startRow}
-        refShadow={editRefs.length ? refHighlightShadow(editRefs, row, col) : undefined}
-        editValue={editingController.editValue}
+        refShadow={editRefs.length ? refHighlightShadow(editRefs, row, col, sheet.name) : undefined}
+        editValue={editingController.editingCell === cellId ? editingController.editValue : ''}
         hasNote={notesService.hasNote(sheet.id, cellId)}
         noteText={notesService.getNote(sheet.id, cellId)?.text ?? ''}
         pendingChange={pendingPreview?.changeByCell.get(cellId) ?? null}

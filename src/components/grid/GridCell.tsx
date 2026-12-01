@@ -13,6 +13,7 @@
  */
 
 import React, { memo } from 'react'
+import { FormulaTextMirror } from './FormulaTextMirror'
 import type { CSSProperties, MouseEvent, Ref } from 'react'
 import type { CellData, CellFormat } from '@/types'
 import { formatCellValue } from '@/lib/formatUtils'
@@ -258,14 +259,24 @@ export const GridCell = memo(function GridCell({
           ))}
         </select>
       ) : isEditing ? (
-        <input
-          ref={inputRef}
-          className="absolute inset-0 w-full h-full px-1.5 text-[13px] border-0 outline-none bg-white z-20 font-sans"
-          value={editValue}
-          onChange={(e) => onEditChange(e.target.value)}
-          onBlur={onEditBlur}
-          data-cell-editor
-        />
+        <div className="absolute inset-0 bg-white z-20">
+          {editValue.startsWith('=') && (
+            <FormulaTextMirror
+              value={editValue}
+              fieldRef={inputRef}
+              className="absolute inset-0 px-1.5 text-[13px] whitespace-pre font-sans flex items-center"
+            />
+          )}
+          <input
+            ref={inputRef}
+            className="absolute inset-0 w-full h-full px-1.5 text-[13px] border-0 outline-none bg-transparent font-sans"
+            style={editValue.startsWith('=') ? { color: 'transparent', caretColor: 'var(--ink-primary, #111)' } : undefined}
+            value={editValue}
+            onChange={(e) => onEditChange(e.target.value)}
+            onBlur={onEditBlur}
+            data-cell-editor
+          />
+        </div>
       ) : (
         <div
           className="flex items-center h-full overflow-hidden"

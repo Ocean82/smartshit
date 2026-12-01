@@ -5,7 +5,7 @@
  */
 import { useStore } from '@/store/useStore';
 import { cellToRef, refToCell } from '@/engine/spreadsheet';
-import { extractFormulaRefs, refContains, type FormulaRef } from '@/lib/formulaRefs';
+import { extractFormulaRefs, refContains, refIsOnSheet, type FormulaRef } from '@/lib/formulaRefs';
 
 export interface PointSpan { start: number; end: number }
 
@@ -32,19 +32,44 @@ export function insertPointRef(
 }
 
 const REF_COLORS = ['#2563eb', '#dc2626', '#059669', '#9333ea', '#d97706', '#0891b2'];
+const refKey = (r: FormulaRef) => r.text.replace(/\$/g, '').toUpperCase();
+
+/** One colour per distinct reference, in order of first appearance. Shared by grid outlines and editor text. */
+function refColorMap(refs: FormulaRef[]): Map<string, string> {
+  const colorOf = new Map<string, string>();
+  for (const r of refs) {
+    const key = refKey(r);
+    if (!colorOf.has(key)) colorOf.set(key, REF_COLORS[colorOf.size % REF_COLORS.length]);
+  }
+  return colorOf;
+}
+
+/** Split a formula into runs; reference runs carry the colour used on the grid. */
+export function colorSegments(value: string): { text: string; color?: string }[] {
+  const refs = extractFormulaRefs(value);
+  const colorOf = refColorMap(refs);
+  const out: { text: string; color?: string }[] = [];
+  let at = 0;
+  for (const r of refs) {
+    if (r.textStart > at) out.push({ text: value.slice(at, r.textStart) });
+    out.push({ text: r.text, color: colorOf.get(refKey(r)) });
+    at = r.textStart + r.text.length;
+  }
+  if (at < value.length) out.push({ text: value.slice(at) });
+  return out;
+}
 
 /**
  * Inset box-shadow that tints a cell and outlines the edges of every referenced range
  * it belongs to (colour per distinct reference, like Excel). Empty string when uncovered.
  */
-export function refHighlightShadow(refs: FormulaRef[], row: number, col: number): string {
-  const colorOf = new Map<string, string>();
+export function refHighlightShadow(refs: FormulaRef[], row: number, col: number, sheetName?: string): string {
+  const colorOf = refColorMap(refs);
   const parts: string[] = [];
   for (const r of refs) {
-    const key = r.text.replace(/\$/g, '').toUpperCase();
-    if (!colorOf.has(key)) colorOf.set(key, REF_COLORS[colorOf.size % REF_COLORS.length]);
+    if (sheetName && !refIsOnSheet(r, sheetName)) continue; // other-sheet refs are coloured in the text only
     if (!refContains(r, row, col)) continue;
-    const c = colorOf.get(key)!;
+    const c = colorOf.get(refKey(r))!;
     parts.push(`inset 0 0 0 999px ${c}1a`);
     if (row === r.startRow) parts.push(`inset 0 2px 0 0 ${c}`);
     if (row === r.endRow) parts.push(`inset 0 -2px 0 0 ${c}`);
