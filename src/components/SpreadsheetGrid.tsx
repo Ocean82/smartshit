@@ -5,7 +5,7 @@ import { useStore } from '@/store/useStore';
 import { colToLetter, refToCell, cellToRef } from '@/engine/spreadsheet';
 import { ColumnFilterButton } from '@/components/grid/ColumnFilterPopover';
 import { FormulaAutocomplete } from './FormulaAutocomplete';
-import { tryStartPoint, refHighlightShadow, targetAtPoint, type PointTarget } from '@/lib/formulaPoint';
+import { tryStartPoint, tryTouchPoint, refHighlightShadow, targetAtPoint, type PointTarget } from '@/lib/formulaPoint';
 import { extractFormulaRefs } from '@/lib/formulaRefs';
 import { FindReplaceDialog } from './FindReplaceDialog';
 import { SelectionOverlay } from '@/components/SelectionOverlay';
@@ -20,7 +20,7 @@ import { frozenRowStickyTop, splitRectAcrossFreeze } from '@/lib/gridFreeze';
 import { visibleContentSpan } from '@/lib/rowColVisibility';
 import { useTouch } from '@/hooks/useTouch';
 import { getCellNotesService } from '@/lib/cellNotes';
-import { buildMergeIndex, isMergeAnchor, type MergeRange } from '@/lib/merge';
+import { buildMergeIndex, isMergeAnchor, type MergeIndex, type MergeRange } from '@/lib/merge';
 import { pointToCell } from '@/lib/autofill';
 import { hitSelectionBorder } from '@/lib/relocateRange';
 import { openHyperlink } from '@/lib/hyperlink';
@@ -262,19 +262,33 @@ interface TouchAdapterConfig {
   visibleRange: { startRow: number; endRow: number; startCol: number; endCol: number };
   visibleColOffsets: { offsets: number[]; baseOffset: number };
   rowOffsets: number[];
+  /** For formula pointing: merged cells point at their top-left, ranges widen over merges. */
+  mergeIndex: MergeIndex;
 }
 
-function useGridTouch({ gridRef, selectionManager, getColWidth, visibleRange, visibleColOffsets, rowOffsets }: TouchAdapterConfig) {
+function useGridTouch({ gridRef, selectionManager, getColWidth, visibleRange, visibleColOffsets, rowOffsets, mergeIndex }: TouchAdapterConfig) {
   const getScrollOffset = useCallback(() => {
     if (!gridRef.current) return { scrollTop: 0, scrollLeft: 0 };
     return { scrollTop: gridRef.current.scrollTop, scrollLeft: gridRef.current.scrollLeft };
   }, [gridRef]);
 
+  // Mid-formula, taps and touch-drags point at cells (like clicks/drags) instead of selecting;
+  // a double-tap on the same cell just points again rather than starting a new edit there.
+  const pointCell = (row: number, col: number) => ({ kind: 'cell' as const, row, col });
   const { handleTouchStart, handleTouchMove, handleTouchEnd, handleTouchCancel } = useTouch({
-    onTap: (row, col) => selectionManager.handleCellClick(row, col, { preventDefault: () => {}, nativeEvent: new MouseEvent('click') } as React.MouseEvent),
-    onDoubleTap: selectionManager.handleCellDoubleClick,
+    onTap: (row, col, target) => {
+      if (tryTouchPoint(pointCell(row, col), pointCell(row, col), target ?? null, mergeIndex)) return;
+      selectionManager.handleCellClick(row, col, { preventDefault: () => {}, nativeEvent: new MouseEvent('click') } as React.MouseEvent);
+    },
+    onDoubleTap: (row, col, target) => {
+      if (tryTouchPoint(pointCell(row, col), pointCell(row, col), target ?? null, mergeIndex)) return;
+      selectionManager.handleCellDoubleClick(row, col);
+    },
     onLongPress: (row, col, x, y) => selectionManager.handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as React.MouseEvent, row, col),
-    onDragSelect: (row, col) => selectionManager.handleMouseMove(row, col, { buttons: 1 } as React.MouseEvent),
+    onDragSelect: (row, col, start) => {
+      if (start && tryTouchPoint(pointCell(start.row, start.col), pointCell(row, col), start.target, mergeIndex)) return;
+      selectionManager.handleMouseMove(row, col, { buttons: 1 } as React.MouseEvent);
+    },
     onDragEnd: selectionManager.handleMouseUp,
     rowOffsets,
     rowHeaderWidth: ROW_HEADER_WIDTH,
@@ -980,6 +994,7 @@ export function SpreadsheetGrid() {
     visibleRange: viewport.visibleRange,
     visibleColOffsets: viewport.visibleColOffsets,
     rowOffsets: viewport.rowOffsets,
+    mergeIndex,
   });
 
   // ─── Helpers for selection state ────────────────────────────────────────────
@@ -1006,6 +1021,12 @@ export function SpreadsheetGrid() {
   }, [editingController, selectionManager]);
 
   const { frozenRows, frozenCols } = viewport;
+
+  // The edit may belong to another sheet while pointing across sheets: only that sheet shows the
+  // in-cell editor, and unqualified refs in the formula resolve against it.
+  const editingSheetId = useStore((s) => s.editingSheetId);
+  const editingSheetName = useStore((s) => s.workbook.sheets.find((sh) => sh.id === s.editingSheetId)?.name);
+  const editsThisSheet = editingSheetId === sheet.id;
 
   // References in the formula being edited, outlined on the grid.
   const editRefs = useMemo(
@@ -1062,13 +1083,13 @@ export function SpreadsheetGrid() {
         computed={getComputedValue(row, col)}
         colWidth={colWidth}
         cellHeight={rowHeight}
-        isEditing={editingController.editingCell === cellId}
+        isEditing={editsThisSheet && editingController.editingCell === cellId}
         isActive={active}
         isSelected={selected}
         isCrosshair={crosshair}
         mergeBoxed={isMergeCell && isMergeHead && merge.endRow > merge.startRow}
-        refShadow={editRefs.length ? refHighlightShadow(editRefs, row, col, sheet.name) : undefined}
-        editValue={editingController.editingCell === cellId ? editingController.editValue : ''}
+        refShadow={editRefs.length ? refHighlightShadow(editRefs, row, col, sheet.name, editingSheetName) : undefined}
+        editValue={editsThisSheet && editingController.editingCell === cellId ? editingController.editValue : ''}
         hasNote={notesService.hasNote(sheet.id, cellId)}
         noteText={notesService.getNote(sheet.id, cellId)?.text ?? ''}
         pendingChange={pendingPreview?.changeByCell.get(cellId) ?? null}

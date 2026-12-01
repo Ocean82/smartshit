@@ -61,6 +61,8 @@ export interface AppState extends UIState, UIActions, FileActions, ChatActions {
   activeSheetId: string
   selection: Selection | null
   editingCell: string | null
+  /** Sheet the edited cell lives on; differs from activeSheetId while pointing at another sheet. */
+  editingSheetId: string | null
   editValue: string
 
   // Panel system extras
@@ -134,7 +136,8 @@ export interface AppState extends UIState, UIActions, FileActions, ChatActions {
    * chat, wipe persisted state, saved API key and cloud identity keys.
    */
   clearLocalWorkbooks: () => Promise<void>
-  setActiveSheet: (sheetId: string) => void
+  /** Switch sheets. Ends any edit unless `keepEdit` (formula pointing across sheets). */
+  setActiveSheet: (sheetId: string, opts?: { keepEdit?: boolean }) => void
   addSheet: (name?: string) => void
   deleteSheet: (sheetId: string) => void
   renameSheet: (sheetId: string, name: string) => import('@/lib/sheetRename').RenameSheetResult

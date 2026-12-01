@@ -188,6 +188,8 @@ export interface WorkbookSliceState {
   activeSheetId: string
   selection: Selection | null
   editingCell: string | null
+  /** Sheet the edited cell lives on; differs from activeSheetId while pointing at another sheet. */
+  editingSheetId: string | null
   editValue: string
   additionalSelections: Selection[]
   clipboard: { cells: Record<string, CellData>; selection: Selection; mode: 'copy' | 'cut' } | null
@@ -235,7 +237,8 @@ export interface WorkbookSliceState {
 
 export interface WorkbookActions {
   initWorkbook: (name?: string) => void
-  setActiveSheet: (sheetId: string) => void
+  /** Switch sheets. Ends any edit unless `keepEdit` (formula pointing across sheets). */
+  setActiveSheet: (sheetId: string, opts?: { keepEdit?: boolean }) => void
   addSheet: (name?: string) => void
   deleteSheet: (sheetId: string) => void
   renameSheet: (sheetId: string, name: string) => RenameSheetResult
@@ -344,12 +347,15 @@ export function createWorkbookActions(
         });
       },
 
-      setActiveSheet: (sheetId) => {
+      setActiveSheet: (sheetId, opts) => {
         set((s) => {
           s.activeSheetId = sheetId;
           s.workbook.activeSheetId = sheetId;
           s.selection = null;
-          s.editingCell = null;
+          if (!opts?.keepEdit) {
+            s.editingCell = null;
+            s.editingSheetId = null;
+          }
         });
         // Execute AI formulas for the newly active sheet
         const state = get();
@@ -825,7 +831,14 @@ export function createWorkbookActions(
         });
       },
 
-      setEditingCell: (cellId) => set((s) => { s.editingCell = cellId; }),
+      setEditingCell: (cellId) => set((s) => {
+        // A new edit belongs to the sheet it starts on; ending one clears it. Re-setting the
+        // same cell (while pointing on another sheet) keeps the original sheet.
+        const isNewEdit = s.editingCell !== cellId || !s.editingSheetId;
+        s.editingCell = cellId;
+        if (!cellId) s.editingSheetId = null;
+        else if (isNewEdit) s.editingSheetId = s.activeSheetId;
+      }),
       setEditValue: (val) => set((s) => { s.editValue = val; }),
 
       setCellValidation: (cellId, validation) => {

@@ -1,11 +1,12 @@
 /**
  * Point mode: while typing a formula, clicking/dragging cells or headers, or pressing arrow
  * keys in the cell editor, inserts references at the caret.
- * ponytail: same-sheet refs only; sheet-tab pointing is the upgrade path.
+ * Clicking another sheet's tab mid-formula keeps the edit and inserts sheet-qualified refs.
  */
 import { useStore } from '@/store/useStore';
 import { cellToRef, colToLetter, refToCell } from '@/engine/spreadsheet';
 import { getMergeAt, type MergeIndex } from '@/lib/merge';
+import { quoteSheetName } from '@/lib/namedRanges';
 import { extractFormulaRefs, refContains, refIsOnSheet, type FormulaRef } from '@/lib/formulaRefs';
 
 export interface PointSpan { start: number; end: number }
@@ -64,11 +65,20 @@ export function colorSegments(value: string): { text: string; color?: string }[]
  * Inset box-shadow that tints a cell and outlines the edges of every referenced range
  * it belongs to (colour per distinct reference, like Excel). Empty string when uncovered.
  */
-export function refHighlightShadow(refs: FormulaRef[], row: number, col: number, sheetName?: string): string {
+export function refHighlightShadow(
+  refs: FormulaRef[],
+  row: number,
+  col: number,
+  sheetName?: string,
+  /** Sheet the formula lives on; unqualified refs point there (defaults to `sheetName`). */
+  homeSheetName?: string,
+): string {
   const colorOf = refColorMap(refs);
   const parts: string[] = [];
+  const shownIsHome = !homeSheetName || !sheetName || homeSheetName.toLowerCase() === sheetName.toLowerCase();
   for (const r of refs) {
-    if (sheetName && !refIsOnSheet(r, sheetName)) continue; // other-sheet refs are coloured in the text only
+    // Outline only refs into the sheet on screen; others are coloured in the text only.
+    if (sheetName && (r.sheet === null ? !shownIsHome : !refIsOnSheet(r, sheetName))) continue;
     if (!refContains(r, row, col)) continue;
     const c = colorOf.get(refKey(r))!;
     parts.push(`inset 0 0 0 999px ${c}1a`);
@@ -218,7 +228,9 @@ function applyPoint(field: FormulaField, anchor: PointTarget, head: PointTarget,
   if (!st.editingCell) return false;
   const caret = field.selectionEnd ?? st.editValue.length;
   const live = liveSession(st.editingCell, st.editValue, caret);
-  const text = pointRefText(anchor, head, merges);
+  // Pointing while another sheet is shown yields a sheet-qualified reference (Sheet2!A1).
+  const onOtherSheet = st.editingSheetId != null && st.editingSheetId !== st.activeSheetId;
+  const text = (onOtherSheet ? `${quoteSheetName(st.getActiveSheet().name)}!` : '') + pointRefText(anchor, head, merges);
   const res = insertPointRef(st.editValue, caret, live?.span ?? null, text);
   if (!res) return false;
   session = { editingCell: st.editingCell, span: res.span, text, anchor, head };
@@ -289,6 +301,41 @@ export function tryStartPoint(
   document.addEventListener('mousemove', onMove);
   document.addEventListener('mouseup', stop);
   window.addEventListener('blur', stop);
+  return true;
+}
+
+/**
+ * Touch counterpart of {@link tryStartPoint}: a tap points at `head` (pass the same target as
+ * `anchor`), a touch-drag re-points `anchor..head` as the finger moves. `touchTarget` is the
+ * element the touch began on, so a tap on the editor itself still just places the caret.
+ * Returns true when handled as pointing (the caller skips its selection handling).
+ */
+export function tryTouchPoint(anchor: PointTarget, head: PointTarget, touchTarget: EventTarget | null, merges?: MergeIndex): boolean {
+  const field = canPoint(touchTarget ?? document.body);
+  return field ? applyPoint(field, anchor, head, merges) : false;
+}
+
+/**
+ * Call from a sheet-tab mousedown. While a formula is being edited, switch to that sheet without
+ * ending the edit so its cells can be pointed at; editing continues in the formula bar (the
+ * in-cell editor only exists on the edited sheet). Returns true when handled; the caller must
+ * then ignore the click that follows.
+ */
+export function trySwitchSheetWhilePointing(sheetId: string, e: { preventDefault(): void; button?: number }): boolean {
+  if (e.button != null && e.button !== 0) return false;
+  const st = useStore.getState();
+  if (!st.editingCell || !st.editValue.startsWith('=')) return false;
+  const field = focusedFormulaField();
+  const bar = document.querySelector<HTMLTextAreaElement>('[data-formula-bar-input]');
+  if (!field || !bar) return false;
+  e.preventDefault(); // keep focus where we put it
+  if (field !== bar) {
+    // Hand the caret to the bar before the in-cell editor unmounts with its sheet.
+    const { selectionStart, selectionEnd } = field;
+    bar.focus({ preventScroll: true });
+    bar.setSelectionRange(selectionStart ?? st.editValue.length, selectionEnd ?? st.editValue.length);
+  }
+  if (sheetId !== st.activeSheetId) st.setActiveSheet(sheetId, { keepEdit: true });
   return true;
 }
 

@@ -5,6 +5,7 @@ import { Plus, X, Edit3, Check, ChevronDown } from 'lucide-react'
 import { AnchoredPanel } from '@/components/AnchoredPanel'
 import { BG_COLORS } from '@/data/colors'
 import type { AuditResult } from '@/auditor/types'
+import { trySwitchSheetWhilePointing } from '@/lib/formulaPoint'
 
 /** Health badge colour for an audit score (green ≥90, amber ≥70, red below). */
 export function auditBadgeColor(score: number, stale: boolean): string {
@@ -67,6 +68,8 @@ export function SheetTabs() {
   const [menu, setMenu] = useState<{ sheetId: string; x: number; y: number } | null>(null)
   const [showHidden, setShowHidden] = useState(false)
   const tabsRef = useRef<HTMLDivElement>(null)
+  /** Last tab press was consumed by formula pointing (its click must not end the edit). */
+  const pointedTabRef = useRef(false)
   const hiddenBtnRef = useRef<HTMLButtonElement>(null)
 
   const visibleSheets = workbook.sheets.filter((s) => !s.hidden)
@@ -155,7 +158,15 @@ export function SheetTabs() {
               ? { background: 'var(--surface-panel)', borderColor: 'var(--neutral-200)', color: 'var(--accent-700)' }
               : { color: 'var(--ink-secondary)' }
             }
-            onClick={() => setActiveSheet(sheet.id)}
+            onMouseDown={(e) => {
+              // Mid-formula, a tab press switches sheets but keeps the edit for cross-sheet pointing.
+              // Re-evaluated on every press so a stale flag can't swallow a later click.
+              pointedTabRef.current = trySwitchSheetWhilePointing(sheet.id, e)
+            }}
+            onClick={() => {
+              if (pointedTabRef.current) return
+              setActiveSheet(sheet.id)
+            }}
             onDoubleClick={() => handleStartRename(sheet.id, sheet.name)}
             onContextMenu={(e) => {
               e.preventDefault()

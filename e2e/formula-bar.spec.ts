@@ -266,6 +266,69 @@ test('arrow keys point at cells while a reference is expected', async ({ page })
   await expect(cell(page, 'C3')).toContainText('10')
 })
 
+test('pointing at another sheet inserts a sheet-qualified reference and commits on the home sheet', async ({ page }) => {
+  await gotoApp(page)
+  const tabs = page.getByRole('tab')
+  const homeName = (await tabs.first().getAttribute('aria-label'))!
+  await page.getByRole('button', { name: 'Add sheet' }).click()
+  await expect(tabs).toHaveCount(2)
+  const otherTab = tabs.nth(1)
+  const otherName = (await otherTab.getAttribute('aria-label'))!
+  await otherTab.click()
+  await editCell(page, 'A1', '5')
+  await page.getByRole('tab', { name: homeName }).click()
+
+  await cell(page, 'C1').dblclick()
+  await page.keyboard.type('=')
+  await otherTab.click()
+  await expect(otherTab).toHaveAttribute('aria-selected', 'true')
+  const bar = page.getByLabel('Formula')
+  await expect(bar).toBeFocused() // the edit moved to the bar, still open
+  await cell(page, 'A1').click()
+  const qualified = /^[A-Za-z_][A-Za-z0-9._]*$/.test(otherName) ? otherName : `'${otherName}'`
+  await expect(bar).toHaveValue(`=${qualified}!A1`)
+  await page.keyboard.type('*2')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('tab', { name: homeName })).toHaveAttribute('aria-selected', 'true')
+  await expect(cell(page, 'C1')).toContainText('10')
+})
+
+test('Esc while pointing on another sheet returns home without writing', async ({ page }) => {
+  await gotoApp(page)
+  const tabs = page.getByRole('tab')
+  const homeName = (await tabs.first().getAttribute('aria-label'))!
+  await page.getByRole('button', { name: 'Add sheet' }).click()
+  await page.getByRole('tab', { name: homeName }).click()
+  await cell(page, 'D1').dblclick()
+  await page.keyboard.type('=')
+  await tabs.nth(1).click()
+  await cell(page, 'B2').click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('tab', { name: homeName })).toHaveAttribute('aria-selected', 'true')
+  await expect(cell(page, 'D1')).toHaveText('')
+})
+
+test('double-clicking inside the editor (word select) keeps the typed text', async ({ page }) => {
+  await gotoApp(page)
+  await cell(page, 'B2').dblclick()
+  await page.keyboard.type('hello world')
+  const editor = page.locator('[data-cell-editor]')
+  await editor.dblclick()
+  await expect(editor).toHaveValue('hello world')
+  await page.keyboard.press('Escape')
+})
+
+test('double-clicking another cell while pointing does not abandon the formula', async ({ page }) => {
+  await gotoApp(page)
+  await cell(page, 'C1').dblclick()
+  await page.keyboard.type('=SUM(')
+  await cell(page, 'A1').dblclick()
+  const editor = page.locator('[data-cell-editor]')
+  await expect(editor).toHaveValue('=SUM(A1')
+  await expect(cell(page, 'C1').locator('[data-cell-editor]')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+})
+
 test('formula bar can be edited and Enter commits', async ({ page }) => {
   await gotoApp(page)
   await editCell(page, 'A1', '5')
@@ -290,4 +353,49 @@ test('focus can move between the bar and the cell editor without committing; Esc
   await expect(bar).toHaveValue('abcd')
   await page.keyboard.press('Escape')
   await expect(cell(page, 'D1')).not.toContainText('abc')
+})
+
+test.describe('touch pointing', () => {
+  test.use({ hasTouch: true })
+
+  const centre = async (loc: Locator) => {
+    const b = (await loc.boundingBox())!
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }
+
+  test('a tap points at a cell; tapping the editor or double-tapping does not', async ({ page }) => {
+    await gotoApp(page)
+    await cell(page, 'C1').dblclick()
+    await page.keyboard.type('=SUM(')
+    const editor = page.locator('[data-cell-editor]')
+    const a1 = await centre(cell(page, 'A1'))
+    await page.touchscreen.tap(a1.x, a1.y)
+    await expect(editor).toHaveValue('=SUM(A1')
+    await expect(editor).toBeFocused()
+    // A quick second tap on the same cell re-points instead of starting an edit in A1.
+    await page.touchscreen.tap(a1.x, a1.y)
+    await expect(editor).toHaveValue('=SUM(A1')
+    await expect(cell(page, 'C1').locator('[data-cell-editor]')).toHaveCount(1)
+    // Tapping the editor itself only places the caret.
+    const e = await centre(editor)
+    await page.touchscreen.tap(e.x, e.y)
+    await expect(editor).toHaveValue('=SUM(A1')
+    await page.keyboard.press('Escape')
+  })
+
+  test('a touch-drag points at a range', async ({ page }) => {
+    await gotoApp(page)
+    await cell(page, 'C1').dblclick()
+    await page.keyboard.type('=SUM(')
+    const from = await centre(cell(page, 'A1'))
+    const to = await centre(cell(page, 'A3'))
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: { x: number; y: number }) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] })
+    await touch('touchStart', from)
+    for (let i = 1; i <= 6; i++) await touch('touchMove', { x: from.x, y: from.y + ((to.y - from.y) * i) / 6 })
+    await touch('touchEnd')
+    await expect(page.locator('[data-cell-editor]')).toHaveValue('=SUM(A1:A3')
+    await page.keyboard.press('Escape')
+  })
 })

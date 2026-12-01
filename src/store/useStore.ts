@@ -94,6 +94,7 @@ export const useStore = create<AppState>()(
         st.redoStack = incoming?.redoStack ?? []
         st.selection = null
         st.editingCell = null
+        st.editingSheetId = null
         st.editValue = ''
         st.additionalSelections = []
         st.copiedRange = null
@@ -154,6 +155,7 @@ export const useStore = create<AppState>()(
       workbookRevision: 0,
       selection: null,
       editingCell: null,
+      editingSheetId: null,
       editValue: '',
       ...uiState,
       ...uiActions,

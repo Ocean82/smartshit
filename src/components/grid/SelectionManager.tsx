@@ -528,6 +528,10 @@ export function useSelectionManager(config: SelectionManagerConfig) {
     isCrosshair,
     handleCellClick,
     handleCellDoubleClick: (row: number, col: number) => {
+      // Never restart an edit that is still open: a double-click inside the editor is word
+      // selection, and during formula pointing both presses already inserted a reference.
+      // (Any other press first blurs the editor, which commits, so a real new edit still starts.)
+      if (useStore.getState().editingCell) return;
       const { row: ar, col: ac, merge } = anchorFor(row, col);
       const cellId = refToCell(ar, ac);
       const cellData = sheet.cells[cellId];

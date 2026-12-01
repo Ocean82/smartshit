@@ -30,6 +30,9 @@ export function commitActiveEdit() {
   const currentEditValue = storeState.editValue;
   if (!currentEditingCell) return;
 
+  // Writes target the active sheet, so come back from any sheet visited while pointing first
+  // (this also makes the undo snapshot below open on the edited sheet).
+  returnToEditingSheet();
   storeState.pushHistory('Edit cell ' + currentEditingCell);
   const val = currentEditValue;
 
@@ -50,6 +53,20 @@ export function commitActiveEdit() {
   storeState.setCellValidationError(currentEditingCell, result.valid ? undefined : result.message);
   storeState.setEditingCell(null);
   storeState.setEditValue('');
+}
+
+/** Switch back to the sheet the edit started on, keeping the edit open. */
+function returnToEditingSheet() {
+  const st = useStore.getState();
+  if (st.editingSheetId && st.editingSheetId !== st.activeSheetId) st.setActiveSheet(st.editingSheetId, { keepEdit: true });
+}
+
+/** Single cancel path (Esc / ✗ in the cell editor or the formula bar): discard and go home. */
+export function cancelActiveEdit() {
+  returnToEditingSheet();
+  const st = useStore.getState();
+  st.setEditingCell(null);
+  st.setEditValue('');
 }
 export function useEditingController(config: EditingControllerConfig) {
   const {
@@ -93,10 +110,7 @@ export function useEditingController(config: EditingControllerConfig) {
     commitEdit();
   }, [commitEdit]);
 
-  const cancelEdit = useCallback(() => {
-    setEditingCell(null);
-    setEditValue('');
-  }, [setEditingCell, setEditValue]);
+  const cancelEdit = cancelActiveEdit;
 
   // After a keyboard-driven edit ends, return focus to the grid so the user can
   // immediately continue navigating with the arrow keys. Deferred to the next
@@ -127,8 +141,7 @@ export function useEditingController(config: EditingControllerConfig) {
       const merges = buildMergeIndex(useStore.getState().getActiveSheet().mergedCells);
       if (tryPointArrow(e.key, e.shiftKey, e.target, { rows: MAX_ROWS, cols: MAX_COLS }, merges)) e.preventDefault();
     } else if (e.key === 'Escape') {
-      setEditingCell(null);
-      setEditValue('');
+      cancelActiveEdit();
       focusGridAfterEdit();
     } else if (e.key === 'Tab') {
       e.preventDefault();
@@ -138,7 +151,7 @@ export function useEditingController(config: EditingControllerConfig) {
       setSelection({ startRow: ref.row, startCol: newCol, endRow: ref.row, endCol: newCol });
       focusGridAfterEdit();
     }
-  }, [editingCell, commitEdit, setSelection, setEditingCell, setEditValue, focusGridAfterEdit]);
+  }, [editingCell, commitEdit, setSelection, focusGridAfterEdit]);
 
   const handleAutocompleteSelect = useCallback((functionName: string) => {
     if (!functionName) return;

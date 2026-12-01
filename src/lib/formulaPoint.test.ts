@@ -17,6 +17,14 @@ describe('colorSegments', () => {
     expect(refHighlightShadow(extractFormulaRefs(f), 1, 1, 'Sheet1')).toContain(b2);
     expect(refHighlightShadow(extractFormulaRefs(f), 0, 0, 'Sheet1')).toBe(''); // A1 on Sheet1 is not referenced
   });
+  it('resolves unqualified refs against the formula home sheet while another sheet is shown', () => {
+    const refs = extractFormulaRefs('=B2+Other!A1');
+    // Showing "Other" while editing a Sheet1 formula: Other!A1 is outlined, bare B2 is not.
+    expect(refHighlightShadow(refs, 0, 0, 'Other', 'Sheet1')).not.toBe('');
+    expect(refHighlightShadow(refs, 1, 1, 'Other', 'Sheet1')).toBe('');
+    // Back on the home sheet: B2 is outlined.
+    expect(refHighlightShadow(refs, 1, 1, 'Sheet1', 'Sheet1')).not.toBe('');
+  });
 });
 
 describe('cycleRefAbsolute', () => {

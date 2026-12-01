@@ -7,11 +7,16 @@ import { useCallback, useRef } from 'react';
 import type { TouchEvent } from 'react';
 import { rowIndexAtY } from '@/lib/rowLayout';
 
+/** Where a touch began: its cell and the element under the finger. */
+export interface TouchOrigin { row: number; col: number; target: EventTarget | null }
+
 interface UseTouchOptions {
-  onTap: (row: number, col: number) => void;
-  onDoubleTap: (row: number, col: number) => void;
+  /** `target` is the element the touch began on (lets callers tell an editor tap from a cell tap). */
+  onTap: (row: number, col: number, target?: EventTarget | null) => void;
+  onDoubleTap: (row: number, col: number, target?: EventTarget | null) => void;
   onLongPress: (row: number, col: number, x: number, y: number) => void;
-  onDragSelect: (row: number, col: number) => void;
+  /** `start` is the cell (and element) the drag began on. */
+  onDragSelect: (row: number, col: number, start?: TouchOrigin) => void;
   onDragEnd: () => void;
   onPinchZoom?: (scale: number) => void;
   rowOffsets: number[];
@@ -43,7 +48,7 @@ export function useTouch({
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTapTime = useRef(0);
   const lastTapCell = useRef<{ row: number; col: number } | null>(null);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const touchStart = useRef<{ x: number; y: number; origin: TouchOrigin } | null>(null);
   const isDragging = useRef(false);
   const didLongPress = useRef(false);
   const pinchStartDistance = useRef<number | null>(null);
@@ -92,7 +97,7 @@ export function useTouch({
     const cell = getCellFromTouch(touch.clientX, touch.clientY, gridRect);
     if (!cell) return;
 
-    touchStart.current = { x: touch.clientX, y: touch.clientY };
+    touchStart.current = { x: touch.clientX, y: touch.clientY, origin: { ...cell, target: touch.target } };
     isDragging.current = false;
     didLongPress.current = false;
     isPinching.current = false;
@@ -135,7 +140,7 @@ export function useTouch({
         isDragging.current = true;
         const cell = getCellFromTouch(touch.clientX, touch.clientY, gridRect);
         if (cell) {
-          onDragSelect(cell.row, cell.col);
+          onDragSelect(cell.row, cell.col, touchStart.current.origin);
         }
       }
     }
@@ -181,12 +186,12 @@ export function useTouch({
 
     if (timeSinceLastTap < DOUBLE_TAP_MS && sameCell) {
       // Double tap
-      onDoubleTap(cell.row, cell.col);
+      onDoubleTap(cell.row, cell.col, touch.target);
       lastTapTime.current = 0;
       lastTapCell.current = null;
     } else {
       // Single tap
-      onTap(cell.row, cell.col);
+      onTap(cell.row, cell.col, touch.target);
       lastTapTime.current = now;
       lastTapCell.current = cell;
     }

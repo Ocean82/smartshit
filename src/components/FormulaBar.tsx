@@ -13,7 +13,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { colToLetter, refToCell, cellToRef } from '@/engine/spreadsheet';
 import { resolveNameBoxInput } from '@/lib/namedRanges';
 import { X, Check, FunctionSquare, ChevronDown, ChevronUp } from 'lucide-react';
-import { commitActiveEdit } from '@/components/grid/EditingController';
+import { cancelActiveEdit, commitActiveEdit } from '@/components/grid/EditingController';
 import { MAX_ROWS, MAX_COLS } from '@/components/grid/GridViewport';
 import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
 import { FormulaTextMirror } from '@/components/grid/FormulaTextMirror';
@@ -94,10 +94,7 @@ export function FormulaBar() {
   }, []);
 
   // Cancel the edit
-  const cancelEdit = useCallback(() => {
-    setEditingCell(null);
-    setEditValue('');
-  }, [setEditingCell, setEditValue]);
+  const cancelEdit = cancelActiveEdit;
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (!editingCell) return;
