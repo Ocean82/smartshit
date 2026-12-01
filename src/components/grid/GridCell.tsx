@@ -14,6 +14,7 @@
 
 import React, { memo } from 'react'
 import { FormulaTextMirror } from './FormulaTextMirror'
+import { CELL_EDITOR_TYPE } from './editorMetrics'
 import type { CSSProperties, MouseEvent, Ref } from 'react'
 import type { CellData, CellFormat } from '@/types'
 import { formatCellValue } from '@/lib/formatUtils'
@@ -259,17 +260,21 @@ export const GridCell = memo(function GridCell({
           ))}
         </select>
       ) : isEditing ? (
-        <div className="absolute inset-0 bg-white z-20">
+        <div className="absolute left-0 top-0 h-full min-w-full max-w-[min(900px,70vw)] bg-white z-20 ring-2 ring-inset ring-blue-500">
+          {/* Sizer: gives the editor its text width, so it grows past the cell like Excel's. */}
+          <span aria-hidden="true" className={`invisible block h-full overflow-hidden whitespace-pre ${CELL_EDITOR_TYPE}`}>
+            {editValue}{'\u00a0'}
+          </span>
           {editValue.startsWith('=') && (
             <FormulaTextMirror
               value={editValue}
               fieldRef={inputRef}
-              className="absolute inset-0 px-1.5 text-[13px] whitespace-pre font-sans flex items-center"
+              className={`absolute inset-0 flex items-center whitespace-pre ${CELL_EDITOR_TYPE}`}
             />
           )}
           <input
             ref={inputRef}
-            className="absolute inset-0 w-full h-full px-1.5 text-[13px] border-0 outline-none bg-transparent font-sans"
+            className={`absolute inset-0 h-full w-full border-0 bg-transparent outline-none ${CELL_EDITOR_TYPE}`}
             style={editValue.startsWith('=') ? { color: 'transparent', caretColor: 'var(--ink-primary, #111)' } : undefined}
             value={editValue}
             onChange={(e) => onEditChange(e.target.value)}

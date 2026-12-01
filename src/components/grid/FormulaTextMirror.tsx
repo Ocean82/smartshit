@@ -30,12 +30,15 @@ export function FormulaTextMirror({ value, fieldRef, className }: Props) {
   });
 
   return (
-    <div ref={mirrorRef} aria-hidden="true" className={`pointer-events-none overflow-hidden ${className}`}>
-      {segments.map((s, i) => (
-        <span key={i} style={s.color ? { color: s.color } : undefined}>{s.text}</span>
-      ))}
-      {/* trailing newline would collapse otherwise */}
-      {value.endsWith('\n') ? '\u200b' : null}
+    <div ref={mirrorRef} aria-hidden="true" data-formula-mirror className={`pointer-events-none overflow-hidden ${className}`}>
+      {/* One inline run, so a flex/centering root never turns the segments into separate flex items. */}
+      <div>
+        {segments.map((s, i) => (
+          <span key={i} style={s.color ? { color: s.color } : undefined}>{s.text}</span>
+        ))}
+        {/* trailing newline would collapse otherwise */}
+        {value.endsWith('\n') ? '\u200b' : null}
+      </div>
     </div>
   );
 }

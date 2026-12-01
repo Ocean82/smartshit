@@ -1,5 +1,5 @@
 /** Formula bar editing and autocomplete token replacement (focus-sensitive, needs a real browser). */
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { cell, editCell, gotoApp } from './helpers'
 
 test('autocomplete replaces only the active function token', async ({ page }) => {
@@ -111,26 +111,101 @@ test('formula bar expands to show a long formula', async ({ page }) => {
   await expect(bar).toHaveValue(/^=SUM\(A1\)\+.*\+1$/)
 })
 
-test('formula text is coloured in the cell editor and the bar, aligned with the real input', async ({ page }) => {
+/**
+ * The coloured mirror must sit exactly under the real text. Render the same formula twice in black,
+ * once from the mirror alone and once from the field alone, then find the pixel shift that best
+ * lines up their ink. Input and div text anti-alias slightly differently, so exact bytes can't be
+ * compared; a non-zero best shift is a real misalignment.
+ */
+async function expectMirrorAligned(page: Page, field: Locator, box: Locator) {
+  const shot = async (mode: 'mirror' | 'field') => {
+    await field.evaluate((_el, m) => {
+      let st = document.getElementById('__align') as HTMLStyleElement | null
+      if (!st) { st = document.createElement('style'); st.id = '__align'; document.head.appendChild(st) }
+      st.textContent = `[data-formula-mirror] span{color:#000 !important} [data-formula-mirror]{${m === 'mirror' ? '' : 'visibility:hidden !important'}} `
+        + `[data-cell-editor],[data-formula-bar-input]{caret-color:transparent !important;color:${m === 'field' ? '#000' : 'transparent'} !important}`
+    }, mode)
+    return (await box.screenshot({ animations: 'disabled' })).toString('base64')
+  }
+  const a = await shot('mirror')
+  const b = await shot('field')
+  await field.evaluate(() => document.getElementById('__align')?.remove())
+  const result = await page.evaluate(async ([pa, pb]) => {
+    const ink = async (b64: string) => {
+      const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode()
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height
+      const ctx = c.getContext('2d')!; ctx.drawImage(img, 0, 0)
+      const d = ctx.getImageData(0, 0, c.width, c.height).data
+      const cols = new Array(c.width).fill(0), rows = new Array(c.height).fill(0)
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+        const i = (y * c.width + x) * 4, v = 255 - (d[i] + d[i + 1] + d[i + 2]) / 3
+        if (v > 40) { cols[x] += v; rows[y] += v } // ignore faint chrome/background
+      }
+      return { cols, rows }
+    }
+    const bestShift = (p: number[], q: number[]) => {
+      let best = 0, bestErr = Infinity
+      for (let s = -6; s <= 6; s++) {
+        let err = 0
+        for (let i = 0; i < p.length; i++) err += Math.abs(p[i] - (q[i + s] ?? 0))
+        if (err < bestErr) { bestErr = err; best = s }
+      }
+      return best
+    }
+    const A = await ink(pa), B = await ink(pb)
+    const total = A.cols.reduce((x, y) => x + y, 0)
+    return { dx: bestShift(A.cols, B.cols), dy: bestShift(A.rows, B.rows), total }
+  }, [a, b])
+  expect(result.total, 'harness rendered visible text').toBeGreaterThan(0)
+  expect({ dx: result.dx, dy: result.dy }, 'mirror offset from the real text (px)').toEqual({ dx: 0, dy: 0 })
+}
+
+const LONG = '=SUM(A1:B2)+IF(C1>0, "x", D4)*A1+VLOOKUP(E1, A1:C20, 2, FALSE)+AVERAGE(A1:A9)+MAX(B1:B9)+MIN(C1:C9)'
+
+test('formula text is coloured in the cell editor and the bar', async ({ page }) => {
   await gotoApp(page)
   await cell(page, 'C1').dblclick()
   await page.keyboard.type('=A1+B2')
-  const mirrorRef = cell(page, 'C1').locator('[aria-hidden="true"] span', { hasText: 'A1' })
-  await expect(mirrorRef).toHaveCSS('color', 'rgb(37, 99, 235)')
+  await expect(cell(page, 'C1').locator('[data-formula-mirror] span', { hasText: 'A1' })).toHaveCSS('color', 'rgb(37, 99, 235)')
   await expect(page.locator('[data-cell-editor]')).toHaveCSS('color', 'rgba(0, 0, 0, 0)')
-  // The coloured copy must sit exactly over the real text: compare caret position at the end of the text.
-  const mirrorBox = await cell(page, 'C1').locator('[aria-hidden="true"]').evaluate((m) => {
-    const r = document.createRange(); r.selectNodeContents(m); const b = r.getBoundingClientRect(); return { left: b.left, width: b.width }
-  })
-  const inputBox = await page.locator('[data-cell-editor]').evaluate((el) => {
-    const i = el as HTMLInputElement; const s = document.createElement('span')
-    const cs = getComputedStyle(i); s.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${cs.font}`; s.textContent = i.value
-    document.body.appendChild(s); const w = s.getBoundingClientRect().width; s.remove()
-    return { left: i.getBoundingClientRect().left + parseFloat(cs.paddingLeft), width: w }
-  })
-  expect(Math.abs(mirrorBox.left - inputBox.left)).toBeLessThan(1.5)
-  expect(Math.abs(mirrorBox.width - inputBox.width)).toBeLessThan(1.5)
-  await expect(page.getByLabel('Formula').locator('xpath=preceding-sibling::div[@aria-hidden="true"]/span', { hasText: 'B2' })).toHaveCSS('color', 'rgb(220, 38, 38)')
+  await expect(page.locator('[data-formula-mirror] span', { hasText: 'B2' }).last()).toHaveCSS('color', 'rgb(220, 38, 38)')
+  await page.keyboard.press('Escape')
+})
+
+test('coloured mirror is pixel-aligned in the cell editor (short and scrolled)', async ({ page }) => {
+  await gotoApp(page)
+  await cell(page, 'C2').dblclick()
+  const input = page.locator('[data-cell-editor]')
+  await page.keyboard.type('=SUM(A1:B2)+IF(C1>0, "x", D4)*A1')
+  await expectMirrorAligned(page, input, input.locator('..'))
+  await page.keyboard.type(LONG.slice(31)) // long enough to hit the editor's max width and scroll
+  await expectMirrorAligned(page, input, input.locator('..'))
+})
+
+test('coloured mirror is pixel-aligned in the formula bar (collapsed, scrolled, expanded)', async ({ page }) => {
+  await gotoApp(page)
+  await cell(page, 'C2').click()
+  const bar = page.getByLabel('Formula')
+  const box = bar.locator('..')
+  await bar.click()
+  await page.keyboard.type(LONG + LONG)
+  await expectMirrorAligned(page, bar, box)
+  await page.getByRole('button', { name: 'Expand editor' }).click()
+  await expectMirrorAligned(page, bar, box)
+})
+
+test('the cell editor grows with its text and is capped', async ({ page }) => {
+  await gotoApp(page)
+  await cell(page, 'B2').dblclick()
+  const input = page.locator('[data-cell-editor]')
+  const cellWidth = (await cell(page, 'B2').boundingBox())!.width
+  await page.keyboard.type('short')
+  expect(Math.abs((await input.boundingBox())!.width - cellWidth)).toBeLessThanOrEqual(1) // cell border
+  await page.keyboard.type(' this text is much longer than one cell is wide, so the editor must grow')
+  const grown = (await input.boundingBox())!.width
+  expect(grown).toBeGreaterThan(cellWidth * 2)
+  await page.keyboard.type(' x'.repeat(300))
+  expect((await input.boundingBox())!.width).toBeLessThanOrEqual(901)
   await page.keyboard.press('Escape')
 })
 

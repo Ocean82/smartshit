@@ -17,6 +17,7 @@ import { commitActiveEdit } from '@/components/grid/EditingController';
 import { MAX_ROWS, MAX_COLS } from '@/components/grid/GridViewport';
 import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
 import { FormulaTextMirror } from '@/components/grid/FormulaTextMirror';
+import { BAR_EDITOR_TYPE } from '@/components/grid/editorMetrics';
 
 export function FormulaBar() {
   // Re-render only on selection / edit-state / active-sheet changes, not on
@@ -225,7 +226,7 @@ export function FormulaBar() {
           <FormulaTextMirror
             value={cellContent}
             fieldRef={inputRef}
-            className={`absolute inset-0 px-2 text-[13px] leading-[18px] font-mono py-[9px] md:py-[5px] [scrollbar-gutter:stable] ${
+            className={`absolute inset-0 ${BAR_EDITOR_TYPE} ${
               expanded ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'
             }`}
           />
@@ -236,7 +237,7 @@ export function FormulaBar() {
           data-formula-bar-input
           rows={1}
           wrap={expanded ? 'soft' : 'off'}
-          className={`relative w-full h-full px-2 text-[13px] leading-[18px] font-mono outline-none border-none resize-none py-[9px] md:py-[5px] bg-transparent [scrollbar-gutter:stable] ${
+          className={`relative h-full w-full resize-none border-none bg-transparent outline-none ${BAR_EDITOR_TYPE} ${
             expanded ? 'whitespace-pre-wrap overflow-y-auto' : 'whitespace-nowrap overflow-hidden'
           }`}
           style={colored ? { color: 'transparent', caretColor: 'var(--ink-primary)' } : { color: 'var(--ink-primary)' }}
