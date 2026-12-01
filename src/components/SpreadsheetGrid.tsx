@@ -5,6 +5,8 @@ import { useStore } from '@/store/useStore';
 import { colToLetter, refToCell, cellToRef } from '@/engine/spreadsheet';
 import { ColumnFilterButton } from '@/components/grid/ColumnFilterPopover';
 import { FormulaAutocomplete } from './FormulaAutocomplete';
+import { tryStartPoint, refHighlightShadow } from '@/lib/formulaPoint';
+import { extractFormulaRefs, refIsOnSheet } from '@/lib/formulaRefs';
 import { FindReplaceDialog } from './FindReplaceDialog';
 import { SelectionOverlay } from '@/components/SelectionOverlay';
 import { getCheckboxToggleValue } from '@/lib/checkbox';
@@ -919,6 +921,7 @@ export function SpreadsheetGrid() {
         }
       }
     }
+    if (e.button === 0 && tryStartPoint(row, col, e)) return;
     selectionManager.handleMouseDown(row, col, e);
   }, [selectionContentRect, selectionManager, viewport.gridRef, sheet.cells]);
 
@@ -957,6 +960,14 @@ export function SpreadsheetGrid() {
   }, [editingController, selectionManager]);
 
   const { frozenRows, frozenCols } = viewport;
+
+  // References in the formula being edited, outlined on the grid.
+  const editRefs = useMemo(
+    () => editingController.editingCell && editingController.editValue.startsWith('=')
+      ? extractFormulaRefs(editingController.editValue).filter((r) => refIsOnSheet(r, sheet.name))
+      : [],
+    [editingController.editingCell, editingController.editValue, sheet.name],
+  );
 
   const renderDataCell = (row: number, col: number, rowHeight: number, stickyLeft: number | null, stickyZ: number) => {
     const cellId = refToCell(row, col);
@@ -1008,6 +1019,7 @@ export function SpreadsheetGrid() {
         isSelected={selected}
         isCrosshair={crosshair}
         mergeBoxed={isMergeCell && isMergeHead && merge.endRow > merge.startRow}
+        refShadow={editRefs.length ? refHighlightShadow(editRefs, row, col) : undefined}
         editValue={editingController.editValue}
         hasNote={notesService.hasNote(sheet.id, cellId)}
         noteText={notesService.getNote(sheet.id, cellId)?.text ?? ''}
@@ -1025,7 +1037,7 @@ export function SpreadsheetGrid() {
         onDoubleClick={selectionManager.handleCellDoubleClick}
         onContextMenu={selectionManager.handleContextMenu}
         onEditChange={editingController.setEditValue}
-        onEditBlur={editingController.commitEdit}
+        onEditBlur={editingController.handleEditBlur}
         onCheckboxToggle={(cid, cd) => {
           pushHistory('Toggle checkbox');
           setCellValue(cid, getCheckboxToggleValue(cd));

@@ -15,8 +15,8 @@ import type { SheetData, FilterConfig } from '@/types';
 
 const BUFFER_ROWS = 5;
 const BUFFER_COLS = 3;
-const MAX_ROWS = 10000;
-const MAX_COLS = 100;
+export const MAX_ROWS = 10000;
+export const MAX_COLS = 100;
 const EMPTY_ROWS_BUFFER = 50;
 const EMPTY_COLS_BUFFER = 10;
 

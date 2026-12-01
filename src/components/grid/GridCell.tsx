@@ -45,6 +45,8 @@ export interface GridCellProps {
   isCrosshair: boolean
   /** Anchor of a multi-row merge — bg/border drawn by the merge box overlay */
   mergeBoxed?: boolean
+  /** box-shadow outlining this cell as part of a range referenced by the formula being edited */
+  refShadow?: string
   editValue: string
   hasNote: boolean
   noteText: string
@@ -111,6 +113,7 @@ export const GridCell = memo(function GridCell({
   isSelected,
   isCrosshair,
   mergeBoxed,
+  refShadow,
   editValue,
   hasNote,
   noteText,
@@ -187,6 +190,7 @@ export const GridCell = memo(function GridCell({
         ...(mergeBoxed ? { backgroundColor: 'transparent', borderWidth: 0, overflow: 'hidden' } : {}),
         ...(colorScaleBg && !pendingChange ? { backgroundColor: colorScaleBg } : {}),
         ...(pendingChange ? { backgroundColor: undefined } : {}),
+        ...(refShadow && !isEditing ? { boxShadow: refShadow } : {}),
         // After format/color-scale merges: empty sticky cells need opaque fill so scroll doesn't bleed through.
         ...(isSticky && !mergeBoxed && !pendingChange
           ? {
@@ -245,6 +249,7 @@ export const GridCell = memo(function GridCell({
           value={editValue}
           onChange={(e) => onEditChange(e.target.value)}
           onBlur={onEditBlur}
+          data-cell-editor
           autoFocus
         >
           <option value="">(empty)</option>
@@ -259,6 +264,7 @@ export const GridCell = memo(function GridCell({
           value={editValue}
           onChange={(e) => onEditChange(e.target.value)}
           onBlur={onEditBlur}
+          data-cell-editor
         />
       ) : (
         <div

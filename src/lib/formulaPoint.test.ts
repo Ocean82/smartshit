@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { activeCall, cycleRefAbsolute, insertPointRef, refHighlightShadow } from './formulaPoint';
+
+describe('cycleRefAbsolute', () => {
+  const cycle = (v: string, caret: number) => cycleRefAbsolute(v, caret)?.value;
+  it('cycles A1 -> $A$1 -> A$1 -> $A1 -> A1', () => {
+    expect(cycle('=A1+B1', 3)).toBe('=$A$1+B1');
+    expect(cycle('=$A$1+B1', 3)).toBe('=A$1+B1');
+    expect(cycle('=A$1+B1', 3)).toBe('=$A1+B1');
+    expect(cycle('=$A1+B1', 3)).toBe('=A1+B1');
+  });
+  it('moves both ends of a range and ignores non-refs', () => {
+    expect(cycle('=SUM(A1:B2)', 8)).toBe('=SUM($A$1:$B$2)');
+    expect(cycleRefAbsolute('=SUM(A1)', 2)).toBeNull();
+    expect(cycleRefAbsolute('=SUM(A:B)', 6)).toBeNull();
+  });
+});
+
+describe('activeCall', () => {
+  it('finds the innermost open call and argument index', () => {
+    expect(activeCall('=SUM(A1, ')).toEqual({ name: 'SUM', argIndex: 1 });
+    expect(activeCall('=IF(SUM(A1,B1)>1, ')).toEqual({ name: 'IF', argIndex: 1 });
+    expect(activeCall('=IF(A1, "a,b", ')).toEqual({ name: 'IF', argIndex: 2 });
+    expect(activeCall('=SUM(A1)+')).toBeNull();
+  });
+});
+import { extractFormulaRefs } from './formulaRefs';
+
+describe('refHighlightShadow', () => {
+  const refs = extractFormulaRefs('=SUM(A1:B2)+C1+C1');
+  it('outlines range edges and tints inside', () => {
+    expect(refHighlightShadow(refs, 0, 0)).toContain('inset 0 2px 0 0 #2563eb');
+    expect(refHighlightShadow(refs, 0, 0)).toContain('inset 2px 0 0 0 #2563eb');
+    expect(refHighlightShadow(refs, 1, 1)).toContain('inset -2px 0 0 0 #2563eb');
+  });
+  it('uses one colour per distinct reference and nothing outside', () => {
+    expect(refHighlightShadow(refs, 0, 2)).toContain('#dc2626');
+    expect(refHighlightShadow(refs, 5, 5)).toBe('');
+  });
+});
+
+describe('insertPointRef', () => {
+  it('inserts after =, (, comma and operators', () => {
+    expect(insertPointRef('=', 1, null, 'A1')?.value).toBe('=A1');
+    expect(insertPointRef('=SUM(', 5, null, 'A1:B2')?.value).toBe('=SUM(A1:B2');
+    expect(insertPointRef('=A1+', 4, null, 'B1')?.value).toBe('=A1+B1');
+    expect(insertPointRef('=IF(A1, ', 8, null, 'C1')?.value).toBe('=IF(A1, C1');
+  });
+  it('declines when a reference is not expected or not a formula', () => {
+    expect(insertPointRef('=A1', 3, null, 'B1')).toBeNull();
+    expect(insertPointRef('=SUM', 4, null, 'B1')).toBeNull();
+    expect(insertPointRef('abc+', 4, null, 'B1')).toBeNull();
+  });
+  it('replaces the previous reference while the caret is at its end', () => {
+    const first = insertPointRef('=SUM(', 5, null, 'A1')!;
+    expect(first.span).toEqual({ start: 5, end: 7 });
+    const second = insertPointRef(first.value, 7, first.span, 'A1:A3')!;
+    expect(second.value).toBe('=SUM(A1:A3');
+  });
+  it('keeps text after the caret', () => {
+    expect(insertPointRef('=SUM()', 5, null, 'A1')?.value).toBe('=SUM(A1)');
+  });
+});

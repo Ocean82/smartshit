@@ -88,6 +88,17 @@ export function extractActiveToken(formula: string): string | null {
 }
 
 /**
+ * Replace only the active function token with `NAME(`, keeping the rest.
+ * E.g., ("=SUM(A1)+IF", "IFERROR") → "=SUM(A1)+IFERROR("
+ */
+export function replaceActiveToken(formula: string, functionName: string): string {
+  const token = extractActiveToken(formula);
+  if (!token) return (formula.startsWith('=') ? formula : '=') + functionName + '(';
+  // The token is a trailing run of the same length as the (upper-cased) match.
+  return formula.slice(0, formula.length - token.length) + functionName + '(';
+}
+
+/**
  * Parse a name box input (e.g., "A1" or "B10") into a CellRef.
  * Returns null if invalid.
  */

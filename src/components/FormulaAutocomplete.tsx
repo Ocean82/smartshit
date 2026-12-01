@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useStore } from '@/store/useStore';
+import { extractActiveToken } from '@/lib/formulaParse';
+import { activeCall } from '@/lib/formulaPoint';
 import { clampFixedPopup, resolveViewportBounds, sameChartBounds } from '@/lib/chartLayout';
 
 interface Props {
@@ -17,21 +19,6 @@ interface FunctionEntry {
   syntax: string;
 }
 
-/**
- * Extract the last incomplete function token being typed in a formula.
- * Handles mid-expression positions: =SUM(A1)+IF( → "IF"
- * Returns null when the cursor is not inside a function name context.
- */
-function extractActiveToken(editValue: string): string | null {
-  if (!editValue.startsWith('=')) return null;
-  // Strip the leading '=' and find the last token that looks like a function name
-  // A token starts after: '=', '(', '+', '-', '*', '/', ',', '&', '<', '>', ' '
-  const expr = editValue.slice(1);
-  const match = expr.match(/(?:^|[=(+\-*/,&<> ])([A-Z_][A-Z_0-9.]*)$/i);
-  if (!match) return null;
-  const token = match[1].toUpperCase();
-  return token.length > 0 ? token : null;
-}
 
 /**
  * Score a function name against the typed token.
@@ -128,6 +115,34 @@ export function FormulaAutocomplete({ visible, editValue, onSelect, position }: 
     item?.scrollIntoView({ block: 'nearest' });
   }, [selectedIndex]);
 
+  // No name being typed: show the signature of the function call the caret is inside.
+  const hint = useMemo(() => {
+    if (!visible || filtered.length > 0) return null;
+    const call = activeCall(editValue);
+    const fn = call && allFunctions.find((f) => f.name.toUpperCase() === call.name);
+    return call && fn ? { fn, argIndex: call.argIndex } : null;
+  }, [visible, filtered.length, editValue, allFunctions]);
+  if (hint) {
+    const open = hint.fn.syntax.indexOf('(');
+    const args = splitSyntaxArgs(hint.fn.syntax.slice(open + 1, hint.fn.syntax.lastIndexOf(')')));
+    const active = Math.min(hint.argIndex, args.length - 1);
+    return (
+      <div
+        className="fixed bg-white border border-gray-200 rounded-lg shadow-lg z-50 px-3 py-1.5 font-mono text-[12px] text-gray-500"
+        style={{ top: position.top, left: position.left }}
+        role="tooltip"
+      >
+        {hint.fn.syntax.slice(0, open + 1)}
+        {args.map((a, i) => (
+          <span key={i}>
+            {i > 0 && ', '}
+            <span className={i === active ? 'font-bold text-gray-900' : ''}>{a}</span>
+          </span>
+        ))}
+        )
+      </div>
+    );
+  }
   if (!visible || filtered.length === 0) return null;
 
   const selectedFn = filtered[selectedIndex];
@@ -190,6 +205,17 @@ export function FormulaAutocomplete({ visible, editValue, onSelect, position }: 
   );
 }
 
+/** Split "a, [b, c], ..." on top-level commas (brackets group optional args). */
+function splitSyntaxArgs(inner: string): string[] {
+  const out: string[] = [];
+  let depth = 0, cur = '';
+  for (const ch of inner) {
+    if (ch === '[') depth++;
+    if (ch === ']') depth--;
+    if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  return [...out, cur.trim()].filter(Boolean);
+}
 /** Wrap the matched portion of a function name in a <strong> for visual emphasis. */
 function highlightMatch(name: string, token: string): ReactNode {
   if (!token) return name;

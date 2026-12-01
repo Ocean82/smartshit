@@ -12,6 +12,9 @@ import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { colToLetter, refToCell, cellToRef } from '@/engine/spreadsheet';
 import { X, Check, FunctionSquare } from 'lucide-react';
+import { commitActiveEdit } from '@/components/grid/EditingController';
+import { MAX_ROWS, MAX_COLS } from '@/components/grid/GridViewport';
+import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
 
 export function FormulaBar() {
   // Re-render only on selection / edit-state / active-sheet changes, not on
@@ -25,8 +28,6 @@ export function FormulaBar() {
     sheet,
     setEditingCell,
     setEditValue,
-    setCellValue,
-    pushHistory,
     setSelection,
   } = useStore(
     useShallow((s) => ({
@@ -36,8 +37,6 @@ export function FormulaBar() {
       sheet: s.getActiveSheet(),
       setEditingCell: s.setEditingCell,
       setEditValue: s.setEditValue,
-      setCellValue: s.setCellValue,
-      pushHistory: s.pushHistory,
       setSelection: s.setSelection,
     })),
   );
@@ -69,8 +68,8 @@ export function FormulaBar() {
 
   const isEditing = !!editingCell;
 
-  // Handle clicking into the formula bar to start editing
-  const handleBarClick = useCallback(() => {
+  // Focusing the bar input starts editing the selected cell (if not already editing).
+  const handleFocus = useCallback(() => {
     if (!selection || editingCell) return;
     const cellId = refToCell(selection.startRow, selection.startCol);
     const cellData = sheet.cells[cellId];
@@ -78,24 +77,15 @@ export function FormulaBar() {
     setEditValue(cellData?.formula || String(cellData?.value ?? ''));
   }, [selection, editingCell, sheet.cells, setEditingCell, setEditValue]);
 
-  // Commit the edit
-  const commitEdit = useCallback(() => {
-    if (!editingCell) return;
-    pushHistory('Edit cell ' + editingCell);
-    const val = editValue;
-    if (val.startsWith('=')) {
-      setCellValue(editingCell, null, val);
-    } else {
-      const num = Number(val);
-      if (val !== '' && !isNaN(num)) {
-        setCellValue(editingCell, num);
-      } else {
-        setCellValue(editingCell, val || null);
-      }
-    }
-    setEditingCell(null);
-    setEditValue('');
-  }, [editingCell, editValue, pushHistory, setCellValue, setEditingCell, setEditValue]);
+  const focusGrid = () => document.querySelector<HTMLElement>('[data-spreadsheet-grid]')?.focus({ preventScroll: true });
+
+  // Moving focus within the bar or to the in-cell editor keeps the edit open;
+  // anywhere else commits (same as the in-cell editor).
+  const handleBlur = useCallback((e: React.FocusEvent) => {
+    const next = e.relatedTarget;
+    if (next instanceof Element && next.closest('[data-formula-bar-input], [data-cell-editor]')) return;
+    commitActiveEdit();
+  }, []);
 
   // Cancel the edit
   const cancelEdit = useCallback(() => {
@@ -104,15 +94,24 @@ export function FormulaBar() {
   }, [setEditingCell, setEditValue]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (!editingCell) return;
+    if (e.key === 'Enter' || e.key === 'Tab') {
       e.preventDefault();
-      commitEdit();
+      commitActiveEdit();
+      const ref = cellToRef(editingCell);
+      const row = e.key === 'Enter' ? Math.min(MAX_ROWS - 1, ref.row + 1) : ref.row;
+      const col = e.key === 'Enter' ? ref.col : (e.shiftKey ? Math.max(0, ref.col - 1) : Math.min(MAX_COLS - 1, ref.col + 1));
+      setSelection({ startRow: row, startCol: col, endRow: row, endCol: col });
+      focusGrid();
+    } else if (e.key === 'F4' && e.target instanceof HTMLInputElement) {
+      e.preventDefault();
+      toggleAbsoluteAtCaret(e.target);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       cancelEdit();
+      focusGrid();
     }
-  }, [commitEdit, cancelEdit]);
-
+  }, [editingCell, cancelEdit, setSelection]);
   // Name box: Go to Cell
   const handleNameBoxSubmit = useCallback(() => {
     const val = nameBoxValue.trim().toUpperCase();
@@ -179,7 +178,8 @@ export function FormulaBar() {
           <>
             <button
               type="button"
-              onClick={cancelEdit}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { cancelEdit(); focusGrid(); }}
               className="p-1 rounded transition-colors"
               style={{ color: 'var(--error)' }}
               title="Cancel (Esc)"
@@ -189,7 +189,8 @@ export function FormulaBar() {
             </button>
             <button
               type="button"
-              onClick={commitEdit}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { commitActiveEdit(); focusGrid(); }}
               className="p-1 rounded transition-colors"
               style={{ color: 'var(--success)' }}
               title="Confirm (Enter)"
@@ -211,26 +212,21 @@ export function FormulaBar() {
 
       {/* Formula/value editor area */}
       <div className="flex-1 h-full flex items-center overflow-hidden">
-        {isEditing ? (
-          <input
-            ref={inputRef}
-            className="w-full h-full px-2 text-[13px] font-mono outline-none border-none"
-            style={{ color: 'var(--ink-primary)', background: 'var(--surface-panel)' }}
-            value={editValue}
-            onChange={(e) => setEditValue(e.target.value)}
-            onKeyDown={handleKeyDown}
-            aria-label="Formula"
-          />
-        ) : (
-          <div
-            className="w-full h-full flex items-center px-2 text-[13px] font-mono cursor-text transition-colors truncate"
-            style={{ color: 'var(--ink-primary)' }}
-            onClick={handleBarClick}
-            title={cellContent || 'Click to edit'}
-          >
-            {cellContent || <span style={{ color: 'var(--neutral-300)' }} className="italic">Empty</span>}
-          </div>
-        )}
+        <input
+          ref={inputRef}
+          data-formula-bar-input
+          className="w-full h-full px-2 text-[13px] font-mono outline-none border-none truncate"
+          style={{ color: 'var(--ink-primary)', background: 'var(--surface-panel)' }}
+          value={cellContent}
+          readOnly={!isEditing}
+          placeholder="Empty"
+          title={cellContent || 'Click to edit'}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          onChange={(e) => setEditValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          aria-label="Formula"
+        />
       </div>
     </div>
   );

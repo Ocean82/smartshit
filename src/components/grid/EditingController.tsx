@@ -7,6 +7,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useStore } from '@/store/useStore';
 import { cellToRef } from '@/engine/spreadsheet';
+import { replaceActiveToken } from '@/lib/formulaParse';
+import { MAX_ROWS, MAX_COLS } from './GridViewport';
+import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
 
 interface EditingControllerConfig {
   setEditingCell: (id: string | null) => void;
@@ -18,13 +21,52 @@ interface EditingControllerConfig {
   focusGrid: () => void;
 }
 
+/**
+ * Single commit path shared by the in-cell editor and the formula bar.
+ * Reads the store (authoritative; React closures may be stale) and applies
+ * value/formula write, validation and ends the edit.
+ */
+export function commitActiveEdit() {
+  const storeState = useStore.getState();
+  const currentEditingCell = storeState.editingCell;
+  const currentEditValue = storeState.editValue;
+  if (!currentEditingCell) return;
+
+  storeState.pushHistory('Edit cell ' + currentEditingCell);
+  const val = currentEditValue;
+
+  if (val.startsWith('=')) {
+    storeState.setCellValue(currentEditingCell, null, val);
+  } else {
+    const num = Number(val);
+    if (val !== '' && !isNaN(num)) {
+      storeState.setCellValue(currentEditingCell, num);
+    } else {
+      storeState.setCellValue(currentEditingCell, val || null);
+    }
+  }
+
+  // Validate cell value
+  const cellVal = val.startsWith('=') ? null : (val !== '' && !isNaN(Number(val)) ? Number(val) : (val || null));
+  const result = storeState.validateCellValue(currentEditingCell, cellVal);
+
+  const state = useStore.getState();
+  const cell = state.getActiveSheet().cells[currentEditingCell];
+  if (cell) {
+    if (!result.valid) {
+      cell.validationError = result.message;
+    } else {
+      delete cell.validationError;
+    }
+  }
+
+  state.setEditingCell(null);
+  state.setEditValue('');
+}
 export function useEditingController(config: EditingControllerConfig) {
   const {
     setEditingCell,
     setEditValue,
-    setCellValue,
-    pushHistory,
-    validateCellValue,
     setSelection,
     focusGrid,
   } = config;
@@ -37,7 +79,8 @@ export function useEditingController(config: EditingControllerConfig) {
 
   // Focus input when editing starts
   useEffect(() => {
-    if (editingCell && inputRef.current) {
+    // Skip when the formula bar already owns focus (edit started from the bar).
+    if (editingCell && inputRef.current && !document.activeElement?.hasAttribute('data-formula-bar-input')) {
       inputRef.current.focus();
       const len = inputRef.current.value.length;
       inputRef.current.setSelectionRange(len, len);
@@ -46,50 +89,21 @@ export function useEditingController(config: EditingControllerConfig) {
 
   // Anchor the formula autocomplete popup under the active edit input.
   useEffect(() => {
-    const el = inputRef.current;
+    // Anchor to the formula bar when it holds focus, else the in-cell input.
+    const active = document.activeElement;
+    const el = active instanceof HTMLElement && active.hasAttribute('data-formula-bar-input') ? active : inputRef.current;
     if (!editingCell || !el) return;
     const r = el.getBoundingClientRect();
     setAutocompletePos((prev) => (prev.top === r.bottom + 2 && prev.left === r.left ? prev : { top: r.bottom + 2, left: r.left }));
   }, [editingCell, editValue]);
-  const commitEdit = useCallback(() => {
-    // Read from store as the authoritative source — React closures may be stale
-    // if another event handler ran between the trigger and this callback.
-    const storeState = useStore.getState();
-    const currentEditingCell = storeState.editingCell;
-    const currentEditValue = storeState.editValue;
-    if (!currentEditingCell) return;
-    
-    pushHistory('Edit cell ' + currentEditingCell);
-    const val = currentEditValue;
-    
-    if (val.startsWith('=')) {
-      setCellValue(currentEditingCell, null, val);
-    } else {
-      const num = Number(val);
-      if (val !== '' && !isNaN(num)) {
-        setCellValue(currentEditingCell, num);
-      } else {
-        setCellValue(currentEditingCell, val || null);
-      }
-    }
+  const commitEdit = commitActiveEdit;
 
-    // Validate cell value
-    const cellVal = val.startsWith('=') ? null : (val !== '' && !isNaN(Number(val)) ? Number(val) : (val || null));
-    const result = validateCellValue(currentEditingCell, cellVal);
-    
-    const state = useStore.getState();
-    const cell = state.getActiveSheet().cells[currentEditingCell];
-    if (cell) {
-      if (!result.valid) {
-        cell.validationError = result.message;
-      } else {
-        delete cell.validationError;
-      }
-    }
-
-    setEditingCell(null);
-    setEditValue('');
-  }, [pushHistory, setCellValue, setEditingCell, setEditValue, validateCellValue]);
+  // Moving focus between the in-cell editor and the formula bar keeps the edit open.
+  const handleEditBlur = useCallback((e?: { relatedTarget?: EventTarget | null }) => {
+    const next = e?.relatedTarget;
+    if (next instanceof Element && next.closest('[data-formula-bar-input]')) return;
+    commitEdit();
+  }, [commitEdit]);
 
   const cancelEdit = useCallback(() => {
     setEditingCell(null);
@@ -110,8 +124,12 @@ export function useEditingController(config: EditingControllerConfig) {
       e.preventDefault();
       commitEdit();
       const ref = cellToRef(editingCell);
-      setSelection({ startRow: ref.row + 1, startCol: ref.col, endRow: ref.row + 1, endCol: ref.col });
+      const nextRow = Math.min(MAX_ROWS - 1, ref.row + 1);
+      setSelection({ startRow: nextRow, startCol: ref.col, endRow: nextRow, endCol: ref.col });
       focusGridAfterEdit();
+    } else if (e.key === 'F4' && e.target instanceof HTMLInputElement) {
+      e.preventDefault();
+      toggleAbsoluteAtCaret(e.target);
     } else if (e.key === 'Escape') {
       setEditingCell(null);
       setEditValue('');
@@ -120,7 +138,7 @@ export function useEditingController(config: EditingControllerConfig) {
       e.preventDefault();
       commitEdit();
       const ref = cellToRef(editingCell);
-      const newCol = e.shiftKey ? Math.max(0, ref.col - 1) : ref.col + 1;
+      const newCol = e.shiftKey ? Math.max(0, ref.col - 1) : Math.min(MAX_COLS - 1, ref.col + 1);
       setSelection({ startRow: ref.row, startCol: newCol, endRow: ref.row, endCol: newCol });
       focusGridAfterEdit();
     }
@@ -128,7 +146,7 @@ export function useEditingController(config: EditingControllerConfig) {
 
   const handleAutocompleteSelect = useCallback((functionName: string) => {
     if (!functionName) return;
-    setEditValue('=' + functionName + '(');
+    setEditValue(replaceActiveToken(useStore.getState().editValue, functionName));
   }, [setEditValue]);
 
   const startEdit = useCallback((cellId: string) => {
@@ -154,6 +172,7 @@ export function useEditingController(config: EditingControllerConfig) {
     editValue,
     setEditValue,
     commitEdit,
+    handleEditBlur,
     cancelEdit,
     handleKeyDown,
     handleAutocompleteSelect,
