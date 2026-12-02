@@ -19,6 +19,21 @@ describe('inconsistent-formulas rule', () => {
     expect(found).toHaveLength(1)
   })
 
+  it('does not flag a total at the end of a row of item formulas', () => {
+    const cells: Record<string, { value: number | null; formula?: string }> = {}
+    for (let r = 2; r <= 4; r++) {
+      cells['A' + r] = { value: r }
+      for (const [c, prev] of [['B', 'A'], ['C', 'B'], ['D', 'C']]) cells[c + r] = { value: null, formula: '=' + prev + r + '*2' }
+      cells['E' + r] = { value: null, formula: '=SUM(A' + r + ':D' + r + ')' }
+    }
+    expect(findingsOf(cells, RULE)).toEqual([])
+  })
+  it('still flags a real break in the middle of a row', () => {
+    const cells: Record<string, { value: number | null; formula?: string }> = { A2: { value: 2 } }
+    for (const [c, prev] of [['B', 'A'], ['C', 'B'], ['D', 'C'], ['E', 'D'], ['F', 'E']]) cells[c + '2'] = { value: null, formula: '=' + prev + '2*2' }
+    cells.D2 = { value: null, formula: '=C2*3' }
+    expect(findingsOf(cells, RULE).map((f) => f.cells[0].cellId)).toEqual(['D2'])
+  })
   it('does not compare unrelated tables stacked in the same column', () => {
     const cells = {
       ...fill('A', 1, 5, (r) => r),

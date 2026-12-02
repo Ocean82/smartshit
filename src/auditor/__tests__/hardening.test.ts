@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runAudit, findingKey, cellSignature } from '../index'
 import { stableFindingId } from '../utils'
-import { normalizeFormula, replaceRangeRef } from '../utils'
+import { copyPattern, normalizeFormula, replaceRangeRef } from '../utils'
 import { isAuditorEnabled, saveAuditorEnabled, loadDismissed, saveDismissed } from '../preferences'
 import type { DismissedFindingEntry } from '../types'
 import type { SheetData } from '@/types'
@@ -15,6 +15,17 @@ describe('normalizeFormula', () => {
     // LOG10 / "Q2" look like refs but must normalize identically on every row.
     expect(normalizeFormula('LOG10(A2)', 1, 1)).toBe(normalizeFormula('LOG10(A3)', 2, 1))
     expect(normalizeFormula('IF(A5>0,"Q2","x")', 4, 1)).toBe(normalizeFormula('IF(A9>0,"Q2","x")', 8, 1))
+  })
+
+  it('copyPattern matches Excel R1C1 for copied formulas', () => {
+    // Filled down and across: same pattern. Anchors stay fixed, header refs stay relative.
+    expect(copyPattern('B2*$C$1', 1, 3)).toBe('R[0]C[-2]*R1C3')
+    expect(copyPattern('A1*0.08', 1, 0)).toBe(copyPattern('B1*0.08', 1, 1))
+    expect(copyPattern('SUM(E2:F2)+Data!A2', 1, 3)).toBe(copyPattern('SUM(E3:F3)+Data!A3', 2, 3))
+    expect(copyPattern('B$1*$A2', 1, 2)).toBe('R1C[-1]*R[0]C1')
+    expect(copyPattern('SUM(A:A)+"B2"', 0, 3)).toBe('SUM(C[-3]:C[-3])+"B2"')
+    // A different constant or anchor is a different formula.
+    expect(copyPattern('A1*0.08', 1, 0)).not.toBe(copyPattern('A1*0.09', 1, 0))
   })
 
   it('still normalizes real references', () => {
@@ -84,6 +95,45 @@ describe('dismissing findings', () => {
     const result = runAudit(edited, () => '0', [], dismissed)
     expect(result.dismissed).toHaveLength(0)
     expect(result.findings.some((f) => f.ruleId === 'range-gaps' && f.cells[0].cellId === 'C1')).toBe(true)
+  })
+
+  // Like Excel's per-cell "Ignore Error": a dismissal is remembered per cell, so it survives a
+  // finding being regrouped (e.g. per-cell constants becoming one filled-down finding).
+  describe('per cell', () => {
+    const filled = (): SheetData['cells'] => ({
+      A1: { value: 1 }, A2: { value: 2 }, A3: { value: 3 },
+      B1: { value: null, formula: '=A1*0.08' }, B2: { value: null, formula: '=A2*0.08' }, B3: { value: null, formula: '=A3*0.08' },
+    })
+    /** Dismissals as an older version stored them: one single-cell entry per cell. */
+    const singleCellDismissals = (sheet: SheetData, cellIds: string[]) => Object.fromEntries(cellIds.map((id) => [
+      findingKey(sheet.id, { ruleId: 'hardcoded-constants', cells: [{ cellId: id, row: 0, col: 0 }] }),
+      { cellIds: [id], dismissedAt: 1, valueSnapshot: { [id]: cellSignature(sheet.cells[id]) } },
+    ]))
+    const constants = (r: ReturnType<typeof runAudit>) => r.findings.filter((f) => f.ruleId === 'hardcoded-constants')
+
+    it('keeps a grouped finding dismissed when every cell in it was dismissed', () => {
+      const sheet = sheetOf(filled())
+      const result = runAudit(sheet, () => '0', [], singleCellDismissals(sheet, ['B1', 'B2', 'B3']))
+      expect(constants(result)).toEqual([])
+      expect(result.dismissed?.map((f) => f.ruleId)).toContain('hardcoded-constants')
+    })
+
+    it('shows it again when a cell was never dismissed or has changed', () => {
+      const sheet = sheetOf(filled())
+      expect(constants(runAudit(sheet, () => '0', [], singleCellDismissals(sheet, ['B1', 'B2'])))).toHaveLength(1)
+      const dismissed = singleCellDismissals(sheet, ['B1', 'B2', 'B3'])
+      const edited = sheetOf({ ...filled(), B3: { value: null, formula: '=A3*0.08+0' } })
+      expect(constants(runAudit(edited, () => '0', [], dismissed)).length).toBeGreaterThan(0)
+    })
+
+    it('does not let one rule\'s dismissal hide another rule', () => {
+      const sheet = sheetOf(filled())
+      const other = Object.fromEntries(['B1', 'B2', 'B3'].map((id) => [
+        findingKey(sheet.id, { ruleId: 'range-gaps', cells: [{ cellId: id, row: 0, col: 0 }] }),
+        { cellIds: [id], dismissedAt: 1, valueSnapshot: { [id]: cellSignature(sheet.cells[id]) } },
+      ]))
+      expect(constants(runAudit(sheet, () => '0', [], other))).toHaveLength(1)
+    })
   })
 })
 

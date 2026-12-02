@@ -11,6 +11,7 @@
  */
 
 import type { AuditRule, AuditFinding, AuditContext, CellInfo } from '../types'
+import { extractFormulaRefs } from '@/lib/formulaRefs'
 import { findingId, normalizeFormula, colToLetter, isSummaryCell, splitIntoBlocks, type Axis } from '../utils'
 
 /** Minimum cells needed to establish a pattern before flagging outliers. */
@@ -56,6 +57,12 @@ export const inconsistentFormulasRule: AuditRule = {
   },
 }
 
+/** An aggregate that sums a run of cells in its own row, such as =SUM(B2:D2) at the end of a row of items. */
+function isRowTotal(cell: CellInfo): boolean {
+  if (!cell.formula || !/\b(SUM|AVERAGE|COUNT|COUNTA|MIN|MAX|SUBTOTAL)\b/i.test(cell.formula)) return false
+  return extractFormulaRefs(cell.formula).some((r) => r.startRow === cell.row && r.endRow === cell.row && r.endCol > r.startCol)
+}
+
 function checkGroup(cells: CellInfo[], direction: Axis, label: string): Candidate[] {
   const candidates: Candidate[] = []
   const formulaCells = cells.filter((c) => c.formula)
@@ -91,9 +98,9 @@ function checkGroup(cells: CellInfo[], direction: Axis, label: string): Candidat
   for (const { cell, pattern } of normalized) {
     if (pattern === dominantPattern) continue
 
-    // Skip summary/aggregate cells — a SUM at the bottom of a column of
+    // Skip summary/aggregate cells (end of a column, or a total across its own row) — a SUM at the bottom of a column of
     // item-level formulas is expected to differ, not an error.
-    if (direction === 'column' && isSummaryCell(cell, cells)) continue
+    if (direction === 'column' ? isSummaryCell(cell, cells) : isRowTotal(cell)) continue
 
     const dirLabel = direction === 'column' ? `column ${label}` : `row ${label}`
 

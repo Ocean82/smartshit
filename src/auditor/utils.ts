@@ -354,3 +354,29 @@ export function isSummaryCell(cellInfo: CellInfo, allCellsInCol: CellInfo[]): bo
   const aggregatePattern = /\b(SUM|AVERAGE|COUNT|COUNTA|MIN|MAX|SUBTOTAL)\b/i
   return aggregatePattern.test(cellInfo.formula)
 }
+
+/** One corner of a reference (`$A$1`, `B2`, `C`, `7`) in R1C1 form relative to (row, col). */
+function r1c1Corner(text: string, row: number, col: number): string {
+  const m = text.match(/^(\$?)([A-Za-z]{1,3})?(\$?)(\d{1,7})?$/)
+  if (!m) return text
+  const [, colAbs, letters, rowAbs, digits] = m
+  const r = digits === undefined ? '' : rowAbs ? `R${digits}` : `R[${parseInt(digits, 10) - 1 - row}]`
+  const c = letters === undefined ? '' : colAbs ? `C${letterToCol(letters.toUpperCase()) + 1}` : `C[${letterToCol(letters.toUpperCase()) - col}]`
+  return r + c
+}
+
+/**
+ * The formula in R1C1 notation, as Excel stores it: relative references become offsets from the
+ * cell and `$` parts stay fixed. Two cells with the same result hold the same formula copied
+ * (filled down or across), which is exactly what "written the same way" means. Unlike
+ * {@link normalizeFormula} it applies no header-row heuristic, and it covers ranges, whole
+ * rows/columns and other-sheet references (the sheet prefix is kept as written).
+ */
+export function copyPattern(formula: string, row: number, col: number): string {
+  let out = formula
+  for (const ref of extractFormulaRefs(formula).sort((a, b) => b.textStart - a.textStart)) {
+    const r1c1 = ref.text.split(':').map((part) => r1c1Corner(part, row, col)).join(':')
+    out = out.slice(0, ref.textStart) + r1c1 + out.slice(ref.textStart + ref.text.length)
+  }
+  return out
+}

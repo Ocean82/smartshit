@@ -21,14 +21,14 @@ describe('computeHealthScore', () => {
     expect(computeHealthScore([finding('a', 'critical')], 5000)).toBe(80)
   })
 
-  it('judges non-critical findings by how common they are in a large sheet', () => {
-    const tenHigh = many(10, 'a', 'high')
-    const small = computeHealthScore(tenHigh, 50)
-    const large = computeHealthScore(tenHigh, 1000)
-    expect(small).toBe(60) // 100 points of weight, capped at 40
-    expect(large).toBe(90) // the same 100 points spread over 1000 formulas count as 10
+  it('judges medium findings by how common they are in a large sheet', () => {
+    const tenMedium = many(10, 'a', 'medium')
+    expect(computeHealthScore(tenMedium, 50)).toBe(60) // 50 points of weight, capped at 40
+    expect(computeHealthScore(tenMedium, 1000)).toBe(95) // the same 50 points spread over 1000 formulas count as 5
   })
-
+  it('does not dilute high findings in a large sheet', () => {
+    expect(computeHealthScore(many(2, 'a', 'high'), 5000)).toBe(80)
+  })
   it('stays within 0 to 100', () => {
     const everything = ['a', 'b', 'c', 'd', 'e'].flatMap((id) => many(20, id, 'critical'))
     expect(computeHealthScore(everything, 10)).toBe(0)

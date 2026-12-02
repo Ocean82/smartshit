@@ -21,6 +21,7 @@ import { numbersAsTextRule } from './numbersAsText'
 import { approximateLookupRule } from './approximateLookup'
 import { percentDecimalMixRule } from './percentDecimalMix'
 import { orphanedInputsRule } from './orphanedInputs'
+import { emptyCellReferenceRule } from './emptyCellReference'
 
 export const ALL_RULES: AuditRule[] = [
   // Critical
@@ -39,6 +40,7 @@ export const ALL_RULES: AuditRule[] = [
   numbersAsTextRule,
   approximateLookupRule,
   percentDecimalMixRule,
+  emptyCellReferenceRule,
   // Low
   magnitudeOutliersRule,
   // Info

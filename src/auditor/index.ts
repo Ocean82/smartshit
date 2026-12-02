@@ -165,12 +165,23 @@ export function runAudit(
   // Split out findings the user dismissed (and whose cells are unchanged since).
   const findings: AuditFinding[] = []
   const dismissedFindings: AuditFinding[] = []
+  const unchangedSince = (entry: DismissedFindingEntry, cellId: string) =>
+    !entry.valueSnapshot || entry.valueSnapshot[cellId] === cellSignature(sheet.cells[cellId])
+  // Like Excel's per-cell "Ignore Error", a dismissal also covers each of its cells for that rule,
+  // so it survives a finding being regrouped (per-cell findings merged into one filled-down finding,
+  // or a group split by an edit). Only cells unchanged since the dismissal count.
+  const sheetPrefix = `${sheet.id}|`
+  const ignoredCells = new Set<string>()
+  for (const [key, entry] of Object.entries(dismissed)) {
+    if (!key.startsWith(sheetPrefix)) continue
+    const ruleId = key.slice(sheetPrefix.length).split('|')[0]
+    for (const cellId of entry.cellIds) if (unchangedSince(entry, cellId)) ignoredCells.add(`${ruleId}|${cellId}`)
+  }
   for (const finding of allFindings) {
     const entry = dismissed[findingKey(sheet.id, finding)]
-    const stillApplies = entry !== undefined && (
-      !entry.valueSnapshot ||
-      finding.cells.every((c) => entry.valueSnapshot![c.cellId] === cellSignature(sheet.cells[c.cellId]))
-    )
+    const stillApplies = entry !== undefined
+      ? finding.cells.every((c) => unchangedSince(entry, c.cellId))
+      : finding.cells.length > 0 && finding.cells.every((c) => ignoredCells.has(`${finding.ruleId}|${c.cellId}`))
     ;(stillApplies ? dismissedFindings : findings).push(finding)
   }
 

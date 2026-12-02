@@ -122,7 +122,7 @@ describe('auditor integration — full audit run', () => {
 
     const errorFindings = result.findings.filter(f => f.ruleId === 'error-cells')
     expect(errorFindings.length).toBeGreaterThan(0)
-    expect(errorFindings[0].severity).toBe('critical')
+    expect(errorFindings[0].severity).toBe('high')
     expect(errorFindings[0].cells.some(c => c.cellId === 'B8')).toBe(true)
   })
 
@@ -150,7 +150,7 @@ describe('auditor integration — full audit run', () => {
     const { sheet, getComputedValue } = createAuditFixture()
     const result = runAudit(sheet, getComputedValue)
 
-    // We have at least a critical error (#DIV/0!) — score should be < 100
+    // We have at least a high-severity error (#DIV/0!) — score should be < 100
     expect(result.score).toBeLessThan(100)
     // But the sheet isn't catastrophically broken
     expect(result.score).toBeGreaterThan(0)
@@ -210,15 +210,14 @@ describe('auditor integration — full audit run', () => {
     expect(result.summary).toContain('✅')
   })
 
-  it('marks #DIV/0! errors as auto-fixable with an IFERROR wrap', () => {
+  it('does not offer an IFERROR wrap for #DIV/0!', () => {
     const { sheet, getComputedValue } = createAuditFixture()
     const result = runAudit(sheet, getComputedValue)
 
     const div0 = result.findings.find((f) => f.ruleId === 'error-cells' && f.cells[0]?.cellId === 'B8')
     expect(div0).toBeDefined()
-    expect(div0!.autoFixable).toBe(true)
-    expect(div0!.fixActions).toHaveLength(1)
-    expect(div0!.fixActions![0].formula).toBe('=IFERROR(1/0, 0)')
+    expect(div0!.autoFixable).toBe(false)
+    expect(div0!.fixActions).toBeUndefined()
   })
 
   it('hardcoded-constants findings are auto-fixable with two writes', () => {
