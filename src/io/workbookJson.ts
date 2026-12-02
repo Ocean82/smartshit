@@ -1,6 +1,7 @@
 import type { WorkbookData, SheetData } from '@/types'
 import { createEmptyWorkbook } from '@/engine/spreadsheet'
 import { normalizeMergeRange } from '@/lib/merge'
+import { sanitizeFilters } from '@/lib/rowFilter'
 
 const PACKAGE_TYPE = 'smartsht-workbook' as const
 
@@ -92,6 +93,8 @@ export function normalizeImportedWorkbook(workbook: WorkbookData): WorkbookData 
     mergedCells: (sheet.mergedCells ?? [])
       .map((ref) => normalizeMergeRange(ref))
       .filter((ref): ref is string => ref != null),
+    // The saved filter (on/off + criteria) is untrusted input: keep valid criteria only.
+    filters: sanitizeFilters(sheet.filters),
   }))
   const validSheets = sheets.length > 0 ? sheets : fallback.sheets
   const activeSheetId = validSheets.some((s) => s.id === workbook.activeSheetId)

@@ -12,6 +12,7 @@ import { cellScalar } from '@/lib/formatUtils'
 import { mapExcelVerticalAlign } from '@/io/xlsxFormat'
 import { normalizeCsvDates } from '@/io/csvDates'
 import { parseMergeRange } from '@/lib/merge'
+import { findHeaderRow } from '@/lib/sheetSort'
 
 export interface WorkbookImportMeta {
   appliedMaxRows: number
@@ -511,6 +512,9 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
       }
       if (refs.length > 0) sheet.mergedCells = refs.sort()
     }
+    // Excel's AutoFilter: the sheet opens with its filter turned on. The parser reads only the
+    // range, not the criteria; rows Excel had filtered out arrive as hidden rows (above).
+    if (ws && (ws as Record<string, unknown>)['!autofilter']) sheet.filters = []
 
     return sheet
   })
@@ -678,6 +682,13 @@ export function buildXlsxWorkbook(workbook: WorkbookData): XLSX.WorkBook {
       ws['!rows'] = rows
     }
 
+    if (sheet.filters) {
+      // A turned-on filter becomes Excel's AutoFilter over the data: header row to last data row,
+      // across the used columns (what Data > Filter picks). The writer cannot store the criteria.
+      const used = XLSX.utils.decode_range(ws['!ref'] || 'A1')
+      const top = Math.min(findHeaderRow(sheet), used.e.r)
+      ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: top, c: used.s.c }, e: { r: used.e.r, c: used.e.c } }) }
+    }
     XLSX.utils.book_append_sheet(book, ws, sheet.name.slice(0, 31))
   }
   return book

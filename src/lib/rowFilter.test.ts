@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rowPassesFilters, buildFilteredRowIndex } from './rowFilter'
+import { rowPassesFilters, buildFilteredRowIndex, sanitizeFilters } from './rowFilter'
 
 describe('rowPassesFilters', () => {
   const get = (row: number, col: number) => {
@@ -83,5 +83,42 @@ describe('buildFilteredRowIndex', () => {
     const get = (row: number) => ['H', 'a', 'b', 'a'][row] ?? ''
     const rows = buildFilteredRowIndex(4, [{ column: 0, condition: 'equals', value: 'a' }], (r) => get(r), 0)
     expect(rows).toEqual([0, 1, 3])
+  })
+})
+
+describe('sanitizeFilters (saved or imported filter state)', () => {
+  it('treats anything that is not a list as "filter off"', () => {
+    expect(sanitizeFilters(undefined)).toBeUndefined()
+    expect(sanitizeFilters(null)).toBeUndefined()
+    expect(sanitizeFilters({ column: 0 })).toBeUndefined()
+  })
+
+  it('keeps an empty list: the filter is on with no criteria', () => {
+    expect(sanitizeFilters([])).toEqual([])
+  })
+
+  it('keeps valid criteria unchanged', () => {
+    const good = [
+      { column: 0, values: ['a', 2], includeBlank: true },
+      { column: 3, condition: 'between', value: 1, value2: 9, logic: 'or' },
+    ]
+    expect(sanitizeFilters(good)).toEqual(good)
+  })
+
+  it('drops entries a malformed file could use to break the grid', () => {
+    const bad = [
+      null,
+      'x',
+      { column: -1 },
+      { column: 1.5 },
+      { column: 'B' },
+      { column: 99999 },
+      { column: 2, values: 'not-a-list' },
+      { column: 4, values: [1, { evil: true }, 'ok'], condition: 7, value: {}, includeBlank: 'yes', logic: 'xor', extra: 1 },
+    ]
+    expect(sanitizeFilters(bad)).toEqual([
+      { column: 2 },
+      { column: 4, values: [1, 'ok'] },
+    ])
   })
 })

@@ -195,10 +195,8 @@ export interface WorkbookSliceState {
   clipboard: { cells: Record<string, CellData>; selection: Selection; mode: 'copy' | 'cut' } | null
   copiedRange: Selection | null
   activeFilters: FilterConfig[]
-  /** Filter turned on for the active sheet (Excel's Data > Filter): headers show filter buttons. */
+  /** Filter turned on for the active sheet (mirrors `sheet.filters !== undefined`). */
   filterOn: boolean
-  /** Filter state of the sheets not on screen, restored when they become active again. */
-  filtersBySheet: Record<string, { on: boolean; filters: FilterConfig[] }>
   activeSortConfig: SortConfig | null
   undoStack: HistoryEntry[]
   redoStack: HistoryEntry[]
@@ -1325,17 +1323,28 @@ export function createWorkbookActions(
           // Applying criteria (dialog, header popover, assistant) turns the filter on, as in Excel.
           // Clearing them keeps it on, so the header buttons stay until the user removes the filter.
           if (filters.length > 0) s.filterOn = true;
+          // Saved with the sheet (sheet.filters), like Excel keeps the AutoFilter in the file.
+          const sheet = s.workbook.sheets.find((sh) => sh.id === s.activeSheetId);
+          if (sheet && s.filterOn) {
+            sheet.filters = filters;
+            s.workbook.updatedAt = Date.now();
+          }
         });
         getActionRecorder().recordAction('filter', { filters }, `Set ${filters.length} filter(s)`);
       },
       toggleFilter: () => {
-        if (get().filterOn) {
-          // Removing the filter shows every row again (Excel's Data > Filter off, Sheets' Remove filter).
-          if (get().activeFilters.length > 0) get().setFilters([]);
-          set((s) => { s.filterOn = false; });
-        } else {
-          set((s) => { s.filterOn = true; });
-        }
+        const turnOn = !get().filterOn;
+        // Removing the filter shows every row again (Excel's Data > Filter off, Sheets' Remove filter).
+        if (!turnOn && get().activeFilters.length > 0) get().setFilters([]);
+        set((s) => {
+          s.filterOn = turnOn;
+          if (!turnOn) s.activeFilters = [];
+          const sheet = s.workbook.sheets.find((sh) => sh.id === s.activeSheetId);
+          if (!sheet) return;
+          if (turnOn) sheet.filters = s.activeFilters;
+          else delete sheet.filters;
+          s.workbook.updatedAt = Date.now();
+        });
       },
 
       sortByColumn: (column, direction) => {

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
-import type { FileItem, SheetData, WorkbookData } from '@/types'
+import type { FileItem, FilterConfig, SheetData, WorkbookData } from '@/types'
+import { sanitizeFilters } from '@/lib/rowFilter'
 import {
   SpreadsheetEngine,
   createEmptyWorkbook,
@@ -100,7 +101,6 @@ export const useStore = create<AppState>()(
         st.copiedRange = null
         st.activeFilters = []
         st.filterOn = false
-        st.filtersBySheet = {}
         st.activeSortConfig = null
       })
     }
@@ -232,7 +232,6 @@ export const useStore = create<AppState>()(
       additionalSelections: [],
       activeFilters: [],
       filterOn: false,
-      filtersBySheet: {},
       activeSortConfig: null,
 
       ...fileActions,
@@ -396,6 +395,33 @@ export const useStore = create<AppState>()(
   }),
 )
 
+/**
+ * True when `next` differs from `prev` only in sheets' `filters` (and the workbook's `updatedAt`
+ * stamp that a filter change sets). Relies on immer's structural sharing: untouched parts keep
+ * their identity, so this is a shallow compare per sheet.
+ */
+export function onlyFiltersChanged(prev: WorkbookData, next: WorkbookData): boolean {
+  if (prev.sheets.length !== next.sheets.length) return false
+  const sameExcept = (a: object, b: object, ignore: string) => {
+    const ka = Object.keys(a), kb = Object.keys(b)
+    const keys = new Set([...ka, ...kb])
+    for (const k of keys) {
+      if (k === ignore) continue
+      if ((a as Record<string, unknown>)[k] !== (b as Record<string, unknown>)[k]) return false
+    }
+    return true
+  }
+  if (!sameExcept({ ...prev, sheets: null }, { ...next, sheets: null }, 'updatedAt')) return false
+  let changed = false
+  for (let i = 0; i < next.sheets.length; i++) {
+    const a = prev.sheets[i], b = next.sheets[i]
+    if (a === b) continue
+    if (a.id !== b.id || !sameExcept(a, b, 'filters')) return false
+    changed = true
+  }
+  return changed
+}
+
 // ─── Workbook revision tracking ──────────────────────────────────────────────
 // `workbookRevision` is the single monotonic counter that pending chat actions
 // are bound to. It is derived here rather than at each mutation site so that
@@ -403,12 +429,18 @@ export const useStore = create<AppState>()(
 // an async AI-formula result — invalidates proposals that were prepared against
 // an earlier state. Anything that only touches selection or chat state leaves
 // the reference untouched and therefore does not bump it.
+//
+// One exception: turning a filter on/off or changing its criteria only changes which rows are
+// shown, never a value or a formula result, so it must not mark the audit stale or void a
+// pending proposal. It is still a workbook change, so autosave and cloud sync pick it up.
 let lastTrackedWorkbook = useStore.getState().workbook
 let trackingRevision = false
 useStore.subscribe((state) => {
   if (trackingRevision) return
   if (state.workbook === lastTrackedWorkbook) return
+  const onlyFilters = onlyFiltersChanged(lastTrackedWorkbook, state.workbook)
   lastTrackedWorkbook = state.workbook
+  if (onlyFilters) return
   trackingRevision = true
   try {
     // Plain object update, NOT an immer producer: producing here would deep-freeze
@@ -420,26 +452,17 @@ useStore.subscribe((state) => {
 })
 
 // ─── Per-sheet filters ──────────────────────────────────────────────────────
-// Filters belong to a sheet, as in Excel and Google Sheets. The active sheet changes in many
-// places (tabs, add/delete/duplicate/hide sheet, undo, assistant actions), so the swap is
-// enforced here once: park the filter of the sheet we left and bring back the one we arrived at.
-// Opening a different workbook starts clean (its load path resets the filter itself).
-let filterHome = { workbookId: useStore.getState().workbook.id, sheetId: useStore.getState().activeSheetId }
-let swappingFilters = false
+// A sheet's filter is saved on the sheet (`sheet.filters`, like Excel's AutoFilter in the file).
+// `filterOn` / `activeFilters` mirror the ACTIVE sheet's value so the grid and toolbars can read
+// it cheaply. Mirroring here, once, covers every way the active sheet or workbook changes: tabs,
+// add/delete/duplicate/hide sheet, undo, assistant actions, opening a file, reload from storage.
+// Saved values are untrusted (backups, cloud, older versions), so they are sanitized on the way in.
+let mirroredFrom: FilterConfig[] | undefined
 useStore.subscribe((state) => {
-  if (swappingFilters) return
-  const here = { workbookId: state.workbook.id, sheetId: state.activeSheetId }
-  if (here.workbookId === filterHome.workbookId && here.sheetId === filterHome.sheetId) return
-  const left = filterHome
-  filterHome = here
-  if (here.workbookId !== left.workbookId) return
-  swappingFilters = true
-  try {
-    const parked = { ...state.filtersBySheet, [left.sheetId]: { on: state.filterOn, filters: state.activeFilters } }
-    const arriving = parked[here.sheetId]
-    delete parked[here.sheetId]
-    useStore.setState({ filtersBySheet: parked, filterOn: arriving?.on ?? false, activeFilters: arriving?.filters ?? [] })
-  } finally {
-    swappingFilters = false
-  }
+  const saved = state.workbook.sheets.find((s) => s.id === state.activeSheetId)?.filters
+  const on = Array.isArray(saved)
+  if (saved === mirroredFrom && state.filterOn === on) return
+  mirroredFrom = saved
+  if (on && state.filterOn && state.activeFilters === saved) return // written by setFilters/toggleFilter
+  useStore.setState({ filterOn: on, activeFilters: on ? (sanitizeFilters(saved) ?? []) : [] })
 })

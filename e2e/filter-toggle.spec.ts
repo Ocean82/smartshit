@@ -69,6 +69,33 @@ test('each sheet keeps its own filter', async ({ page }) => {
   await expect(filterButtons(page)).toHaveCount(2)
 })
 
+test('the filter is saved with the workbook and is back after a reload', async ({ page }) => {
+  await gotoApp(page)
+  await seedFruit(page)
+  await page.keyboard.press('Control+Shift+L')
+  await page.getByLabel('Filter column A', { exact: true }).click()
+  const panel = page.getByLabel('Column filter')
+  await panel.getByLabel('banana').uncheck()
+  await panel.getByRole('button', { name: 'Apply' }).click()
+  await expect(cell(page, 'A3')).toHaveCount(0)
+  // Wait until autosave has written the filter itself, not just the earlier cell edits.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('smartsht-state-v1') ?? ''), { timeout: 10_000 })
+    .toContain('"filters":[{"column":0')
+  await page.reload()
+  await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeVisible()
+  await expect(page.getByLabel('Filter column A (filtered)')).toBeVisible()
+  await expect(cell(page, 'A2')).toContainText('apple')
+  await expect(cell(page, 'A3')).toHaveCount(0) // banana still filtered out
+  // Removing the filter is saved too.
+  await page.keyboard.press('Control+Shift+L')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('smartsht-state-v1') ?? ''), { timeout: 10_000 })
+    .not.toContain('"filters":')
+  await page.reload()
+  await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeVisible()
+  await expect(filterButtons(page)).toHaveCount(0)
+  await expect(cell(page, 'A3')).toContainText('banana')
+})
+
 test('the shortcut does nothing while a cell is being edited', async ({ page }) => {
   await gotoApp(page)
   await seedFruit(page)

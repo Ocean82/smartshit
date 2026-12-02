@@ -62,6 +62,14 @@ describe('workbookJson', () => {
     expect(normalized.sheets[0].mergedCells).toEqual([])
   })
 
+  it('keeps a sheet filter through a backup and drops malformed criteria', () => {
+    const wb = createEmptyWorkbook('Filtered')
+    wb.sheets[0].filters = [{ column: 1, values: ['x'] }, { column: -3 } as never]
+    const restored = normalizeImportedWorkbook(parseWorkbookJson(JSON.stringify(serializeWorkbookPackage(wb))))
+    expect(restored.sheets[0].filters).toEqual([{ column: 1, values: ['x'] }])
+    const unfiltered = normalizeImportedWorkbook(createEmptyWorkbook('Plain'))
+    expect(unfiltered.sheets[0].filters).toBeUndefined() // filter stays off
+  })
   it('rejects invalid JSON payloads', () => {
     expect(() => parseWorkbookJson('{not json')).toThrow()
     expect(() => parseWorkbookJson('{"foo":1}')).toThrow(/not a smartsht workbook/)

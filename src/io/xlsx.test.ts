@@ -123,6 +123,30 @@ describe('workbook import', () => {
     expect(sheet.mergedCells).toEqual(['A1:C1', 'B2:C2'])
   })
 
+  it('exports a turned-on filter as an Excel AutoFilter over the data range, and only then', async () => {
+    const wb = createEmptyWorkbook('Filter Export')
+    const sheet = wb.sheets[0]
+    sheet.cells['A1'] = { value: 'Fruit' }
+    sheet.cells['B1'] = { value: 'Qty' }
+    sheet.cells['A2'] = { value: 'apple' }
+    sheet.cells['B3'] = { value: 2 }
+    sheet.filters = [{ column: 0, values: ['apple'] }]
+    const book = buildXlsxWorkbook(wb)
+    expect(book.Sheets[book.SheetNames[0]]['!autofilter']).toEqual({ ref: 'A1:B3' })
+    delete sheet.filters
+    expect(buildXlsxWorkbook(wb).Sheets[book.SheetNames[0]]['!autofilter']).toBeUndefined()
+  })
+  it('imports an Excel AutoFilter as a turned-on filter (criteria are not read by the parser)', async () => {
+    const book = XLSX.utils.book_new()
+    const ws = XLSX.utils.aoa_to_sheet([['Fruit', 'Qty'], ['apple', 1], ['pear', 2]])
+    ws['!autofilter'] = { ref: 'A1:B3' }
+    XLSX.utils.book_append_sheet(book, ws, 'Filtered')
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['x']]), 'Plain')
+    const buffer = XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
+    const { workbook } = await importWorkbookFromFileWithMeta(fakeFile('autofilter.xlsx', buffer))
+    expect(workbook.sheets[0].filters).toEqual([])
+    expect(workbook.sheets[1].filters).toBeUndefined()
+  })
   it('export write→read round-trips merged ranges', async () => {
     const wb = createEmptyWorkbook('Export Merge')
     const sheet = wb.sheets[0]

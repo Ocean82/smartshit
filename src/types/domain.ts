@@ -230,6 +230,11 @@ export interface SheetData {
   hidden?: boolean;
   frozenRows?: number;
   frozenCols?: number;
+  /**
+   * The sheet's filter, saved with the workbook like Excel's per-sheet AutoFilter. Present (even
+   * empty) means the filter is turned on and the headers show filter buttons; absent means off.
+   * The store mirrors the active sheet's value in `filterOn` / `activeFilters`.
+   */
   filters?: FilterConfig[];
   sortConfig?: SortConfig;
   charts?: ChartConfig[];

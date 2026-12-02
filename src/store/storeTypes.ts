@@ -122,10 +122,8 @@ export interface AppState extends UIState, UIActions, FileActions, ChatActions {
 
   // Sort/Filter
   activeFilters: FilterConfig[]
-  /** Filter turned on for the active sheet (Excel's Data > Filter): headers show filter buttons. */
+  /** Filter turned on for the active sheet (mirrors `sheet.filters !== undefined`). */
   filterOn: boolean
-  /** Filter state of the sheets not on screen, restored when they become active again. */
-  filtersBySheet: Record<string, { on: boolean; filters: FilterConfig[] }>
   activeSortConfig: SortConfig | null
 
   // Workbook / sheet actions

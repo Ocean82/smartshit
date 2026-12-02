@@ -9,7 +9,7 @@ describe('filter on/off (Excel Data > Filter, Sheets Create/Remove filter)', () 
   beforeEach(() => {
     const wb = createEmptyWorkbook('Filters')
     first = wb.sheets[0].id
-    useStore.setState({ workbook: wb, activeSheetId: first, activeFilters: [], filterOn: false, filtersBySheet: {}, undoStack: [], redoStack: [] })
+    useStore.setState({ workbook: wb, activeSheetId: first, activeFilters: [], filterOn: false, undoStack: [], redoStack: [] })
   })
 
   it('toggles on without hiding rows, and off clears every criterion', () => {
@@ -35,11 +35,13 @@ describe('filter on/off (Excel Data > Filter, Sheets Create/Remove filter)', () 
     expect(st()).toMatchObject({ filterOn: true, activeFilters: [{ column: 0, values: ['a'] }] })
   })
 
-  it('also swaps when the sheet changes without setActiveSheet (duplicate, delete)', () => {
-    st().toggleFilter()
-    st().duplicateSheet(first) // switches to the copy
-    expect(st().filterOn).toBe(false)
+  it('a duplicated sheet copies the filter (as in Excel and Sheets), then each changes on its own', () => {
+    st().setFilters([{ column: 0, values: ['a'] }])
+    st().duplicateSheet(first) // switches to the copy without setActiveSheet
     const copy = st().activeSheetId
+    expect(copy).not.toBe(first)
+    expect(st()).toMatchObject({ filterOn: true, activeFilters: [{ column: 0, values: ['a'] }] })
+    st().toggleFilter() // remove the copy's filter only
     st().setActiveSheet(first)
     expect(st().filterOn).toBe(true)
     st().deleteSheet(first) // falls back to the copy
@@ -47,10 +49,53 @@ describe('filter on/off (Excel Data > Filter, Sheets Create/Remove filter)', () 
     expect(st().filterOn).toBe(false)
   })
 
-  it('a different workbook starts with no filter', () => {
+  it('a different workbook starts with its own filter state', () => {
     st().setFilters([{ column: 0, values: ['a'] }])
     const other = createEmptyWorkbook('Other')
-    useStore.setState({ workbook: other, activeSheetId: other.sheets[0].id, activeFilters: [], filterOn: false, filtersBySheet: {} })
+    useStore.setState({ workbook: other, activeSheetId: other.sheets[0].id })
     expect(st()).toMatchObject({ filterOn: false, activeFilters: [] })
+  })
+})
+
+describe('filters are saved with the workbook (like Excel\'s per-sheet AutoFilter)', () => {
+  const sheetFilters = () => st().getActiveSheet().filters
+
+  beforeEach(() => {
+    const wb = createEmptyWorkbook('Saved')
+    useStore.setState({ workbook: wb, activeSheetId: wb.sheets[0].id, activeFilters: [], filterOn: false, undoStack: [], redoStack: [] })
+  })
+
+  it('writes the filter onto the sheet: on with no criteria, criteria, then off', () => {
+    st().toggleFilter()
+    expect(sheetFilters()).toEqual([])
+    st().setFilters([{ column: 2, condition: 'isNotEmpty' }])
+    expect(sheetFilters()).toEqual([{ column: 2, condition: 'isNotEmpty' }])
+    st().toggleFilter()
+    expect(sheetFilters()).toBeUndefined()
+  })
+
+  it('reopening a saved workbook brings its filter back', () => {
+    const saved = createEmptyWorkbook('Reopened')
+    saved.sheets[0].filters = [{ column: 1, values: ['x'] }]
+    useStore.setState({ workbook: saved, activeSheetId: saved.sheets[0].id })
+    expect(st()).toMatchObject({ filterOn: true, activeFilters: [{ column: 1, values: ['x'] }] })
+  })
+
+  it('ignores malformed saved criteria instead of breaking the grid', () => {
+    const saved = createEmptyWorkbook('Tampered')
+    saved.sheets[0].filters = [{ column: -4 }, { column: 0, values: 'oops' }] as never
+    useStore.setState({ workbook: saved, activeSheetId: saved.sheets[0].id })
+    expect(st()).toMatchObject({ filterOn: true, activeFilters: [{ column: 0 }] })
+  })
+
+  it('a filter change is saved but is not a data change (no stale audit or AI proposal)', () => {
+    useStore.setState({ workbook: { ...st().workbook, updatedAt: 0 } })
+    const revision = st().workbookRevision
+    st().toggleFilter()
+    expect(st().workbook.updatedAt).toBeGreaterThan(0) // drives the cloud save
+    st().setFilters([{ column: 0, values: ['a'] }])
+    expect(st().workbookRevision).toBe(revision)
+    st().setCellValue('A1', 5)
+    expect(st().workbookRevision).toBe(revision + 1)
   })
 })
