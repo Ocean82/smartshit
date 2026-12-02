@@ -187,6 +187,22 @@ describe('real formualizer WASM — excel parity golden set', () => {
         expect(Number(wb.evaluateCell('Sheet1', 3, 1))).toBe(0)
       },
     },
+    {
+      // The auditor suggests IFNA for #N/A: it must catch #N/A and let every other error through.
+      name: 'IFNA catches #N/A only',
+      setup: (wb) => {
+        wb.setValue('Sheet1', 1, 1, 10)
+        wb.setValue('Sheet1', 2, 1, 0)
+        wb.setFormula('Sheet1', 3, 1, '=IFNA(NA(), "Not found")')
+        wb.setFormula('Sheet1', 4, 1, '=IFNA(A1/A2, "Not found")')
+        wb.setFormula('Sheet1', 5, 1, '=IFNA(VLOOKUP("zz", A1:A2, 1, FALSE), "Not found")')
+      },
+      expect: (wb) => {
+        expect(String(wb.evaluateCell('Sheet1', 3, 1))).toBe('Not found')
+        expect(String(wb.evaluateCell('Sheet1', 4, 1))).toContain('DIV')
+        expect(String(wb.evaluateCell('Sheet1', 5, 1))).toBe('Not found')
+      },
+    },
   ]
 
   for (const tc of cases) {

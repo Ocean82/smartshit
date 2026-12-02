@@ -27,6 +27,11 @@ describe('error-cells rule', () => {
     expect(f.suggestion).not.toBe('Review and correct the formula')
   })
 
+  it('suggests IFNA for #N/A, which catches a failed lookup but not other errors', () => {
+    const [f] = withError('VLOOKUP(A1, D1:E9, 2, FALSE)', '#N/A')
+    expect(f.suggestion).toContain('=IFNA(VLOOKUP(A1, D1:E9, 2, FALSE), "Not found")')
+    expect(f.suggestion).not.toContain('IFERROR')
+  })
   it('offers no automatic fix, since IFERROR(x, 0) would hide the error', () => {
     const [f] = withError('=1/A1', '#DIV/0!')
     expect(f.autoFixable).toBe(false)

@@ -29,7 +29,8 @@ const ERROR_SUGGESTIONS: Record<string, (formula: string | null) => string> = {
   '#VALUE!': () => 'Check that all referenced cells contain the expected data types',
   '#DIV/0!': (f) => f ? `Guard the divisor, for example =IF(<divisor>=0, "", ${f}), after checking that a zero divisor is expected. Avoid IFERROR(..., 0): it also hides unrelated errors.` : 'Add a check for zero before dividing',
   '#NAME?': () => 'Check function spelling and ensure any named ranges exist',
-  '#N/A': (f) => f ? `Add error handling: =IFERROR(${f}, "Not found")` : 'Verify the lookup value exists in the source range',
+  // IFNA, not IFERROR: it handles a lookup that found nothing and leaves real errors (#REF!, #VALUE!) visible.
+  '#N/A': (f) => f ? `Check that the lookup value exists. If a missing match is expected, show a message with =IFNA(${f}, "Not found"); IFNA only catches #N/A, so other errors stay visible.` : 'Verify the lookup value exists in the source range',
   '#NULL!': () => 'Check for missing comma or colon between cell references',
   '#NUM!': () => 'Verify the numeric arguments are within valid ranges',
   '#CIRC!': () => 'Break the loop: change one cell in the chain so it no longer reads a cell that depends on it',
