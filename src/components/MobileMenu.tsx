@@ -26,6 +26,7 @@ interface MobileMenuProps {
 export function MobileMenu({ onOpenTemplates, onOpenCloudPicker, onOpenShare, onOpenCommandPalette }: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const sheetRef = useFocusTrap<HTMLDivElement>(isOpen, () => setIsOpen(false));
+  const filterOn = useStore((s) => s.filterOn);
   const {
     workbook,
     undo,
@@ -106,6 +107,7 @@ export function MobileMenu({ onOpenTemplates, onOpenCloudPicker, onOpenShare, on
     { section: 'Data' },
     { label: 'Sort Ascending', icon: <SortAsc size={18} />, action: () => { if (selection) sortByColumn(col, 'asc'); setIsOpen(false); }, disabled: !selection },
     { label: 'Sort Descending', icon: <SortDesc size={18} />, action: () => { if (selection) sortByColumn(col, 'desc'); setIsOpen(false); }, disabled: !selection },
+    { label: filterOn ? 'Remove filter' : 'Create a filter', icon: <Filter size={18} />, action: () => { useStore.getState().toggleFilter(); setIsOpen(false); } },
     { label: 'Filter...', icon: <Filter size={18} />, action: () => { setShowFilterDialog(true); setIsOpen(false); } },
     { label: 'Find & Replace', icon: <Replace size={18} />, action: () => { setShowFindReplace(true); setIsOpen(false); } },
     { label: 'Data Validation', icon: <Shield size={18} />, action: () => { setShowValidationDialog(true); setIsOpen(false); } },

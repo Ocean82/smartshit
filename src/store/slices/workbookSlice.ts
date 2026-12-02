@@ -195,6 +195,10 @@ export interface WorkbookSliceState {
   clipboard: { cells: Record<string, CellData>; selection: Selection; mode: 'copy' | 'cut' } | null
   copiedRange: Selection | null
   activeFilters: FilterConfig[]
+  /** Filter turned on for the active sheet (Excel's Data > Filter): headers show filter buttons. */
+  filterOn: boolean
+  /** Filter state of the sheets not on screen, restored when they become active again. */
+  filtersBySheet: Record<string, { on: boolean; filters: FilterConfig[] }>
   activeSortConfig: SortConfig | null
   undoStack: HistoryEntry[]
   redoStack: HistoryEntry[]
@@ -289,6 +293,8 @@ export interface WorkbookActions {
   unhideCols: (cols: number[]) => void
   setSortConfig: (config: SortConfig | null) => void
   setFilters: (filters: FilterConfig[]) => void
+  /** Turn the active sheet's filter on (show header buttons) or off (clear all criteria). */
+  toggleFilter: () => void
   sortByColumn: (column: number, direction: 'asc' | 'desc') => void
   multiSort: (rules: SortRule[]) => void
   applySortPatch: (patch: SortPatch) => void
@@ -1314,8 +1320,22 @@ export function createWorkbookActions(
       },
 
       setFilters: (filters) => {
-        set((s) => { s.activeFilters = filters; });
+        set((s) => {
+          s.activeFilters = filters;
+          // Applying criteria (dialog, header popover, assistant) turns the filter on, as in Excel.
+          // Clearing them keeps it on, so the header buttons stay until the user removes the filter.
+          if (filters.length > 0) s.filterOn = true;
+        });
         getActionRecorder().recordAction('filter', { filters }, `Set ${filters.length} filter(s)`);
+      },
+      toggleFilter: () => {
+        if (get().filterOn) {
+          // Removing the filter shows every row again (Excel's Data > Filter off, Sheets' Remove filter).
+          if (get().activeFilters.length > 0) get().setFilters([]);
+          set((s) => { s.filterOn = false; });
+        } else {
+          set((s) => { s.filterOn = true; });
+        }
       },
 
       sortByColumn: (column, direction) => {

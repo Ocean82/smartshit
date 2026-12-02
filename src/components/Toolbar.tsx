@@ -30,10 +30,10 @@ export function Toolbar() {
     setShowChartDialog,
     showFormatPanel,
     setShowFormatPanel,
-    activeFilters,
+    filterOn,
     activeSortConfig,
     sortByColumn,
-    setShowFilterDialog,
+    toggleFilter,
     setShowConditionalFormatDialog,
     getActiveSheet,
     applyAutoAggregate,
@@ -47,10 +47,10 @@ export function Toolbar() {
     setShowChartDialog: s.setShowChartDialog,
     showFormatPanel: s.showFormatPanel,
     setShowFormatPanel: s.setShowFormatPanel,
-    activeFilters: s.activeFilters,
+    filterOn: s.filterOn,
     activeSortConfig: s.activeSortConfig,
     sortByColumn: s.sortByColumn,
-    setShowFilterDialog: s.setShowFilterDialog,
+    toggleFilter: s.toggleFilter,
     setShowConditionalFormatDialog: s.setShowConditionalFormatDialog,
     getActiveSheet: s.getActiveSheet,
     applyAutoAggregate: s.applyAutoAggregate,
@@ -414,9 +414,9 @@ export function Toolbar() {
         <div className="toolbar-group">
           <ToolButton
             icon={<Filter size={15} />}
-            title="Filter"
-            active={activeFilters.length > 0}
-            onClick={() => setShowFilterDialog(true)}
+            title={filterOn ? 'Remove filter (Ctrl+Shift+L)' : 'Create a filter (Ctrl+Shift+L)'}
+            active={filterOn}
+            onClick={toggleFilter}
           />
           <ToolButton
             icon={<SortAsc size={15} />}

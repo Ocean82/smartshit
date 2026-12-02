@@ -122,6 +122,10 @@ export interface AppState extends UIState, UIActions, FileActions, ChatActions {
 
   // Sort/Filter
   activeFilters: FilterConfig[]
+  /** Filter turned on for the active sheet (Excel's Data > Filter): headers show filter buttons. */
+  filterOn: boolean
+  /** Filter state of the sheets not on screen, restored when they become active again. */
+  filtersBySheet: Record<string, { on: boolean; filters: FilterConfig[] }>
   activeSortConfig: SortConfig | null
 
   // Workbook / sheet actions
@@ -204,6 +208,8 @@ export interface AppState extends UIState, UIActions, FileActions, ChatActions {
   unhideCols: (cols: number[]) => void
   setSortConfig: (config: SortConfig | null) => void
   setFilters: (filters: FilterConfig[]) => void
+  /** Turn the active sheet's filter on (show header buttons) or off (clear all criteria). */
+  toggleFilter: () => void
   sortByColumn: (column: number, direction: 'asc' | 'desc') => void
   multiSort: (rules: SortRule[]) => void
   applySortPatch: (patch: SortPatch) => void

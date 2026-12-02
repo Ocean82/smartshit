@@ -99,6 +99,8 @@ export const useStore = create<AppState>()(
         st.additionalSelections = []
         st.copiedRange = null
         st.activeFilters = []
+        st.filterOn = false
+        st.filtersBySheet = {}
         st.activeSortConfig = null
       })
     }
@@ -229,6 +231,8 @@ export const useStore = create<AppState>()(
       copiedRange: null,
       additionalSelections: [],
       activeFilters: [],
+      filterOn: false,
+      filtersBySheet: {},
       activeSortConfig: null,
 
       ...fileActions,
@@ -412,5 +416,30 @@ useStore.subscribe((state) => {
     useStore.setState({ workbookRevision: useStore.getState().workbookRevision + 1 })
   } finally {
     trackingRevision = false
+  }
+})
+
+// ─── Per-sheet filters ──────────────────────────────────────────────────────
+// Filters belong to a sheet, as in Excel and Google Sheets. The active sheet changes in many
+// places (tabs, add/delete/duplicate/hide sheet, undo, assistant actions), so the swap is
+// enforced here once: park the filter of the sheet we left and bring back the one we arrived at.
+// Opening a different workbook starts clean (its load path resets the filter itself).
+let filterHome = { workbookId: useStore.getState().workbook.id, sheetId: useStore.getState().activeSheetId }
+let swappingFilters = false
+useStore.subscribe((state) => {
+  if (swappingFilters) return
+  const here = { workbookId: state.workbook.id, sheetId: state.activeSheetId }
+  if (here.workbookId === filterHome.workbookId && here.sheetId === filterHome.sheetId) return
+  const left = filterHome
+  filterHome = here
+  if (here.workbookId !== left.workbookId) return
+  swappingFilters = true
+  try {
+    const parked = { ...state.filtersBySheet, [left.sheetId]: { on: state.filterOn, filters: state.activeFilters } }
+    const arriving = parked[here.sheetId]
+    delete parked[here.sheetId]
+    useStore.setState({ filtersBySheet: parked, filterOn: arriving?.on ?? false, activeFilters: arriving?.filters ?? [] })
+  } finally {
+    swappingFilters = false
   }
 })

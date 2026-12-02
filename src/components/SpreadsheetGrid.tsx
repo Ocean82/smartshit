@@ -393,6 +393,8 @@ interface ColumnHeaderProps {
   isSelected: boolean;
   sortDirection?: 'asc' | 'desc' | null;
   isFiltered: boolean;
+  /** The sheet's filter is on and this column is in its range: show the filter button. */
+  showFilter: boolean;
   /** When set, pin this header under horizontal scroll (frozen columns). */
   stickyLeft?: number;
   unhideCols?: number[];
@@ -406,7 +408,7 @@ interface ColumnHeaderProps {
   onAutoFit: (col: number) => void;
 }
 
-function ColumnHeader({ col, width, isSelected, sortDirection, isFiltered, stickyLeft, unhideCols, onUnhideCols, onSelect, onPoint, onResizeStart, onResizeMove, onResizeEnd, onAutoFit }: ColumnHeaderProps) {
+function ColumnHeader({ col, width, isSelected, sortDirection, isFiltered, showFilter, stickyLeft, unhideCols, onUnhideCols, onSelect, onPoint, onResizeStart, onResizeMove, onResizeEnd, onAutoFit }: ColumnHeaderProps) {
   const pointed = useRef(false);
   return (
     <div
@@ -434,7 +436,7 @@ function ColumnHeader({ col, width, isSelected, sortDirection, isFiltered, stick
     >
       {colToLetter(col)}
       {sortDirection && <span className="ml-0.5 text-blue-500 text-[9px]">{sortDirection === 'asc' ? '▲' : '▼'}</span>}
-      <ColumnFilterButton col={col} isFiltered={isFiltered} />
+      {showFilter && <ColumnFilterButton col={col} isFiltered={isFiltered} />}
       {unhideCols && unhideCols.length > 0 && onUnhideCols && (
         <button
           type="button"
@@ -551,6 +553,7 @@ export function SpreadsheetGrid() {
     getActiveSheet,
     getComputedValue,
     activeFilters,
+    filterOn,
     activeSortConfig,
     applyAction,
     rejectAction,
@@ -567,6 +570,7 @@ export function SpreadsheetGrid() {
       getActiveSheet: s.getActiveSheet,
       getComputedValue: s.getComputedValue,
       activeFilters: s.activeFilters,
+      filterOn: s.filterOn,
       activeSortConfig: s.activeSortConfig,
       applyAction: s.applyAction,
       rejectAction: s.rejectAction,
@@ -997,6 +1001,12 @@ export function SpreadsheetGrid() {
     mergeIndex,
   });
 
+  // While the filter is on, every column of the data range gets a button (Excel's AutoFilter
+  // range); on an empty sheet that is every column. A filtered column always keeps its button.
+  const filterLastCol = Object.keys(sheet.cells).length > 0 ? viewport.lastDataCol : viewport.TOTAL_COLS - 1;
+  const showFilterButton = (col: number) =>
+    (filterOn && col <= filterLastCol) || activeFilters.some((f) => f.column === col);
+
   // ─── Helpers for selection state ────────────────────────────────────────────
 
   const isColSelected = useCallback((col: number) => {
@@ -1255,6 +1265,7 @@ export function SpreadsheetGrid() {
                 isSelected={isColSelected(col)}
                 sortDirection={activeSortConfig?.column === col ? activeSortConfig.direction : null}
                 isFiltered={activeFilters.some((f) => f.column === col)}
+                showFilter={showFilterButton(col)}
                 stickyLeft={displayColStickyLeft(displayCol)}
                 unhideCols={gapAfter(col, nextDisplayActual)}
                 onUnhideCols={handleUnhideCols}
@@ -1286,6 +1297,7 @@ export function SpreadsheetGrid() {
                 isSelected={isColSelected(col)}
                 sortDirection={activeSortConfig?.column === col ? activeSortConfig.direction : null}
                 isFiltered={activeFilters.some((f) => f.column === col)}
+                showFilter={showFilterButton(col)}
                 unhideCols={gapAfter(col, nextDisplayActual)}
                 onUnhideCols={handleUnhideCols}
                 onSelect={selectionManager.handleColSelect}

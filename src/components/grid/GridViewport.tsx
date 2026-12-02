@@ -38,6 +38,8 @@ interface GridViewportReturn {
   gridRef: RefObject<HTMLDivElement | null>;
   TOTAL_ROWS: number;
   TOTAL_COLS: number;
+  /** Rightmost column holding any cell (0 for an empty sheet); the filter's data range ends here. */
+  lastDataCol: number;
   displayRowCount: number;
   displayColCount: number;
   /** Body virtualization window (excludes frozen rows/cols — those render separately). */
@@ -68,7 +70,7 @@ export function useGridViewport(config: GridViewportConfig): GridViewportReturn 
   const gridRef = useRef<HTMLDivElement>(null);
   const [scrollState, setScrollState] = useState<ScrollState>({ scrollTop: 0, scrollLeft: 0, viewportHeight: 600, viewportWidth: 800 });
 
-  const { TOTAL_ROWS, TOTAL_COLS } = useMemo(() => {
+  const { TOTAL_ROWS, TOTAL_COLS, lastDataCol } = useMemo(() => {
     const lastDataRow = findLastDataRow(sheet);
     const lastDataCol = Object.keys(sheet.cells).reduce((max, cellId) => {
       const ref = cellToRef(cellId);
@@ -77,6 +79,7 @@ export function useGridViewport(config: GridViewportConfig): GridViewportReturn 
     return {
       TOTAL_ROWS: Math.min(MAX_ROWS, Math.max(100, lastDataRow + EMPTY_ROWS_BUFFER + 1)),
       TOTAL_COLS: Math.min(MAX_COLS, Math.max(26, lastDataCol + EMPTY_COLS_BUFFER + 1)),
+      lastDataCol,
     };
   }, [sheet]);
 
@@ -217,6 +220,7 @@ export function useGridViewport(config: GridViewportConfig): GridViewportReturn 
     gridRef,
     TOTAL_ROWS,
     TOTAL_COLS,
+    lastDataCol,
     displayRowCount,
     displayColCount,
     visibleRange,

@@ -26,8 +26,8 @@ export function MobileToolbar() {
     redoStack,
     getActiveSheet,
     setShowChartDialog,
-    setShowFilterDialog,
-    activeFilters,
+    toggleFilter,
+    filterOn,
     applyAutoAggregate,
   } = useStore(useShallow((s) => ({
     selection: s.selection,
@@ -38,8 +38,8 @@ export function MobileToolbar() {
     redoStack: s.redoStack,
     getActiveSheet: s.getActiveSheet,
     setShowChartDialog: s.setShowChartDialog,
-    setShowFilterDialog: s.setShowFilterDialog,
-    activeFilters: s.activeFilters,
+    toggleFilter: s.toggleFilter,
+    filterOn: s.filterOn,
     applyAutoAggregate: s.applyAutoAggregate,
   })));
 
@@ -235,9 +235,9 @@ export function MobileToolbar() {
 
         <MobileToolBtn
           icon={<Filter size={20} />}
-          onClick={() => setShowFilterDialog(true)}
-          active={activeFilters.length > 0}
-          label="Filter"
+          onClick={toggleFilter}
+          active={filterOn}
+          label={filterOn ? 'Remove filter' : 'Create a filter'}
         />
         <MobileToolBtn
           icon={<BarChart3 size={20} />}

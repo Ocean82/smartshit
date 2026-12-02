@@ -7,6 +7,8 @@ import { useStore } from '@/store/useStore'
 import { AnchoredPanel } from '@/components/AnchoredPanel'
 import { collectColumnUniqueValues } from '@/lib/columnFilterValues'
 import { findHeaderRow, findLastDataRow } from '@/lib/sheetSort'
+import { colToLetter } from '@/lib/cellRef'
+import { ChevronDown, Filter } from 'lucide-react'
 
 interface ColumnFilterButtonProps {
   col: number
@@ -86,21 +88,27 @@ export function ColumnFilterButton({ col, isFiltered }: ColumnFilterButtonProps)
 
   return (
     <>
+      {/* Shown only while the sheet's filter is on, pinned to the header's right edge (clear of the
+          resize handle) like Excel and Sheets, so a press on the column letter still selects it. */}
       <button
         ref={btnRef}
         type="button"
-        title="Filter / sort column"
-        aria-label={`Filter column ${col + 1}`}
+        title={isFiltered ? `Column ${colToLetter(col)} is filtered` : 'Filter / sort column'}
+        aria-label={`Filter column ${colToLetter(col)}${isFiltered ? ' (filtered)' : ''}`}
+        aria-haspopup="dialog"
         aria-expanded={open}
-        className={`ml-0.5 text-[9px] leading-none px-0.5 rounded ${
-          isFiltered ? 'text-amber-600 bg-amber-50' : 'text-gray-400 opacity-0 group-hover:opacity-100'
-        } hover:bg-gray-200`}
+        data-filter-button={col}
+        className={`absolute right-2 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center w-4 h-4 rounded border focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${
+          isFiltered
+            ? 'text-amber-700 bg-amber-100 border-amber-300 hover:bg-amber-200'
+            : 'text-gray-500 bg-white/80 border-gray-300 hover:bg-gray-200'
+        }`}
         onClick={(e) => {
           e.stopPropagation()
           setOpen((v) => !v)
         }}
       >
-        ⏷
+        {isFiltered ? <Filter size={10} aria-hidden="true" /> : <ChevronDown size={11} aria-hidden="true" />}
       </button>
       <AnchoredPanel
         open={open}

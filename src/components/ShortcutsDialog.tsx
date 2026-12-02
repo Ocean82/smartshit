@@ -28,6 +28,7 @@ const SHORTCUTS: { group: string; items: [string, string][] }[] = [
     group: 'Tools',
     items: [
       ['Ctrl+F / Ctrl+H', 'Find and replace'],
+      ['Ctrl+Shift+L', 'Turn the filter on or off'],
       ['Ctrl+K', 'Command palette'],
       ['Ctrl+/', 'Show this list'],
     ],

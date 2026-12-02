@@ -38,6 +38,7 @@ export function MenuBar() {
   const activeTriggerRef = useRef<HTMLButtonElement | null>(null)
   const { requestImport, fileInput } = useWorkbookFileImport()
   const { requestRestore: requestJsonRestore, fileInput: jsonFileInput } = useJsonRestore()
+  const filterOn = useStore((s) => s.filterOn)
 
   const {
     workbook,
@@ -368,6 +369,7 @@ export function MenuBar() {
       items: [
         { label: 'Sort Ascending', action: () => { if (selection) { sortByColumn(col, 'asc'); } setOpenMenu(null) }, disabled: !selection },
         { label: 'Sort Descending', action: () => { if (selection) { sortByColumn(col, 'desc'); } setOpenMenu(null) }, disabled: !selection },
+        { label: filterOn ? 'Remove filter' : 'Create a filter', shortcut: 'Ctrl+Shift+L', action: () => { useStore.getState().toggleFilter(); setOpenMenu(null) } },
         { label: 'Filter...', action: () => { setShowFilterDialog(true); setOpenMenu(null) }, dividerAfter: true },
         { label: 'Data Validation...', action: () => { setShowValidationDialog(true); setOpenMenu(null) } },
       ],

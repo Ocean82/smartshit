@@ -178,6 +178,11 @@ const {
         exportWorkbookToXlsx(store.workbook)
         store.showToast({ type: 'success', message: 'Saved as Excel' })
       }
+      // Ctrl/Cmd+Shift+L: turn the sheet's filter on or off (same shortcut as Excel and Google Sheets)
+      if (!inEditable && (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault()
+        store.toggleFilter()
+      }
       // Ctrl+O: Open file
       if (!inEditable && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'o') {
         e.preventDefault()
