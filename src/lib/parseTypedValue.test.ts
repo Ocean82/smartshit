@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+import { inferFormulaFormat, parseTypedValue } from './parseTypedValue'
+
+const parse = (s: string) => parseTypedValue(s)
+const serial = (y: number, m: number, d: number) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000
+
+describe('parseTypedValue', () => {
+  it('keeps blank, whitespace and ordinary text as they are', () => {
+    expect(parse('')).toEqual({ value: null })
+    expect(parse('   ')).toEqual({ value: '   ' })
+    expect(parse('hello')).toEqual({ value: 'hello' })
+    expect(parse('Q3 2024')).toEqual({ value: 'Q3 2024' })
+  })
+
+  it('reads plain numbers, and no other JavaScript number syntax', () => {
+    expect(parse('5')).toEqual({ value: 5 })
+    expect(parse('-2.5')).toEqual({ value: -2.5 })
+    expect(parse('.5')).toEqual({ value: 0.5 })
+    expect(parse('1e3')).toEqual({ value: 1000 })
+    for (const odd of ['0x1F', 'Infinity', '-Infinity', '0b11', '1_000']) expect(parse(odd)).toEqual({ value: odd })
+  })
+
+  it('reads booleans in any case', () => {
+    expect(parse('TRUE')).toEqual({ value: true })
+    expect(parse('false')).toEqual({ value: false })
+  })
+
+  it('lets a leading apostrophe force text', () => {
+    expect(parse("'123")).toEqual({ value: '123' })
+    expect(parse("'1/15/2024")).toEqual({ value: '1/15/2024' })
+  })
+
+  it('reads thousands separators, with a format that matches what was typed', () => {
+    expect(parse('1,200')).toEqual({ value: 1200, numberFormat: 'number-int' })
+    expect(parse('-1,234.5')).toEqual({ value: -1234.5, numberFormat: 'number' })
+    expect(parse('1,20')).toEqual({ value: '1,20' })
+  })
+
+  it('reads currency, including negatives', () => {
+    expect(parse('$5')).toEqual({ value: 5, numberFormat: 'currency-int' })
+    expect(parse('$1,234.56')).toEqual({ value: 1234.56, numberFormat: 'currency' })
+    expect(parse('-$5')).toEqual({ value: -5, numberFormat: 'currency-int' })
+    expect(parse('($5.50)')).toEqual({ value: -5.5, numberFormat: 'currency' })
+    expect(parse('\u00A310')).toEqual({ value: 10, numberFormat: 'currency-gbp' })
+    expect(parse('\u20AC10')).toEqual({ value: 10, numberFormat: 'currency-eur' })
+    expect(parse('$')).toEqual({ value: '$' })
+    expect(parse('($5')).toEqual({ value: '($5' })
+  })
+
+  it('reads percentages as fractions', () => {
+    expect(parse('12%')).toEqual({ value: 0.12, numberFormat: 'percent-int' })
+    expect(parse('12.3%')).toEqual({ value: 0.123, numberFormat: 'percent' })
+    expect(parse('-5%')).toEqual({ value: -0.05, numberFormat: 'percent-int' })
+  })
+
+  it('reads a number in parentheses as negative', () => {
+    expect(parse('(30)')).toEqual({ value: -30 })
+    expect(parse('(1,200.5)')).toEqual({ value: -1200.5 })
+  })
+
+  it('reads dates as serials with a matching format', () => {
+    expect(parse('1/15/2024')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date' })
+    expect(parse('2024-01-15')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-iso' })
+    expect(parse('Jan 15, 2024')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-long' })
+    expect(parse('January 15 2024')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-long' })
+    expect(parse('15-Jan-2024')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-long' })
+    expect(parse('1/15/24')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date' })
+    expect(parse('1/15/99')).toEqual({ value: serial(1999, 1, 15), numberFormat: 'date' })
+  })
+
+  it('reads a first part above 12 as day-first', () => {
+    expect(parse('15/1/2024')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-short-eu' })
+  })
+
+  it('leaves impossible dates, year-less forms and lookalikes as text', () => {
+    for (const text of ['2/30/2024', '13/13/2024', '3/4', '1-2', '2024-13-01', 'Foo 15, 2024', 'Mayhem 5, 2024']) {
+      expect(parse(text)).toEqual({ value: text })
+    }
+  })
+
+  it('reads times as day fractions', () => {
+    expect(parse('15:45')).toEqual({ value: (15 * 60 + 45) / 1440, numberFormat: 'time-24' })
+    expect(parse('3:45 PM')).toEqual({ value: (15 * 60 + 45) / 1440, numberFormat: 'time' })
+    expect(parse('12:00 AM')).toEqual({ value: 0, numberFormat: 'time' })
+    expect(parse('3:45:30 pm').numberFormat).toBe('time-seconds')
+    expect(parse('25:00')).toEqual({ value: '25:00' })
+    expect(parse('13:00 PM')).toEqual({ value: '13:00 PM' })
+  })
+})
+
+describe('inferFormulaFormat', () => {
+  it('formats a date or time function result, with or without a day offset', () => {
+    expect(inferFormulaFormat('=TODAY()')).toBe('date')
+    expect(inferFormulaFormat('=today()+30')).toBe('date')
+    expect(inferFormulaFormat('=DATE(2024,1,15)')).toBe('date')
+    expect(inferFormulaFormat('=EDATE(DATE(2024,1,31),1)')).toBe('date')
+    expect(inferFormulaFormat('=NOW()')).toBe('datetime')
+    expect(inferFormulaFormat('=TIME(14,30,0)')).toBe('time')
+  })
+  it('leaves a day count, other functions and mixed formulas unformatted', () => {
+    expect(inferFormulaFormat('=TODAY()-DATE(2024,1,1)')).toBeUndefined()
+    expect(inferFormulaFormat('=DAYS(TODAY(),A1)')).toBeUndefined()
+    expect(inferFormulaFormat('=YEAR(TODAY())')).toBeUndefined()
+    expect(inferFormulaFormat('=A1+30')).toBeUndefined()
+    expect(inferFormulaFormat('=TODAY()*2')).toBeUndefined()
+  })
+})

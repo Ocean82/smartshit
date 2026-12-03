@@ -42,17 +42,20 @@ describe('#312 — binary +/- on a date keeps a Date type (Excel keeps a serial)
     expect(value(wb, 1, 2)).toBeInstanceOf(Date)
   })
 
-  it('the Date leaks into the grid as #ERROR! via computedValueToString', () => {
+  it('the grid shows the Excel serial for a Date result, not #ERROR!', () => {
     const wb = newSheet()
     wb.setFormula('Sheet1', 1, 1, '=DATE(2023,1,15)')
     wb.setFormula('Sheet1', 1, 2, '=A1+30')
+    wb.setFormula('Sheet1', 1, 3, '=DATEVALUE("2023-01-15")')
+    wb.setFormula('Sheet1', 1, 4, '=TODAY()+30')
+    wb.setFormula('Sheet1', 1, 5, '=TODAY()')
     wb.evaluateAll()
-
-    // computedValueToString maps non-error objects to '#ERROR!', so users see a
-    // broken cell even though Excel's cached value looked fine at import.
-    expect(computedValueToString(value(wb, 1, 2))).toBe('#ERROR!')
+    // The engine still returns a Date (upstream #312); computedValueToString maps it to the serial.
+    expect(value(wb, 1, 2)).toBeInstanceOf(Date)
+    expect(computedValueToString(value(wb, 1, 2))).toBe('44971')
+    expect(computedValueToString(value(wb, 1, 3))).toBe('44941')
+    expect(Number(computedValueToString(value(wb, 1, 4)))).toBe(Number(computedValueToString(value(wb, 1, 5))) + 30)
   })
-
   it('multiplication coerces to a number, so only +/- is affected', () => {
     const wb = newSheet()
     wb.setFormula('Sheet1', 1, 1, '=DATE(2023,1,15)')

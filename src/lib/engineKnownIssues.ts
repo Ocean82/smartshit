@@ -7,6 +7,8 @@
  * but once the workbook recalculates, these formulas can produce a different
  * result than Excel did.
  *
+ * Date arithmetic (#312) is not listed: the engine still returns a Date type there, but the grid now converts it to Excel's serial number, so no formula shows a wrong result.
+ *
  * Every rule here was verified against the bundled engine in
  * `src/engine/knownGaps.realengine.test.ts`. Two upstream issues in the doc
  * (#319 MATCH-blank coercion and #285 COUNTBLANK sparse ranges) do **not**
@@ -19,10 +21,8 @@
  */
 
 import type { SheetData } from '@/types'
-import { refToCell } from '@/lib/cellRef'
-import { extractFormulaRefs } from '@/lib/formulaRefs'
 
-export type KnownEngineIssueRule = 'date-arithmetic' | 'approx-lookup' | 'wildcard-escape'
+export type KnownEngineIssueRule = 'approx-lookup' | 'wildcard-escape'
 
 export interface KnownEngineIssue {
   rule: KnownEngineIssueRule
@@ -35,13 +35,6 @@ export interface KnownEngineIssue {
 }
 
 const UPSTREAM = 'https://github.com/psu3d0/formualizer/issues'
-
-/**
- * Excel functions that yield a date *type* in this engine (see #312).
- * Verified 2026-11-15: `EDATE` and `EOMONTH` return serial numbers, not dates,
- * so they are deliberately absent — flagging them would be a false alarm.
- */
-const DATE_FUNCTIONS = new Set(['DATE', 'TODAY', 'NOW', 'DATEVALUE'])
 
 const CRITERIA_FUNCTIONS = new Set(['COUNTIF', 'SUMIF', 'COUNTIFS', 'SUMIFS', 'AVERAGEIF', 'AVERAGEIFS'])
 
@@ -125,75 +118,10 @@ function findCalls(formula: string, names: ReadonlySet<string>): Call[] {
 }
 
 /** Replace quoted string literals with empty quotes so operators inside text are ignored. */
-function stripStrings(formula: string): string {
-  return formula.replace(/"(?:[^"]|"")*"/g, '""')
-}
-
 function isTrueOrMissing(arg: string | undefined): boolean {
   if (arg === undefined || arg === '') return true
   const normalized = arg.toUpperCase()
   return normalized === 'TRUE' || normalized === '1'
-}
-
-/** Is the call used as an operand of binary +/- (the operators that preserve Date)? */
-function callInAdditiveContext(formula: string, call: Call): boolean {
-  const before = formula.slice(0, call.start).trimEnd()
-  const after = formula.slice(call.end + 1).trimStart()
-  return /[+-]$/.test(before) || /^[+-]/.test(after)
-}
-
-/**
- * Cells whose *value* is a Date object rather than a serial number. `*` and `/`
- * coerce a Date to a number, so formulas containing them do not propagate the
- * type; `+` and `-` do.
- */
-function dateProducingCells(sheet: SheetData): Set<string> {
-  const producing = new Set<string>()
-
-  for (const [cellId, cell] of Object.entries(sheet.cells)) {
-    if (!cell.formula) continue
-    if (stripStrings(cell.formula).includes('*')) continue
-    if (findCalls(cell.formula, DATE_FUNCTIONS).length > 0) producing.add(cellId)
-  }
-
-  // Follow simple aliases (`=A1`) a few hops so `=DATE(...)` → `=A1` → `=B1+1`
-  // is still caught.
-  for (let pass = 0; pass < 3; pass++) {
-    let changed = false
-    for (const [cellId, cell] of Object.entries(sheet.cells)) {
-      if (!cell.formula || producing.has(cellId)) continue
-      if (stripStrings(cell.formula).includes('*')) continue
-      const refs = extractFormulaRefs(cell.formula)
-      if (refs.length !== 1) continue
-      const ref = refs[0]
-      if (ref.isRange || ref.sheet !== null) continue
-      if (producing.has(refToCell(ref.startRow, ref.startCol))) {
-        producing.add(cellId)
-        changed = true
-      }
-    }
-    if (!changed) break
-  }
-
-  return producing
-}
-
-/** Does the formula reference a date-producing cell as an operand of +/-? */
-function referencesDateArithmetically(formula: string, dateCells: Set<string>): boolean {
-  const refs = extractFormulaRefs(formula)
-  if (refs.length === 0) return false
-  const cleaned = stripStrings(formula)
-  for (const ref of refs) {
-    if (ref.isRange || ref.sheet !== null) continue
-    if (!dateCells.has(refToCell(ref.startRow, ref.startCol))) continue
-    const written = ref.text.replace(/[$]/g, '\\$')
-    const pattern = new RegExp(
-      `(?:[+-]\\s*${written}(?![A-Za-z0-9_.])|(?<![A-Za-z0-9_.])${written}\\s*[+-])`,
-      'i',
-    )
-    if (pattern.test(cleaned)) return true
-  }
-  return false
 }
 
 const DETECTORS: Array<{
@@ -201,22 +129,8 @@ const DETECTORS: Array<{
   upstreamIssue: string
   title: string
   message: string
-  matches: (formula: string, dateCells: Set<string>) => boolean
+  matches: (formula: string) => boolean
 }> = [
-  {
-    rule: 'date-arithmetic',
-    upstreamIssue: `${UPSTREAM}/312`,
-    title: 'Date arithmetic returns a date type',
-    message:
-      'Adding or subtracting from a date value yields a date type instead of Excel’s day serial number, which SmartSht renders as #ERROR!. Coerce first with VALUE(...) or *1, e.g. =VALUE(A1)+30.',
-    matches: (formula, dateCells) => {
-      if (!/[+-]/.test(stripStrings(formula))) return false
-      const direct = findCalls(formula, DATE_FUNCTIONS).some((call) =>
-        callInAdditiveContext(formula, call),
-      )
-      return direct || referencesDateArithmetically(formula, dateCells)
-    },
-  },
   {
     rule: 'approx-lookup',
     upstreamIssue: `${UPSTREAM}/283`,
@@ -245,14 +159,13 @@ const DETECTORS: Array<{
 
 /** Detect formulas in a sheet that use a pattern with a known engine divergence. */
 export function detectKnownEngineIssues(sheet: SheetData): KnownEngineIssue[] {
-  const dateCells = dateProducingCells(sheet)
   const byRule = new Map<KnownEngineIssueRule, KnownEngineIssue>()
 
   for (const [cellId, cell] of Object.entries(sheet.cells)) {
     if (!cell.formula) continue
     const formula = cell.formula
     for (const detector of DETECTORS) {
-      if (!detector.matches(formula, dateCells)) continue
+      if (!detector.matches(formula)) continue
       const existing = byRule.get(detector.rule)
       if (existing) {
         existing.cells.push(cellId)

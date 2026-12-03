@@ -24,6 +24,7 @@ The smartsht formula auditor is a free spreadsheet audit tool and Excel formula 
 - **Hardcoded numbers.** A number typed inside a formula, such as `=B2*4817`, that belongs in its own input cell.
 - **Cross-sheet links.** Formulas that read from another sheet and break if that sheet is deleted, and formulas that point at a sheet the workbook does not have.
 - **Numbers stored as text.** Values such as "1,200" in a column of numbers, which SUM and AVERAGE skip.
+- **Dates stored as text.** Values such as "1/15/2024" in a column of real dates, which sort, filter and chart as labels.
 - **Approximate lookups.** VLOOKUP, HLOOKUP, MATCH or LOOKUP that match approximately, often because the last argument was left out.
 - **Duplicate lookup keys.** An exact lookup over a key column that lists the same key twice, so it returns the first match and ignores the rest.
 - **Percent and decimal mixes.** A rate column holding both 0.08 and 8, where one entry is 100 times too big.

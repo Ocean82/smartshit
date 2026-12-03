@@ -90,6 +90,7 @@ export function runAudit(
       computedValue,
       type,
       errorType: isErrorValue(computedValue) ? getErrorType(computedValue) : undefined,
+      numberFormat: cellData.format?.numberFormat,
     }
 
     allCells.push(info)

@@ -29,7 +29,7 @@ These are open issues on GitHub that directly impact SmartSht's uploaded workshe
 
 | Issue | Impact on SmartSht |
 |-------|-------------------|
-| [#312](https://github.com/psu3d0/formualizer/issues/312) — binary +/- preserve a Date type that Excel doesn't have | Date arithmetic produces wrong types; `DATE(...)+30` returns a Date object (rendered as `#ERROR!`), not Excel's serial number |
+| [#312](https://github.com/psu3d0/formualizer/issues/312) — binary +/- preserve a Date type that Excel doesn't have | The engine still returns a Date object for `DATE(...)+30`; the grid converts it to Excel's serial number (`computedValueToString`), so users see the right value. Pinned in `knownGaps.realengine.test.ts`. |
 | [#291](https://github.com/psu3d0/formualizer/issues/291) — date text in ordering comparisons and COUNTIF/SUMIF diverges from Excel | COUNTIF/SUMIF with date criteria produce wrong counts |
 | [#290](https://github.com/psu3d0/formualizer/issues/290) — additional date/time text forms rejected that Excel accepts | Single-digit year, 24:00, fractional seconds, month-year formats fail to parse |
 | [#319](https://github.com/psu3d0/formualizer/issues/319) — MATCH exact-match coerces blank cell to 0 | **Not reproducible on 0.9.3** — pinned as a regression guard |
@@ -95,6 +95,8 @@ Based on the documented categories and what's commonly used in Excel but NOT lis
 ---
 
 ## 4. Date/Time Specific Issues
+
+SmartSht works around #312 (Date to serial in the grid) and overrides the engine's `TEXT` with SheetJS's Excel formatter (`src/engine/textFunction.ts`), because the engine mishandled most date pictures.
 
 Dates remain a high-risk area for SmartSht imports, with partial relief in 0.9.3:
 

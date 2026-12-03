@@ -19,6 +19,7 @@ import { hardcodedWeightsRule } from './hardcodedWeights'
 import { overwrittenFormulasRule } from './overwrittenFormulas'
 import { missingSheetReferencesRule } from './missingSheetReferences'
 import { numbersAsTextRule } from './numbersAsText'
+import { datesAsTextRule } from './datesAsText'
 import { approximateLookupRule } from './approximateLookup'
 import { duplicateLookupKeysRule } from './duplicateLookupKeys'
 import { percentDecimalMixRule } from './percentDecimalMix'
@@ -41,6 +42,7 @@ export const ALL_RULES: AuditRule[] = [
   hardcodedWeightsRule,
   hiddenDependenciesRule,
   numbersAsTextRule,
+  datesAsTextRule,
   approximateLookupRule,
   duplicateLookupKeysRule,
   percentDecimalMixRule,

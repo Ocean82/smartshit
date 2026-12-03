@@ -69,6 +69,8 @@ export interface CellInfo {
   computedValue: string
   type: 'formula' | 'number' | 'string' | 'boolean' | 'empty' | 'error'
   errorType?: string
+  /** Display format set on the cell (e.g. "date", "currency"), when there is one. */
+  numberFormat?: string
 }
 
 export interface DismissedFindingEntry {

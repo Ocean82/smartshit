@@ -9,10 +9,14 @@ import { CORE_FUNCTIONS, EXTENDED_FUNCTIONS, mergeFunctionSources, type Function
 import { expandNamedRangesInFormula } from '@/lib/namedRanges';
 
 import { colToLetter, letterToCol, tryCellToRef, cellToRef, refToCell } from '@/lib/cellRef';
+import { dateToSerial } from '@/lib/dateSerial';
+import { registerTextFunction } from './textFunction';
 export { colToLetter, letterToCol, tryCellToRef, cellToRef, refToCell };
 
 export function computedValueToString(val: unknown): string {
   if (val === null || val === undefined) return '';
+  // The engine keeps a Date type after date +/- n (upstream #312); Excel holds a serial number.
+  if (val instanceof Date) return Number.isNaN(val.getTime()) ? '#VALUE!' : String(dateToSerial(val));
   if (typeof val === 'object' && val !== null) {
     const detailed = val as { value?: unknown; type?: string };
     if (typeof detailed.value === 'string' && detailed.value.startsWith('#')) {
@@ -62,6 +66,7 @@ export class SpreadsheetEngine {
     this._aiRegistry = aiRegistry ?? new AIFunctionRegistry();
     this._onnxInitOptions = onnxInitOptions;
     this.wb = new Workbook();
+    registerTextFunction(this.wb);
     this._disposeAIFunctions = registerBuiltinAIFunctions(this._aiRegistry);
     this._disposeOnnxFunction = initializeOnnxFunction(this._aiRegistry, this._onnxInitOptions);
     this.invalidateFunctionMap();
@@ -93,6 +98,7 @@ export class SpreadsheetEngine {
     this._aiRegistry = new AIFunctionRegistry();
     if (onCellUpdate) this._aiRegistry.setUpdateCallback(onCellUpdate);
     this.wb = new Workbook();
+    registerTextFunction(this.wb);
     this.sheetMapping.clear();
     this.namedRanges = [];
     this.sheetNamesById.clear();

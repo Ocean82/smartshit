@@ -51,16 +51,7 @@ import {
 } from '@/lib/namedRanges'
 import { MAX_UNDO_STACK, MAX_UNDO_STACK_BYTES, MIN_UNDO_STACK_ENTRIES } from '../storeTypes'
 import { v4 as uuid } from 'uuid'
-
-/** Convert raw clipboard text into a typed value suitable for setCellValue. */
-function coerceValue(raw: string): string | number | boolean | null {
-  const trimmed = raw.trim()
-  if (trimmed === '') return null
-  if (trimmed.toLowerCase() === 'true') return true
-  if (trimmed.toLowerCase() === 'false') return false
-  if (/^-?\d+(\.\d+)?$/.test(trimmed)) return Number(trimmed)
-  return raw
-}
+import { resolveTypedInput } from '@/lib/parseTypedValue'
 
 /** Compare clipboard text ignoring CRLF vs LF and one trailing newline (OS-dependent). */
 function sameClipboardText(a: string, b: string): boolean {
@@ -1053,7 +1044,10 @@ export function createWorkbookActions(
             for (const [cellId, raw] of Object.entries(parsed.valuesByRef)) {
               const ref = cellToRef(cellId);
               const newCellId = refToCell(ref.row + dstR, ref.col + dstC);
-              get().setCellValue(newCellId, coerceValue(raw));
+              // Read pasted text exactly as typing does (numbers with separators, currency, percent, dates).
+              const typed = resolveTypedInput(raw, get().getActiveSheet().cells[newCellId]?.format?.numberFormat);
+              get().setCellValue(newCellId, typed.value);
+              if (typed.numberFormat) get().setCellFormat(newCellId, { numberFormat: typed.numberFormat });
             }
             // OS paste cancels pending cut without clearing the cut source.
             set((s) => { s.clipboard = null; s.copiedRange = null; });

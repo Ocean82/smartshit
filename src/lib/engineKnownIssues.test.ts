@@ -19,51 +19,9 @@ function sheet(cells: Record<string, { value?: string | number | boolean | null;
 const rulesFor = (cells: Parameters<typeof sheet>[0]) =>
   detectKnownEngineIssues(sheet(cells)).map((issue) => issue.rule)
 
-describe('detectKnownEngineIssues — date arithmetic (#312)', () => {
-  it('flags direct DATE() and DATEVALUE() arithmetic', () => {
-    expect(rulesFor({ B1: { formula: '=DATE(2023,1,15)+30' } })).toEqual(['date-arithmetic'])
-    expect(rulesFor({ B1: { formula: '=DATEVALUE("2023-01-15")+30' } })).toEqual([
-      'date-arithmetic',
-    ])
-  })
-
-  it('does not flag EDATE/EOMONTH, which already return serial numbers', () => {
-    expect(rulesFor({ B1: { formula: '=EDATE(A1,1)+5' } })).toEqual([])
-    expect(rulesFor({ B1: { formula: '=EOMONTH(A1,0)+1' } })).toEqual([])
-  })
-
-  it('flags arithmetic on a cell that produces a date', () => {
-    expect(
-      rulesFor({ A1: { formula: '=DATE(2023,1,15)' }, B1: { formula: '=A1+30' } }),
-    ).toEqual(['date-arithmetic'])
-  })
-
-  it('follows simple aliases to a date-producing cell', () => {
-    expect(
-      rulesFor({
-        A1: { formula: '=DATE(2023,1,15)' },
-        B1: { formula: '=A1' },
-        C1: { formula: '=B1-1' },
-      }),
-    ).toEqual(['date-arithmetic'])
-  })
-
-  it('does not flag multiplication, which coerces to a number', () => {
-    expect(rulesFor({ A1: { formula: '=DATE(2023,1,15)' }, B1: { formula: '=A1*2' } })).toEqual([])
-  })
-
-  it('does not flag arithmetic on a plain number or a date-formatted import', () => {
-    expect(
-      rulesFor({
-        A1: { value: 45000 },
-        B1: { formula: '=A1+30' },
-        C1: { value: 45000, formula: '=C1' },
-      }),
-    ).toEqual([])
-  })
-
-  it('ignores operators inside string literals', () => {
-    expect(rulesFor({ A1: { formula: '="date+30"' } })).toEqual([])
+describe('detectKnownEngineIssues - date arithmetic (#312)', () => {
+  it('does not warn: the grid converts the engine date type to a serial number', () => {
+    expect(rulesFor({ B1: { formula: '=DATE(2023,1,15)+30' }, B2: { formula: '=TODAY()-7' } })).toEqual([])
   })
 })
 
@@ -117,11 +75,11 @@ describe('detectKnownEngineIssues — grouping and ordering', () => {
     const issues = detectKnownEngineIssues(
       sheet({
         A1: { formula: '=MATCH(1,B:B)' },
-        A2: { formula: '=DATE(2023,1,1)+1' },
+        A2: { formula: '=COUNTIF(B:B,"a_c")' },
         A3: { formula: '=VLOOKUP(1,C:D,2)' },
       }),
     )
-    expect(issues.map((i) => i.rule)).toEqual(['approx-lookup', 'date-arithmetic'])
+    expect(issues.map((i) => i.rule)).toEqual(['approx-lookup', 'wildcard-escape'])
     expect(issues[0].cells).toEqual(['A1', 'A3'])
     expect(issues[1].cells).toEqual(['A2'])
   })

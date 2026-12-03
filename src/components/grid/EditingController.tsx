@@ -11,6 +11,7 @@ import { replaceActiveToken } from '@/lib/formulaParse';
 import { MAX_ROWS, MAX_COLS } from './GridViewport';
 import { toggleAbsoluteAtCaret, tryPointArrow } from '@/lib/formulaPoint';
 import { buildMergeIndex } from '@/lib/merge';
+import { inferFormulaFormat, resolveTypedInput } from '@/lib/parseTypedValue';
 
 interface EditingControllerConfig {
   setEditingCell: (id: string | null) => void;
@@ -35,21 +36,24 @@ export function commitActiveEdit() {
   returnToEditingSheet();
   storeState.pushHistory('Edit cell ' + currentEditingCell);
   const val = currentEditValue;
-
+  let cellVal: string | number | boolean | null = null;
   if (val.startsWith('=')) {
     storeState.setCellValue(currentEditingCell, null, val);
-  } else {
-    const num = Number(val);
-    if (val !== '' && !isNaN(num)) {
-      storeState.setCellValue(currentEditingCell, num);
-    } else {
-      storeState.setCellValue(currentEditingCell, val || null);
+    // =TODAY(), =DATE(...) and the like show as dates, as in Excel, unless the cell already has a format.
+    const formulaFormat = inferFormulaFormat(val);
+    if (formulaFormat && !storeState.getActiveSheet().cells[currentEditingCell]?.format?.numberFormat) {
+      storeState.setCellFormat(currentEditingCell, { numberFormat: formulaFormat });
     }
+  } else {
+    // Same reading of typed text as paste: 1,200 / $5 / 12% / 1/15/2024 become values with a format.
+    const existingFormat = storeState.getActiveSheet().cells[currentEditingCell]?.format?.numberFormat;
+    const typed = resolveTypedInput(val, existingFormat);
+    storeState.setCellValue(currentEditingCell, typed.value);
+    if (typed.numberFormat) storeState.setCellFormat(currentEditingCell, { numberFormat: typed.numberFormat });
+    cellVal = typed.value;
   }
-
   // Validate cell value
-  const cellVal = val.startsWith('=') ? null : (val !== '' && !isNaN(Number(val)) ? Number(val) : (val || null));
-  const result = storeState.validateCellValue(currentEditingCell, cellVal);
+  const result = storeState.validateCellValue(currentEditingCell, typeof cellVal === 'boolean' ? (cellVal ? 'TRUE' : 'FALSE') : cellVal);
   storeState.setCellValidationError(currentEditingCell, result.valid ? undefined : result.message);
   storeState.setEditingCell(null);
   storeState.setEditValue('');
