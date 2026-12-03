@@ -15,7 +15,7 @@
  */
 
 import type { AuditRule, AuditFinding, AuditContext, CellInfo } from '../types'
-import { findingId, refToCell } from '../utils'
+import { findingId, refToCell, enclosingFunction } from '../utils'
 import { extractFormulaRefs, refContains, refIsOnSheet } from '@/lib/formulaRefs'
 
 const AGGREGATE_FUNCTIONS = new Set(['SUM', 'AVERAGE', 'COUNT', 'COUNTA', 'MIN', 'MAX', 'SUBTOTAL'])
@@ -55,20 +55,6 @@ function extend(side: Side, b: Bounds, distance: number): Bounds {
 /** A whole number that reads as a year, sitting above or left of the range: a column or row header, not data. */
 function isYearHeader(cell: CellInfo, side: Side): boolean {
   return (side === 'above' || side === 'left') && Number.isInteger(cell.rawValue) && (cell.rawValue as number) >= 1900 && (cell.rawValue as number) <= 2100
-}
-
-/** Name of the innermost function whose argument list contains `index`, or null. */
-function enclosingFunction(formula: string, index: number): string | null {
-  const masked = formula.replace(/"(?:[^"]|"")*"/g, (s) => ' '.repeat(s.length))
-  let depth = 0
-  for (let i = index - 1; i >= 0; i--) {
-    if (masked[i] === ')') depth++
-    else if (masked[i] === '(') {
-      if (depth === 0) return masked.slice(0, i).match(/([A-Za-z_][A-Za-z0-9_.]*)$/)?.[1].toUpperCase() ?? null
-      depth--
-    }
-  }
-  return null
 }
 
 export const rangeGapsRule: AuditRule = {

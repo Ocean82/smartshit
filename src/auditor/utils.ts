@@ -380,3 +380,17 @@ export function copyPattern(formula: string, row: number, col: number): string {
   }
   return out
 }
+
+/** Name of the innermost function whose argument list contains `index`, or null. */
+export function enclosingFunction(formula: string, index: number): string | null {
+  const masked = formula.replace(/"(?:[^"]|"")*"/g, (s) => ' '.repeat(s.length))
+  let depth = 0
+  for (let i = index - 1; i >= 0; i--) {
+    if (masked[i] === ')') depth++
+    else if (masked[i] === '(') {
+      if (depth === 0) return masked.slice(0, i).match(/([A-Za-z_][A-Za-z0-9_.]*)$/)?.[1].toUpperCase() ?? null
+      depth--
+    }
+  }
+  return null
+}

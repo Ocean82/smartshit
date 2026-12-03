@@ -101,5 +101,15 @@ describe('hardcoded-constants rule', () => {
     expect(found.map((f) => f.cells.map((c) => c.cellId))).toEqual([['B1', 'B2'], ['B20']])
     expect(found[1].fixActions).toEqual([{ cellId: 'C20', value: 0.08 }, { cellId: 'B20', formula: '=A20*C20' }])
   })
+  it('does not flag literal arguments of date and time functions', () => {
+    for (const f of ['=DATE(2024,1,15)', '=EDATE(A1,18)', '=EOMONTH(A1, 24)', '=WORKDAY(A1,15)', '=TIME(14,30,15)', '=DATE(YEAR(A1)+1,1,15)']) {
+      expect(run(f), f).toEqual([])
+    }
+  })
+  it('still flags a magic number that sits next to a date function', () => {
+    expect(run('=DATE(2024,1,15)+A1*0.335')).toHaveLength(1)
+    expect(run('=DATE(2024,A1*1.08,1)')).toHaveLength(1)
+    expect(run('=DATE(2024,1,15)*1.08')).toHaveLength(1)
+  })
 })
 

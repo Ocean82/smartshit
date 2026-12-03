@@ -7,7 +7,7 @@
  */
 
 import type { AuditRule, AuditFinding, AuditContext, CellInfo, FixWrite } from '../types'
-import { findingId, refToCell, findNumericLiterals, copyPattern, type NumericLiteral } from '../utils'
+import { findingId, refToCell, findNumericLiterals, copyPattern, enclosingFunction, type NumericLiteral } from '../utils'
 
 /** Numbers that are commonly used as formula constants and aren't suspicious. */
 const ACCEPTABLE_CONSTANTS = new Set([
@@ -17,6 +17,21 @@ const ACCEPTABLE_CONSTANTS = new Set([
   // Common denominators and statistical
   '7', '14', '26', '90', '180', '360',
 ])
+
+/**
+ * Functions whose arguments are dates, times or offsets by nature: `DATE(2024,1,15)` and
+ * `EDATE(A1,18)` are not magic numbers, and moving the year into its own cell would only
+ * make the formula harder to read.
+ */
+const LITERAL_ARGUMENT_FUNCTIONS = new Set(['DATE', 'TIME', 'EDATE', 'EOMONTH', 'WORKDAY', 'WORKDAY.INTL'])
+
+/** Whether the literal is a whole argument of one of those functions (`DATE(2024,...)`, not `DATE(A1*1.08,...)`). */
+function isDateArgument(formula: string, literal: NumericLiteral): boolean {
+  const before = formula.slice(0, literal.start).trimEnd().slice(-1)
+  const after = formula.slice(literal.start + literal.text.length).trimStart()[0]
+  if ((before !== '(' && before !== ',') || (after !== ',' && after !== ')')) return false
+  return LITERAL_ARGUMENT_FUNCTIONS.has(enclosingFunction(formula, literal.start) ?? '')
+}
 
 /** `.50`, `1.0` and `1E1` compare equal to their canonical form. */
 const canonical = (text: string) => String(Number(text))
@@ -89,7 +104,7 @@ export const hardcodedConstantsRule: AuditRule = {
     const byPattern = new Map<string, Hit[]>()
     for (const cell of ctx.formulaCells) {
       if (!cell.formula) continue
-      const suspicious = findNumericLiterals(cell.formula).filter((n) => !ACCEPTABLE_CONSTANTS.has(canonical(n.text)))
+      const suspicious = findNumericLiterals(cell.formula).filter((n) => !ACCEPTABLE_CONSTANTS.has(canonical(n.text)) && !isDateArgument(cell.formula!, n))
       if (suspicious.length === 0) continue
       const key = copyPattern(cell.formula, cell.row, cell.col)
       const hit = { cell, first: suspicious[0], all: [...new Set(suspicious.map((n) => n.text))] }
