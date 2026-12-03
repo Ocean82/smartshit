@@ -7,6 +7,7 @@ import type { AuditRule } from '../types'
 import { errorCellsRule } from './errorCells'
 import { circularRefsRule } from './circularRefs'
 import { rangeGapsRule } from './rangeGaps'
+import { doubleCountingRule } from './doubleCounting'
 import { inconsistentFormulasRule } from './inconsistentFormulas'
 import { hardcodedConstantsRule } from './hardcodedConstants'
 import { hiddenDependenciesRule } from './hiddenDependencies'
@@ -30,6 +31,7 @@ export const ALL_RULES: AuditRule[] = [
   missingSheetReferencesRule,
   // High
   rangeGapsRule,
+  doubleCountingRule,
   inconsistentFormulasRule,
   overwrittenFormulasRule,
   onnxFormulaConsistencyRule,

@@ -62,4 +62,18 @@ describe('range-gaps rule', () => {
     const cells = { A1: { value: 'Header' }, ...fill('A', 2, 5, (r) => r), C1: { value: null, formula: '=SUM(A2:A5)' } }
     expect(findingsOf(cells, RULE)).toEqual([])
   })
-})
+  it('checks anchored ranges and keeps the $ in the suggested fix', () => {
+    const [f] = findingsOf({ ...data(1, 5), C1: { value: null, formula: '=SUM($A$2:$A$5)' } }, RULE)
+    expect(f.cells.map((c) => c.cellId)).toEqual(['C1', 'A1'])
+    expect(f.fixActions).toEqual([{ cellId: 'C1', formula: '=SUM($A$1:$A$5)' }])
+  })
+  it('takes a year above or left of the range as a header, not data', () => {
+    const cells = { A1: { value: 2024 }, ...fill('A', 2, 6, (r) => r), C1: { value: null, formula: '=SUM(A2:A6)' } }
+    expect(findingsOf(cells, RULE)).toEqual([])
+    const row = { A1: { value: 2024 }, B1: { value: 1 }, C1: { value: 2 }, D1: { value: 3 }, A3: { value: null, formula: '=SUM(B1:D1)' } }
+    expect(findingsOf(row, RULE)).toEqual([])
+  })
+  it('still flags a year-sized number below the range', () => {
+    const cells = { ...data(1, 4), A5: { value: 2024 }, C1: { value: null, formula: '=SUM(A1:A4)' } }
+    expect(findingsOf(cells, RULE)).toHaveLength(1)
+  })})

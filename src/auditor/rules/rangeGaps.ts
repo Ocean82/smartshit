@@ -9,6 +9,7 @@
  * - A single empty row or column between the range and the data is looked
  *   across, except when that data already belongs to another aggregate, which
  *   usually means a separate section.
+ * - A year (1900 to 2100) above or left of the range is taken as a header, not data.
  * - Only a plain-number neighbour directly next to the range gets an automatic
  *   fix. Anything else (item formulas, data past a gap) is reported only.
  */
@@ -51,6 +52,11 @@ function extend(side: Side, b: Bounds, distance: number): Bounds {
   }
 }
 
+/** A whole number that reads as a year, sitting above or left of the range: a column or row header, not data. */
+function isYearHeader(cell: CellInfo, side: Side): boolean {
+  return (side === 'above' || side === 'left') && Number.isInteger(cell.rawValue) && (cell.rawValue as number) >= 1900 && (cell.rawValue as number) <= 2100
+}
+
 /** Name of the innermost function whose argument list contains `index`, or null. */
 function enclosingFunction(formula: string, index: number): string | null {
   const masked = formula.replace(/"(?:[^"]|"")*"/g, (s) => ' '.repeat(s.length))
@@ -81,8 +87,8 @@ export const rangeGapsRule: AuditRule = {
       if (!cell.formula || !AGGREGATE_PATTERN.test(cell.formula)) continue
       const ranges: Array<{ range: string; textStart: number; bounds: Bounds }> = []
       for (const ref of extractFormulaRefs(cell.formula)) {
-        // Same-sheet, relative, bounded A1:B2 ranges only; the fix rewrites that text in place.
-        if (ref.sheet !== null || !/^[A-Z]+\d+:[A-Z]+\d+$/i.test(ref.text)) continue
+        // Same-sheet, bounded A1:B2 ranges (with or without $); the fix rewrites that text in place.
+        if (ref.sheet !== null || !/^\$?[A-Z]+\$?\d+:\$?[A-Z]+\$?\d+$/i.test(ref.text)) continue
         if (!AGGREGATE_FUNCTIONS.has(enclosingFunction(cell.formula, ref.textStart) ?? '')) continue
         const range = ref.text
         const textStart = ref.textStart
@@ -98,9 +104,9 @@ export const rangeGapsRule: AuditRule = {
         r.owner !== owner && row >= r.bounds.minRow && row <= r.bounds.maxRow && col >= r.bounds.minCol && col <= r.bounds.maxCol)
 
     /** Whether `neighbour` is data the formula cell should plausibly include. */
-    const isData = (neighbour: CellInfo | null, formulaCell: CellInfo): neighbour is CellInfo => {
+    const isData = (neighbour: CellInfo | null, formulaCell: CellInfo, side: Side): neighbour is CellInfo => {
       if (!neighbour || neighbour.cellId === formulaCell.cellId) return false
-      if (neighbour.type === 'number') return true
+      if (neighbour.type === 'number') return !isYearHeader(neighbour, side)
       if (neighbour.type !== 'formula' || !neighbour.formula) return false
       if (AGGREGATE_PATTERN.test(neighbour.formula)) return false // a total, not an item
       if (neighbour.computedValue.trim() === '' || !Number.isFinite(Number(neighbour.computedValue))) return false
@@ -122,14 +128,14 @@ export const rangeGapsRule: AuditRule = {
 
           let distance = 0
           let neighbours: CellInfo[] = []
-          if (nearCells.every((c) => isData(c, cell))) {
+          if (nearCells.every((c) => isData(c, cell, side))) {
             distance = 1
             neighbours = nearCells as CellInfo[]
           } else if (nearCells.every((c) => c === null)) {
             // Empty line next to the range: look across it (a gap of one).
             const far = linePositions(side, bounds, 2)
             const farCells = far.map((p) => ctx.getCellAt(p.row, p.col))
-            if (far.length > 0 && farCells.every((c) => isData(c, cell)) &&
+            if (far.length > 0 && farCells.every((c) => isData(c, cell, side)) &&
               !far.some((p) => coveredByOther(cell.cellId, p.row, p.col))) {
               distance = 2
               neighbours = farCells as CellInfo[]
@@ -138,7 +144,8 @@ export const rangeGapsRule: AuditRule = {
           if (distance === 0) continue
 
           const newBounds = extend(side, bounds, distance)
-          const newRange = `${refToCell(newBounds.minRow, newBounds.minCol)}:${refToCell(newBounds.maxRow, newBounds.maxCol)}`
+          const anchor = (ref: string) => (range.includes('$') ? ref.replace(/^([A-Z]+)(\d+)$/, '$$$1$$$2') : ref)
+          const newRange = `${anchor(refToCell(newBounds.minRow, newBounds.minCol))}:${anchor(refToCell(newBounds.maxRow, newBounds.maxCol))}`
           const onlyNumbers = distance === 1 && neighbours.every((n) => n.type === 'number')
           const first = neighbours[0]
           const listed = neighbours.slice(0, MAX_LISTED_NEIGHBOURS)

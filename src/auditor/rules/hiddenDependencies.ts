@@ -23,7 +23,7 @@ export const hiddenDependenciesRule: AuditRule = {
   id: 'hidden-dependencies',
   name: 'Hidden Dependencies',
   description: 'Detects cross-sheet references that break silently when sheets are renamed or deleted',
-  defaultSeverity: 'medium',
+  defaultSeverity: 'info',
 
   run(ctx: AuditContext): AuditFinding[] {
     const findings: AuditFinding[] = []
@@ -45,7 +45,7 @@ export const hiddenDependenciesRule: AuditRule = {
       while ((match = CROSS_SHEET_PATTERN.exec(safeFormula)) !== null) {
         const sheetName = match[1] || match[2] // quoted or unquoted name
         // Skip if it references the current sheet (self-reference is fine)
-        if (sheetName === ctx.sheetName) continue
+        if (sheetName.toLowerCase() === ctx.sheetName.toLowerCase()) continue
         referencedSheets.add(sheetName)
       }
 
@@ -63,9 +63,9 @@ export const hiddenDependenciesRule: AuditRule = {
         ruleId: 'hidden-dependencies',
         severity: 'info',
         title: `${crossSheetCells.length} formulas depend on other sheets`,
-        message: `${crossSheetCells.length} formulas on this sheet read from ${[...sheetNames].map((s) => `"${s}"`).join(', ')}. They break silently if one of those sheets is renamed or deleted.`,
+        message: `${crossSheetCells.length} formulas on this sheet read from ${[...sheetNames].map((s) => `"${s}"`).join(', ')}. Deleting one of those sheets breaks them.`,
         cells: crossSheetCells.slice(0, 100).map(({ cell }) => ({ cellId: cell.cellId, row: cell.row, col: cell.col })),
-        suggestion: 'Keep those sheet names stable, and check the links after renaming or deleting a sheet.',
+        suggestion: 'Check the links before deleting or replacing one of those sheets.',
         autoFixable: false,
       }]
     }
@@ -77,11 +77,11 @@ export const hiddenDependenciesRule: AuditRule = {
       findings.push({
         id: findingId(),
         ruleId: 'hidden-dependencies',
-        severity: 'medium',
+        severity: 'info',
         title: `Cross-sheet reference in ${cell.cellId}`,
-        message: `Cell ${cell.cellId} (=${cell.formula}) references ${plural ? 'sheets' : 'sheet'} "${sheetList}". These dependencies break silently if the target sheet is renamed or deleted.`,
+        message: `Cell ${cell.cellId} (=${cell.formula}) references ${plural ? 'sheets' : 'sheet'} "${sheetList}". Deleting that sheet breaks this formula, and a link to a sheet that does not exist shows #REF!.`,
         cells: [{ cellId: cell.cellId, row: cell.row, col: cell.col }],
-        suggestion: `Document or consolidate cross-sheet dependencies. Consider using named ranges for more resilient references.`,
+        suggestion: 'Check this link before deleting or replacing the sheet it reads from.',
         autoFixable: false,
       })
     }

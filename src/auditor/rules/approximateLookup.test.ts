@@ -45,4 +45,9 @@ describe('approximate-lookup rule', () => {
   it('never offers an automatic fix, since exact and approximate answers differ', () => {
     expect(run('=VLOOKUP(A1,C1:D9,2)')[0].autoFixable).toBe(false)
   })
+  it('flags LOOKUP, which has no exact-match mode', () => {
+    const [f] = findingsOf({ A1: { value: 1 }, B1: { value: 2 }, C1: { value: null, formula: '=LOOKUP(5,A1:B1)' } }, 'approximate-lookup')
+    expect(f.title).toBe('Approximate LOOKUP in C1')
+    expect(f.autoFixable).toBe(false)
+  })
 })

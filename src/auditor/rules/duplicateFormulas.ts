@@ -15,6 +15,8 @@ import { findingId } from '../utils'
 
 /** Minimum number of exact duplicates before flagging. */
 const MIN_DUPLICATES = 3
+/** Most addresses named in one message. */
+const MAX_LISTED = 10
 
 export const duplicateFormulasRule: AuditRule = {
   id: 'duplicate-formulas',
@@ -38,7 +40,7 @@ export const duplicateFormulasRule: AuditRule = {
     for (const [formula, cells] of formulaMap) {
       if (cells.length < MIN_DUPLICATES) continue
 
-      const addressList = cells.map((c) => c.cellId).join(', ')
+      const addressList = cells.slice(0, MAX_LISTED).map((c) => c.cellId).join(', ') + (cells.length > MAX_LISTED ? ` and ${cells.length - MAX_LISTED} more` : '')
 
       findings.push({
         id: findingId(),
