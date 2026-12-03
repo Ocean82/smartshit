@@ -56,6 +56,17 @@ describe('#312 — binary +/- on a date keeps a Date type (Excel keeps a serial)
     expect(computedValueToString(value(wb, 1, 3))).toBe('44941')
     expect(Number(computedValueToString(value(wb, 1, 4)))).toBe(Number(computedValueToString(value(wb, 1, 5))) + 30)
   })
+  it('NOW() shows the local clock time, not UTC', () => {
+    const wb = newSheet()
+    wb.setFormula('Sheet1', 1, 1, '=NOW()')
+    wb.evaluateAll()
+    const shown = Number(computedValueToString(value(wb, 1, 1)))
+    const d = new Date()
+    const expected = (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()) / 86_400
+    const diff = Math.abs((shown % 1) - expected)
+    // Within two minutes, allowing for the clock wrapping past midnight.
+    expect(Math.min(diff, 1 - diff)).toBeLessThan(120 / 86_400)
+  })
   it('multiplication coerces to a number, so only +/- is affected', () => {
     const wb = newSheet()
     wb.setFormula('Sheet1', 1, 1, '=DATE(2023,1,15)')

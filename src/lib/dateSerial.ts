@@ -16,7 +16,11 @@ export function fullYear(y: string): number {
   return y.length === 4 ? n : n + (n < 30 ? 2000 : 1900)
 }
 
-/** Excel serial for a JS Date, read in UTC. Keeps the time of day as a fraction. */
+/**
+ * Excel serial for a JS Date, read in UTC. Keeps the time of day as a fraction.
+ * The formula engine stores local wall-clock time in a Date's UTC fields (verified for
+ * TODAY, DATE and NOW), so UTC is the right reading for its values.
+ */
 export function dateToSerial(date: Date): number {
   return Math.round(((date.getTime() - EXCEL_EPOCH_MS) / 86_400_000) * 1e9) / 1e9
 }
