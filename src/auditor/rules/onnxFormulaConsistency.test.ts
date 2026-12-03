@@ -337,3 +337,28 @@ describe('onnxFormulaConsistencyRule', () => {
     expect(findings).toHaveLength(0)
   })
 })
+
+describe('onnxFormulaConsistencyRule blocks', () => {
+  const run = (cells: CellInfo[]) => onnxFormulaConsistencyRule.run(makeContext(cells))
+  it('judges stacked tables in one column separately', () => {
+    // 8 ONNX rows, a gap, then 3 native rows. Counted as one column that is 73% ONNX, the native table would be flagged.
+    const cells = [
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((r) => makeFormulaCell(r, 0, 'ONNX.RUN("m", B1:B4)')),
+      ...[11, 12, 13].map((r) => makeFormulaCell(r, 0, 'SUM(B1:B4)')),
+    ]
+    expect(run(cells)).toEqual([])
+  })
+  it('still flags a stray native formula inside one table', () => {
+    const cells = [0, 1, 2, 3].map((r) => makeFormulaCell(r, 0, r === 2 ? 'SUM(B1:B4)' : 'ONNX.RUN("m", B1:B4)'))
+    expect(run(cells)).toHaveLength(1)
+  })
+  it('names at most ten addresses but keeps every cell on the finding', () => {
+    const cells = [
+      ...Array.from({ length: 40 }, (_, r) => makeFormulaCell(r, 0, 'ONNX.RUN("m", B1:B4)')),
+      ...Array.from({ length: 14 }, (_, i) => makeFormulaCell(40 + i, 0, 'SUM(B1:B4)')),
+    ]
+    const [f] = run(cells)
+    expect(f.cells).toHaveLength(14)
+    expect(f.message).toContain('and 4 more')
+  })
+})

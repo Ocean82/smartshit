@@ -20,6 +20,7 @@ import { overwrittenFormulasRule } from './overwrittenFormulas'
 import { missingSheetReferencesRule } from './missingSheetReferences'
 import { numbersAsTextRule } from './numbersAsText'
 import { approximateLookupRule } from './approximateLookup'
+import { duplicateLookupKeysRule } from './duplicateLookupKeys'
 import { percentDecimalMixRule } from './percentDecimalMix'
 import { orphanedInputsRule } from './orphanedInputs'
 import { emptyCellReferenceRule } from './emptyCellReference'
@@ -41,6 +42,7 @@ export const ALL_RULES: AuditRule[] = [
   hiddenDependenciesRule,
   numbersAsTextRule,
   approximateLookupRule,
+  duplicateLookupKeysRule,
   percentDecimalMixRule,
   emptyCellReferenceRule,
   // Low
