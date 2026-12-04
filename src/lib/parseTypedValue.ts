@@ -15,6 +15,7 @@
  * Elsewhere those forms stay as before.
  */
 import { fullYear, toSerial } from './dateSerial'
+import { userLocale, decimalMarkOf } from './userLocale'
 
 export interface TypedValue {
   value: string | number | boolean | null
@@ -70,28 +71,25 @@ export interface ParseLocale {
 /** A locale to read text in: a date order alone, or any of its parts (the rest come from the browser). */
 export type LocaleArg = DateOrder | Partial<ParseLocale>
 
-let cachedSeparators: { decimal: '.' | ','; group: string } | null = null
+const separatorCache = new Map<string, { decimal: '.' | ','; group: string }>()
 
-function browserLocale(): string {
-  return typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-US'
-}
-
-/** The decimal and thousands separators of the user's locale, from the browser. Falls back to US. */
+/** The decimal and thousands separators of the user's locale. Falls back to US. */
 export function localeNumberSeparators(): { decimal: '.' | ','; group: string } {
-  if (cachedSeparators) return cachedSeparators
+  const locale = userLocale()
+  const cached = separatorCache.get(locale)
+  if (cached) return cached
   let found: { decimal: '.' | ','; group: string } = { decimal: '.', group: ',' }
   try {
-    const parts = new Intl.NumberFormat(browserLocale()).formatToParts(1234567.5)
-    const decimal = parts.find((p) => p.type === 'decimal')?.value
-    const group = parts.find((p) => p.type === 'group')?.value
-    if (decimal === ',') found = { decimal: ',', group: group ?? '.' }
+    const parts = new Intl.NumberFormat(locale).formatToParts(1234567.5)
+    if (parts.find((p) => p.type === 'decimal')?.value === ',') {
+      found = { decimal: ',', group: parts.find((p) => p.type === 'group')?.value ?? '.' }
+    }
   } catch {
     // Unknown locale: keep US separators.
   }
-  cachedSeparators = found
+  separatorCache.set(locale, found)
   return found
 }
-
 function resolveLocale(arg?: LocaleArg): ParseLocale {
   const given: Partial<ParseLocale> = typeof arg === 'string' ? { dateOrder: arg } : (arg ?? {})
   const sep = localeNumberSeparators()
@@ -130,24 +128,23 @@ function usNumberText(t: string, locale: ParseLocale): string {
   const text = suffix ? `${suffix[1]}${suffix[3]}${suffix[2].trim()}${suffix[4]}` : t
   return text.replace(NUMBER_CORE_RE, usFormOfCore)
 }
-let cachedOrder: DateOrder | null = null
+const orderCache = new Map<string, DateOrder>()
 
-/** The day/month order of the user's locale, from the browser. Falls back to month first. */
+/** The day/month order of the user's locale. Falls back to month first. */
 export function localeDateOrder(): DateOrder {
-  if (cachedOrder) return cachedOrder
+  const locale = userLocale()
+  const cached = orderCache.get(locale)
+  if (cached) return cached
   let order: DateOrder = 'mdy'
   try {
-    const locale = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-US'
-    const parts = new Intl.DateTimeFormat(locale).formatToParts(new Date(2000, 10, 25))
-    const names = parts.map((p) => p.type)
+    const names = new Intl.DateTimeFormat(locale).formatToParts(new Date(2000, 10, 25)).map((p) => p.type)
     if (names.indexOf('day') < names.indexOf('month')) order = 'dmy'
   } catch {
     // Unknown locale: keep month first.
   }
-  cachedOrder = order
+  orderCache.set(locale, order)
   return order
 }
-
 /** The serial and format when `text` is a whole date, or null. The locale's order decides `1/2/2024`. */
 export function parseDateText(text: string, localeArg?: LocaleArg): { serial: number; numberFormat: string } | null {
   const locale = resolveLocale(localeArg)
@@ -309,4 +306,18 @@ export function resolveAiValue(value: unknown, existingFormat?: string, locale?:
   if (typeof value !== 'string') return { value: (value ?? null) as TypedValue['value'] }
   if (/^[+-]?0\d+$/.test(value.trim()) || /^\d{16,}$/.test(value.trim())) return { value }
   return resolveTypedInput(value, existingFormat, locale)
+}
+
+/** A number as it appears in an edit box: the locale's decimal mark, no grouping, so retyping it reads back the same. */
+export function numberEditText(value: number, locale: string = userLocale()): string {
+  const text = String(value)
+  return decimalMarkOf(locale) === ',' ? text.replace('.', ',') : text
+}
+
+/** What the editor and formula bar show for a cell: its formula, else its value (numbers in the locale's form). */
+export function cellEditText(cell: { formula?: string | null; value?: string | number | boolean | null } | undefined): string {
+  if (cell?.formula) return cell.formula
+  const value = cell?.value
+  if (typeof value === 'number') return numberEditText(value)
+  return String(value ?? '')
 }

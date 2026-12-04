@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { CellData } from '@/types'
 import { parseGridClipboard, encodeCellBlock } from './clipboardCodec'
+import { parseTypedValue } from './parseTypedValue'
+import { setUserLocale } from './userLocale'
 
 describe('clipboard codec', () => {
   it('round-trips a 2x2 block through TSV', () => {
@@ -58,5 +60,24 @@ describe('clipboard codec', () => {
     const parsed = parseGridClipboard('a\r\nb', 'text')
     expect(parsed?.cellRefs.sort()).toEqual(['A1', 'A2'])
     expect(parsed?.rect).toEqual({ startRow: 0, startCol: 0, endRow: 1, endCol: 0 })
+  })
+})
+
+describe('copying numbers in a decimal-comma locale', () => {
+  afterEach(() => setUserLocale(null))
+
+  it('writes the locale decimal mark, which reads back as the same number', () => {
+    setUserLocale('de-DE')
+    const cells: Record<string, CellData> = { A1: { value: 1.234 }, B1: { value: 1234.5 }, C1: { value: 'x.y' } }
+    const { tsv } = encodeCellBlock(cells, { startRow: 0, startCol: 0, endRow: 0, endCol: 2 })
+    expect(tsv).toBe('1,234\t1234,5\tx.y')
+    const parsed = parseGridClipboard(tsv, 'tsv')
+    expect(parseTypedValue(parsed!.valuesByRef['A1']).value).toBe(1.234)
+    expect(parseTypedValue(parsed!.valuesByRef['B1']).value).toBe(1234.5)
+  })
+
+  it('keeps the plain decimal point elsewhere', () => {
+    const { tsv } = encodeCellBlock({ A1: { value: 1.234 } }, { startRow: 0, startCol: 0, endRow: 0, endCol: 0 })
+    expect(tsv).toBe('1.234')
   })
 })

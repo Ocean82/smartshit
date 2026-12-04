@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCellValue, getBorderCSS, isNegativeRedFormat } from './formatUtils'
+import { displayValue, formatCellValue, getBorderCSS, isNegativeRedFormat } from './formatUtils'
 
 describe('formatCellValue', () => {
   it('formats currency', () => {
@@ -52,10 +52,11 @@ describe('formatCellValue', () => {
   })
 
   it('formats currency-eur', () => {
-    const result = formatCellValue(1234.56, 'currency-eur')
-    // de-DE locale uses period as thousands separator and comma for decimal
-    expect(result).toContain('1.234,56')
-    expect(result).toContain('€')
+    // Shown the way the user's locale writes euros: €1,234.56 for en-US, 1.234,56 € for de-DE.
+    expect(formatCellValue(1234.56, 'currency-eur', 'en-US')).toBe('€1,234.56')
+    const german = formatCellValue(1234.56, 'currency-eur', 'de-DE')
+    expect(german).toContain('1.234,56')
+    expect(german).toContain('€')
   })
 
   it('formats currency-jpy (no decimals)', () => {
@@ -213,5 +214,59 @@ describe('getBorderCSS', () => {
     })).toEqual({
       borderRight: '1px solid #000',
     })
+  })
+})
+
+describe('formatCellValue in the user locale', () => {
+  const NBSP = '\u00a0'
+  const NARROW = '\u202f'
+
+  it('shows the decimal mark and grouping of the locale', () => {
+    expect(formatCellValue(1234.5, 'number', 'de-DE')).toBe('1.234,50')
+    expect(formatCellValue(1234.5, 'number', 'fr-FR')).toBe(`1${NARROW}234,50`)
+    expect(formatCellValue(1234.5, 'number', 'en-GB')).toBe('1,234.50')
+    expect(formatCellValue(0.125, 'percent', 'de-DE')).toBe(`12,5${NBSP}%`)
+  })
+
+  it('shows currencies with the locale placement', () => {
+    expect(formatCellValue(1234.5, 'currency', 'de-DE')).toBe(`1.234,50${NBSP}$`)
+    expect(formatCellValue(1234.5, 'currency', 'en-US')).toBe('$1,234.50')
+    expect(formatCellValue(1234.5, 'currency-gbp', 'en-US')).toBe('£1,234.50')
+  })
+
+  it('shows General numbers with the locale decimal mark, and leaves text alone', () => {
+    expect(formatCellValue(1.5, undefined, 'de-DE')).toBe('1,5')
+    expect(formatCellValue(1.5, '', 'en-US')).toBe('1.5')
+    expect(formatCellValue(1234, undefined, 'de-DE')).toBe('1234')
+    expect(formatCellValue('3.14', undefined, 'de-DE')).toBe('3.14')
+    expect(formatCellValue(12345.678, 'scientific', 'de-DE')).toBe('1,23E+4')
+  })
+
+  it('shows dates in the locale order, while the ISO and DD/MM formats stay fixed', () => {
+    expect(formatCellValue(45306, 'date', 'en-US')).toBe('1/15/2024')
+    expect(formatCellValue(45306, 'date', 'de-DE')).toBe('15.1.2024')
+    expect(formatCellValue(45306, 'date-long', 'de-DE')).toBe('15. Januar 2024')
+    expect(formatCellValue(45306, 'date-iso', 'de-DE')).toBe('2024-01-15')
+    expect(formatCellValue(45306, 'date-short-eu', 'en-US')).toBe('15/01/2024')
+  })
+
+  it('defaults to the user locale (en-US outside a browser)', () => {
+    expect(formatCellValue(1234.5, 'number')).toBe('1,234.50')
+  })
+})
+
+describe('displayValue', () => {
+  it('passes a typed number or a numeric formula result as a number', () => {
+    expect(displayValue({ value: 1.5 }, '1.5')).toBe(1.5)
+    expect(displayValue({ value: null, formula: '=A1/2' }, '0.75')).toBe(0.75)
+    expect(displayValue({ value: null, formula: '=1/0' }, '#DIV/0!')).toBe('#DIV/0!')
+  })
+  it('keeps text that merely looks like a number as written', () => {
+    expect(displayValue({ value: '3.14' }, '3.14')).toBe('3.14')
+    expect(displayValue({ value: 'abc' }, 'abc')).toBe('abc')
+  })
+  it('falls back to the stored value when nothing was computed', () => {
+    expect(displayValue({ value: 7 }, '')).toBe(7)
+    expect(displayValue(undefined, '')).toBeNull()
   })
 })

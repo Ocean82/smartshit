@@ -17,7 +17,7 @@ import { FormulaTextMirror } from './FormulaTextMirror'
 import { CELL_EDITOR_TYPE } from './editorMetrics'
 import type { CSSProperties, MouseEvent, Ref } from 'react'
 import type { CellData, CellFormat } from '@/types'
-import { formatCellValue } from '@/lib/formatUtils'
+import { formatCellValue, displayValue } from '@/lib/formatUtils'
 import { resolveCellFormat, getDataBarRule, getDataBarInfo, getColorScaleRule, computeColorScaleBg, getIconSetRule, computeIconForCell } from '@/lib/conditionalFormat'
 import { getBorderCSS, isNegativeRedFormat } from '@/lib/formatUtils'
 import { isCellChecked } from '@/lib/checkbox'
@@ -136,7 +136,7 @@ export const GridCell = memo(function GridCell({
   stickyZIndex,
   showGridlines = true,
 }: GridCellProps) {
-  const rawValue = (computed || cellData?.value) ?? null
+  const rawValue = displayValue(cellData, computed)
   const hasFormula = !!cellData?.formula
   const resolvedFormat = resolveCellFormat(cellData?.format, computed)
   const wrapEnabled = isWrapEnabled(resolvedFormat)

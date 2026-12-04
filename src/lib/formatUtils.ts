@@ -1,5 +1,7 @@
 import React from 'react';
 import type { CellFormat } from '@/types';
+import { userLocale, decimalMarkOf } from './userLocale';
+import { numberEditText } from './parseTypedValue';
 
 export interface NumberFormatOption {
   value: string;
@@ -79,10 +81,14 @@ export function cellScalar(value: string | number | boolean | null | undefined):
   return value;
 }
 
-export function formatCellValue(value: string | number | boolean | null, numberFormat?: string): string {
+/**
+ * A cell value as the user sees it, in their locale: decimal mark, thousands separators,
+ * currency placement and date order follow `locale`. A string is shown as written, so pass a`n * number (not its text) for a value that should take the locale's decimal mark.
+ */
+export function formatCellValue(value: string | number | boolean | null, numberFormat?: string, locale: string = userLocale()): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
-  if (!numberFormat || numberFormat === '') return String(value);
+  if (!numberFormat || numberFormat === '') return typeof value === 'number' ? numberEditText(value, locale) : String(value);
 
   const num = typeof value === 'number' ? value : parseFloat(String(value));
 
@@ -90,77 +96,77 @@ export function formatCellValue(value: string | number | boolean | null, numberF
     // --- Number ---
     case 'number':
       if (isNaN(num)) return String(value);
-      return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return num.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     case 'number-int':
       if (isNaN(num)) return String(value);
-      return num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+      return num.toLocaleString(locale, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     case 'number-neg-red':
       // Returns the formatted string; red styling is handled at the cell render level
       if (isNaN(num)) return String(value);
-      return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return num.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     // --- Currency ---
     case 'currency':
       if (isNaN(num)) return String(value);
-      return num.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+      return num.toLocaleString(locale, { style: 'currency', currency: 'USD' });
     case 'currency-int':
       if (isNaN(num)) return String(value);
-      return num.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+      return num.toLocaleString(locale, { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 });
     case 'currency-gbp':
       if (isNaN(num)) return String(value);
-      return num.toLocaleString('en-GB', { style: 'currency', currency: 'GBP' });
+      return num.toLocaleString(locale, { style: 'currency', currency: 'GBP' });
     case 'currency-eur':
       if (isNaN(num)) return String(value);
-      return num.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+      return num.toLocaleString(locale, { style: 'currency', currency: 'EUR' });
     case 'currency-jpy':
       if (isNaN(num)) return String(value);
-      return num.toLocaleString('ja-JP', { style: 'currency', currency: 'JPY' });
+      return num.toLocaleString(locale, { style: 'currency', currency: 'JPY' });
 
     // --- Accounting ---
     case 'accounting':
       if (isNaN(num)) return String(value);
       // Accounting style: aligned currency symbol, space-padded
-      return formatAccounting(num, 'USD', false);
+      return formatAccounting(num, 'USD', false, locale);
     case 'accounting-neg':
       if (isNaN(num)) return String(value);
       // Negatives in parentheses
-      return formatAccounting(num, 'USD', true);
+      return formatAccounting(num, 'USD', true, locale);
 
     // --- Date ---
     case 'date':
-      return formatDateValue(value, 'en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
+      return formatDateValue(value, locale, { month: 'numeric', day: 'numeric', year: 'numeric' });
     case 'date-iso':
       return formatDateValue(value, 'sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit' });
     case 'date-long':
-      return formatDateValue(value, 'en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      return formatDateValue(value, locale, { month: 'long', day: 'numeric', year: 'numeric' });
     case 'date-short-eu':
       return formatDateValue(value, 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
     case 'date-mmm-yy':
-      return formatDateValue(value, 'en-US', { month: 'short', year: '2-digit' });
+      return formatDateValue(value, locale, { month: 'short', year: '2-digit' });
     case 'date-d-mmm':
-      return formatDateValue(value, 'en-US', { day: 'numeric', month: 'short' });
+      return formatDateValue(value, locale, { day: 'numeric', month: 'short' });
 
     // --- Time ---
     case 'time':
-      return formatTimeValue(value, 'en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+      return formatTimeValue(value, locale, { hour: 'numeric', minute: '2-digit', hour12: true });
     case 'time-24':
-      return formatTimeValue(value, 'en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+      return formatTimeValue(value, locale, { hour: '2-digit', minute: '2-digit', hour12: false });
     case 'time-seconds':
-      return formatTimeValue(value, 'en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+      return formatTimeValue(value, locale, { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
     case 'datetime':
-      return formatDateTimeValue(value);
+      return formatDateTimeValue(value, locale);
 
     // --- Percentage ---
     case 'percent': {
       if (isNaN(num)) return String(value);
       // |n| <= 1 → ratio (0.12 → 12%); otherwise percent points (12 → 12%)
       const ratio = Math.abs(num) <= 1 ? num : num / 100;
-      return ratio.toLocaleString('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      return ratio.toLocaleString(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
     }
     case 'percent-int': {
       if (isNaN(num)) return String(value);
       const ratio = Math.abs(num) <= 1 ? num : num / 100;
-      return ratio.toLocaleString('en-US', { style: 'percent', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+      return ratio.toLocaleString(locale, { style: 'percent', minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
     // --- Fraction ---
@@ -171,7 +177,7 @@ export function formatCellValue(value: string | number | boolean | null, numberF
     // --- Scientific ---
     case 'scientific':
       if (isNaN(num)) return String(value);
-      return num.toExponential(2).toUpperCase();
+      return decimalMarkOf(locale) === ',' ? num.toExponential(2).toUpperCase().replace('.', ',') : num.toExponential(2).toUpperCase();
 
     // --- Text ---
     case 'text':
@@ -193,11 +199,26 @@ export function isNegativeRedFormat(numberFormat: string | undefined, value: str
   return !isNaN(num) && num < 0;
 }
 
+/**
+ * What to pass to ``formatCellValue`` for a cell: the engine's computed text, except that a number
+ * (a typed number, or a formula that came out numeric) is passed as a number so it takes the
+ * locale's decimal mark. Text that merely looks numeric ("3.14" typed as text) is shown as written.
+ */
+export function displayValue(
+  cell: { value?: string | number | boolean | null; formula?: string | null } | undefined,
+  computed: string,
+): string | number | boolean | null {
+  if (!computed) return cell?.value ?? null;
+  const isNumber = typeof cell?.value === 'number' || !!cell?.formula;
+  if (isNumber && /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/.test(computed)) return Number(computed);
+  return computed;
+}
+
 // --- Helpers ---
 
-function formatAccounting(num: number, currency: string, parenNegatives: boolean): string {
+function formatAccounting(num: number, currency: string, parenNegatives: boolean, locale: string): string {
   const symbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : currency === 'EUR' ? '€' : '$';
-  const absFormatted = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const absFormatted = Math.abs(num).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (num < 0) {
     return parenNegatives ? `${symbol} (${absFormatted})` : `${symbol} -${absFormatted}`;
   }
@@ -294,11 +315,11 @@ function formatTimeValue(value: string | number | boolean | null, locale: string
   return date.toLocaleTimeString(locale, options);
 }
 
-function formatDateTimeValue(value: string | number | boolean | null): string {
+function formatDateTimeValue(value: string | number | boolean | null, locale: string): string {
   const date = parseDateFromValue(value);
   if (!date) return String(value ?? '');
-  return date.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' })
-    + ' ' + date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  return date.toLocaleDateString(locale, { month: 'numeric', day: 'numeric', year: 'numeric' })
+    + ' ' + date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
 function toFraction(num: number): string {

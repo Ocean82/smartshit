@@ -18,6 +18,7 @@ import { MAX_ROWS, MAX_COLS } from '@/components/grid/GridViewport';
 import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
 import { FormulaTextMirror } from '@/components/grid/FormulaTextMirror';
 import { BAR_EDITOR_TYPE } from '@/components/grid/editorMetrics';
+import { cellEditText } from '@/lib/parseTypedValue';
 
 export function FormulaBar() {
   // Re-render only on selection / edit-state / active-sheet changes, not on
@@ -80,7 +81,7 @@ export function FormulaBar() {
     const cellId = refToCell(selection.startRow, selection.startCol);
     const cellData = sheet.cells[cellId];
     setEditingCell(cellId);
-    setEditValue(cellData?.formula || String(cellData?.value ?? ''));
+    setEditValue(cellEditText(cellData));
   }, [selection, editingCell, sheet.cells, setEditingCell, setEditValue]);
 
   const focusGrid = () => document.querySelector<HTMLElement>('[data-spreadsheet-grid]')?.focus({ preventScroll: true });

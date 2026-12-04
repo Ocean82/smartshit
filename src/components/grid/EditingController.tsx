@@ -11,7 +11,7 @@ import { replaceActiveToken } from '@/lib/formulaParse';
 import { MAX_ROWS, MAX_COLS } from './GridViewport';
 import { toggleAbsoluteAtCaret, tryPointArrow } from '@/lib/formulaPoint';
 import { buildMergeIndex } from '@/lib/merge';
-import { inferFormulaFormat, inheritFormulaFormat, resolveTypedInput } from '@/lib/parseTypedValue';
+import { cellEditText, inferFormulaFormat, inheritFormulaFormat, resolveTypedInput } from '@/lib/parseTypedValue';
 
 interface EditingControllerConfig {
   setEditingCell: (id: string | null) => void;
@@ -167,7 +167,7 @@ export function useEditingController(config: EditingControllerConfig) {
     const sheet = useStore.getState().getActiveSheet();
     const cellData = sheet.cells[cellId];
     setEditingCell(cellId);
-    setEditValue(cellData?.formula || String(cellData?.value ?? ''));
+    setEditValue(cellEditText(cellData));
     setSelection({ startRow: cellToRef(cellId).row, startCol: cellToRef(cellId).col, endRow: cellToRef(cellId).row, endCol: cellToRef(cellId).col });
     requestAnimationFrame(() => {
       if (editContainerRef.current) {

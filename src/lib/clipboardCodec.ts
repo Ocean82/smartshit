@@ -8,6 +8,7 @@
 import type { CellData } from '@/types'
 import { refToCell } from '@/engine/spreadsheet'
 import { formatCellValue } from '@/lib/formatUtils'
+import { numberEditText } from '@/lib/parseTypedValue'
 
 /** Serialize a cell block. `selection` defines the rectangle's extent. */
 export function encodeCellBlock(
@@ -45,12 +46,14 @@ export function encodeCellBlock(
 
 /**
  * A date or time is stored as an Excel serial; copy it as shown ("2/8/2024"),
- * not as 45330. Other formats keep the raw value so no precision is lost.
+ * not as 45330. Other formats keep the raw value so no precision is lost (only the decimal mark follows the locale).
  */
 function displayText(cell: CellData): string {
   if (cell.value == null) return ''
   const fmt = cell.format?.numberFormat
-  return fmt && /^(date|time)/.test(fmt) ? formatCellValue(cell.value, fmt) : String(cell.value)
+  if (fmt && /^(date|time)/.test(fmt)) return formatCellValue(cell.value, fmt)
+  // A number is copied with the locale's decimal mark, so pasting it back reads the same value.
+  return typeof cell.value === 'number' ? numberEditText(cell.value) : String(cell.value)
 }
 
 function toCsv(rows: string[][]): string {

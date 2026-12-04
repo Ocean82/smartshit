@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '@/store/useStore'
 import { createEmptyWorkbook } from '@/engine/spreadsheet'
 import { commitActiveEdit } from '@/components/grid/EditingController'
+import { cellEditText } from '@/lib/parseTypedValue'
+import { setUserLocale } from '@/lib/userLocale'
 
 const cell = (id: string) => useStore.getState().getActiveSheet().cells[id]
 const type = (id: string, text: string) => {
@@ -10,6 +12,8 @@ const type = (id: string, text: string) => {
   s.setEditValue(text)
   commitActiveEdit()
 }
+
+afterEach(() => setUserLocale(null))
 
 beforeEach(() => {
   const wb = createEmptyWorkbook('Entry')
@@ -87,5 +91,39 @@ describe('pasting text from outside', () => {
     expect(cell('D1')).toMatchObject({ value: 45306, format: { numberFormat: 'date' } })
     expect(cell('E1').value).toBe(true)
     expect(cell('F1').value).toBe('hello')
+  })
+})
+
+describe('a German user', () => {
+  beforeEach(() => setUserLocale('de-DE'))
+
+  it('types decimal commas and dotted dates', () => {
+    type('A1', '1,5')
+    type('A2', '1.234,56')
+    type('A3', '15.01.2024')
+    type('A4', '5,50 €')
+    expect(cell('A1').value).toBe(1.5)
+    expect(cell('A2')).toMatchObject({ value: 1234.56, format: { numberFormat: 'number' } })
+    expect(cell('A3')).toMatchObject({ value: 45306, format: { numberFormat: 'date-short-eu' } })
+    expect(cell('A4')).toMatchObject({ value: 5.5, format: { numberFormat: 'currency-eur' } })
+  })
+
+  it('sees the number the way they type it, so opening a cell and pressing Enter changes nothing', () => {
+    for (const [id, value] of [['B1', 1.5], ['B2', 1.234], ['B3', 1234], ['B4', -0.25], ['B5', 1234.5], ['B6', 1e-7]] as const) {
+      useStore.getState().setCellValue(id, value)
+      const shown = cellEditText(cell(id))
+      type(id, shown)
+      expect(cell(id).value, `${id}: ${shown}`).toBe(value)
+    }
+    expect(cellEditText(cell('B2'))).toBe('1,234')
+  })
+
+  it('pastes numbers copied from a spreadsheet that uses a decimal comma', async () => {
+    vi.stubGlobal('navigator', { clipboard: { readText: async () => '1,5\t1.234,5\t12,5 %' } })
+    await useStore.getState().pasteFromClipboard()
+    vi.unstubAllGlobals()
+    expect(cell('A1').value).toBe(1.5)
+    expect(cell('B1').value).toBe(1234.5)
+    expect(cell('C1').value).toBe(0.125)
   })
 })

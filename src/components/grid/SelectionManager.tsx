@@ -12,6 +12,7 @@ import { isInMultiSelection } from '@/lib/selection';
 import { buildMergeIndex, isMergeAnchor, type MergeRange } from '@/lib/merge';
 import { edgeScrollStep } from '@/lib/edgeAutoScroll';
 import type { SheetData } from '@/types';
+import { cellEditText } from '@/lib/parseTypedValue';
 
 interface SelectionManagerConfig {
   TOTAL_ROWS: number;
@@ -210,7 +211,7 @@ export function useSelectionManager(config: SelectionManagerConfig) {
       const cellId = refToCell(ar, ac);
       const cellData = useStore.getState().getActiveSheet().cells[cellId];
       setEditingCell(cellId);
-      setEditValue(initialValue ?? (cellData?.formula || String(cellData?.value ?? '')));
+      setEditValue(initialValue ?? (cellEditText(cellData)));
       setSelection(merge
         ? { startRow: merge.startRow, startCol: merge.startCol, endRow: merge.endRow, endCol: merge.endCol }
         : { startRow: r, startCol: c, endRow: r, endCol: c });
@@ -536,7 +537,7 @@ export function useSelectionManager(config: SelectionManagerConfig) {
       const cellId = refToCell(ar, ac);
       const cellData = sheet.cells[cellId];
       setEditingCell(cellId);
-      setEditValue(cellData?.formula || String(cellData?.value ?? ''));
+      setEditValue(cellEditText(cellData));
       setSelection(merge
         ? { startRow: merge.startRow, startCol: merge.startCol, endRow: merge.endRow, endCol: merge.endCol }
         : { startRow: ar, startCol: ac, endRow: ar, endCol: ac });
