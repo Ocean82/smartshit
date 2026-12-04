@@ -10,9 +10,9 @@
   <meta name="application-name" content="smartsh!t" />
   <meta name="format-detection" content="telephone=no" />
   <title>Free AI Spreadsheet &amp; Excel Alternative | smartsh!t</title>
-  <meta name="description" content="Free AI spreadsheet and Excel alternative for budgets, expenses, and invoices. Audit formulas in your browser. Start free, no credit card." />
+  <meta name="description" content="Free AI spreadsheet and Excel alternative. Build budgets in plain English, then audit any Excel file for formula errors in your browser. No credit card." />
   <meta property="og:title" content="Free AI Spreadsheet &amp; Excel Alternative | smartsh!t" />
-  <meta property="og:description" content="Free AI spreadsheet and Excel alternative for budgets, expenses, and invoices. Audit formulas in your browser. Start free, no credit card." />
+  <meta property="og:description" content="Free AI spreadsheet and Excel alternative. Build budgets in plain English, then audit any Excel file for formula errors in your browser. No credit card." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://smartsht.com/" />
   <meta property="og:image" content="https://smartsht.com/og-image.png" />
@@ -30,7 +30,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Free AI Spreadsheet &amp; Excel Alternative | smartsh!t" />
-  <meta name="twitter:description" content="Free AI spreadsheet and Excel alternative for budgets, expenses, and invoices. Audit formulas in your browser. Start free, no credit card." />
+  <meta name="twitter:description" content="Free AI spreadsheet and Excel alternative. Build budgets in plain English, then audit any Excel file for formula errors in your browser. No credit card." />
   <meta name="twitter:image" content="https://smartsht.com/og-image.png" />
   <meta name="twitter:image:alt" content="smartsh!t AI spreadsheet interface showing natural language budget creation" />
   <link rel="canonical" href="https://smartsht.com/" />
@@ -95,7 +95,7 @@
         "@id": "https://smartsht.com/#webpage",
         "url": "https://smartsht.com/",
         "name": "Free AI Spreadsheet & Excel Alternative | smartsh!t",
-        "description": "Free AI spreadsheet and Excel alternative for budgets, expenses, and invoices. Audit formulas in your browser. Start free, no credit card.",
+        "description": "Free AI spreadsheet and Excel alternative. Build budgets in plain English, then audit any Excel file for formula errors in your browser. No credit card.",
         "isPartOf": { "@id": "https://smartsht.com/#website" },
         "about": { "@id": "https://smartsht.com/#app" },
         "primaryImageOfPage": { "@id": "https://smartsht.com/#screenshot" },
@@ -128,7 +128,7 @@
         "featureList": [
           "Natural language spreadsheet commands",
           "Spreadsheet formulas and functions",
-          "AI functions in cells (AI.SUMMARIZE, AI.CLASSIFY, AI.TRANSLATE, AI.PREDICT, and more)",
+          "AI functions in cells (AI.SUMMARIZE, AI.CLASSIFY, AI.TRANSLATE, AI.SENTIMENT, AI.EXTRACT, AI.PREDICT, and more)",
           "Formula error auditor",
           "Charts (bar, line, pie, scatter, area, column)",
           "Pivot tables",
@@ -140,7 +140,7 @@
           "Excel and CSV import/export",
           "Print and save to PDF",
           "Privacy-first local storage",
-          "Works offline (installable web app)",
+          "Installable web app",
           "Cloud backup and sync",
           "Version history",
           "View-only share links",
@@ -295,7 +295,7 @@
             "url": "https://smartsht.com/#faq-excel",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. You can import existing .xlsx and CSV files and export back anytime. Imported formulas keep Excel's saved values until you edit the cell."
+              "text": "Yes. You can import existing .xlsx, .xls and CSV files and export back anytime. Imported formulas keep Excel's saved values until you edit the cell."
             }
           },
           {
@@ -305,7 +305,7 @@
             "url": "https://smartsht.com/#faq-auditor",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The auditor checks for issues like skipped cells in SUM ranges, error values such as #REF! and #DIV/0!, inconsistent formula patterns, circular references, statistical outliers, and hardcoded constants — then can propose fixes with a preview before anything changes."
+              "text": "The auditor runs 20+ checks, including skipped cells in SUM ranges, double counting, error values such as #REF! and #DIV/0!, inconsistent or typed-over formulas, numbers and dates stored as text, approximate lookups, circular references, statistical outliers, and hardcoded constants. It can then propose fixes with a preview before anything changes."
             }
           },
           {
@@ -346,6 +346,26 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "It is a browser spreadsheet you can use instead of Google Sheets for personal and small-business files. The workbook stays in your browser unless you turn on cloud backup. Collaboration is view-only share links today, not live multiplayer editing."
+            }
+          },
+          {
+            "@type": "Question",
+            "@id": "https://smartsht.com/#faq-local-commands",
+            "name": "Do local commands use my 7 daily AI questions?",
+            "url": "https://smartsht.com/#faq-local-commands",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Common edits such as sorting, formatting, templates, and budget builders run on your device, so they do not count. Only questions sent to the cloud AI use the daily limit. Pro removes the limit, and a bring-your-own key sends questions to your own provider instead."
+            }
+          },
+          {
+            "@type": "Question",
+            "@id": "https://smartsht.com/#faq-vs-copilot",
+            "name": "How is smartsht different from Excel Copilot and Gemini in Google Sheets?",
+            "url": "https://smartsht.com/#faq-vs-copilot",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Copilot and Gemini focus on writing formulas and answering questions. smartsht also audits the whole sheet with 20+ checks and a health score, keeps the workbook in your browser by default, accepts your own API key, and is open source under the MIT license. It does not run VBA macros or support live multi-person editing."
             }
           },
           {
@@ -1254,6 +1274,73 @@
       color: white;
     }
 
+    /* ─── Hero proof chips ─── */
+    .hero-proof {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 20px;
+      margin: 20px 0 0;
+      padding: 0;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+    .hero-proof li::before { content: "✓"; color: var(--accent); font-weight: 700; margin-right: 6px; }
+
+    /* ─── Audit showcase ─── */
+    .audit-showcase { padding: 80px 0; background: var(--surface-tint); }
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 40px;
+      align-items: center;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .audit-copy h2 { font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.15; margin: 0 0 14px; }
+    .audit-copy p { color: var(--ink-secondary); line-height: 1.6; margin: 0 0 14px; }
+    .audit-copy ul { margin: 0 0 22px; padding-left: 18px; color: var(--ink-secondary); line-height: 1.7; }
+    .audit-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .audit-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+    }
+    .audit-score { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; color: var(--warm); line-height: 1; }
+    .audit-score small { font-size: 0.8rem; color: var(--ink-muted); font-weight: 500; }
+    .audit-list { list-style: none; margin: 0; padding: 8px 0; }
+    .audit-list li { display: flex; gap: 12px; padding: 12px 20px; font-size: 0.9rem; color: var(--ink-secondary); border-bottom: 1px solid var(--border); }
+    .audit-list li:last-child { border-bottom: 0; }
+    .audit-sev {
+      flex: none;
+      align-self: flex-start;
+      min-width: 58px;
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--warm-soft);
+      color: var(--warm);
+    }
+    .audit-sev.sev-med { background: var(--accent-soft); color: var(--accent); }
+    .audit-card-foot { padding: 12px 20px; font-size: 0.75rem; color: var(--ink-muted); background: var(--surface-tint); }
+    .compare-note { max-width: 760px; margin: 20px auto 0; text-align: center; font-size: 0.9rem; color: var(--ink-secondary); }
+
     /* ─── Reduced motion ─── */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
@@ -1314,10 +1401,10 @@
   <!-- Hero -->
   <section class="hero">
     <div class="container">
-      <div class="hero-tagline animate-fade-in">Free forever, no credit card needed</div>
-      <h1 class="animate-fade-up delay-100">AI spreadsheet and Excel alternative.<br/><em class="animate-fade-in delay-200">No formulas required.</em></h1>
+      <div class="hero-tagline animate-fade-in">The free Excel alternative that checks your math</div>
+      <h1 class="animate-fade-up delay-100">The free AI spreadsheet that catches your mistakes.<br/><em class="animate-fade-in delay-200">No formulas required.</em></h1>
       <p class="hero-sub animate-fade-up delay-200">
-        Build budgets, track expenses, and invoices. Import Excel and the formula auditor runs in your browser. An AI question sends a summary of the cells it needs.
+        Describe a budget, invoice, or tracker in plain English and get a real spreadsheet. Open any Excel file and 20+ checks flag the errors before you send it. Your workbook stays in your browser, and an AI question sends only a summary of the cells it needs.
       </p>
       <div class="hero-actions animate-fade-up delay-300">
         <a href="/app?audit=1" class="btn btn-primary">
@@ -1325,6 +1412,12 @@
         </a>
         <a href="/app" class="btn btn-secondary">Launch App (It's Free)</a>
       </div>
+      <ul class="hero-proof animate-fade-up delay-300" aria-label="Key facts">
+        <li>No credit card</li>
+        <li>Audit without an account</li>
+        <li>.xlsx, .xls and CSV</li>
+        <li>Open source (MIT)</li>
+      </ul>
 
       <!-- Product screenshot -->
       <div class="product-shot animate-fade-up delay-400">
@@ -1391,6 +1484,38 @@
     </div>
   </section>
 
+  <!-- Audit showcase -->
+  <section class="audit-showcase" aria-labelledby="audit-showcase-heading">
+    <div class="container">
+      <div class="audit-grid">
+        <div class="audit-copy">
+          <h2 id="audit-showcase-heading">Check any spreadsheet before you trust it</h2>
+          <p>Someone sent you a budget or a financial model and you cannot tell if the totals are right. Import it and smartsh!t scans every sheet for the mistakes that look fine at a glance.</p>
+          <ul>
+            <li>A health score from 0 to 100</li>
+            <li>Every finding, with the cells involved and a suggested fix</li>
+            <li>Preview before any fix is applied, and undo after</li>
+            <li>One shareable report for your manager or client</li>
+          </ul>
+          <a href="/app?audit=1" class="btn btn-primary">Audit an Excel file</a>
+        </div>
+        <div class="audit-card" role="img" aria-label="Example audit report with a health score of 62 and four findings">
+          <div class="audit-card-head">
+            <span>Q3-budget.xlsx</span>
+            <span class="audit-score">62<small> / 100</small></span>
+          </div>
+          <ul class="audit-list">
+            <li><span class="audit-sev">High</span><span>SUM in B11 skips B10, so one expense is missing from the total</span></li>
+            <li><span class="audit-sev">High</span><span>D6 is a typed number in a column of formulas</span></li>
+            <li><span class="audit-sev sev-med">Medium</span><span>14 dates in column A are stored as text and will not sort</span></li>
+            <li><span class="audit-sev sev-med">Low</span><span>Row 7 is 8 times the column average, possibly a typo</span></li>
+          </ul>
+          <div class="audit-card-foot">Example report. Your findings depend on your file.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Social proof / trust signals -->
   <section class="trust-section" aria-label="smartsht at a glance">
     <div class="container">
@@ -1402,7 +1527,7 @@
             <div class="trust-stat-label">Ready-made templates</div>
           </div>
           <div>
-            <div class="trust-stat-value">11</div>
+            <div class="trust-stat-value">20+</div>
             <div class="trust-stat-label">Auditor rules that catch silent errors</div>
           </div>
           <div>
@@ -1431,7 +1556,7 @@
           <div class="auditor-callout-emoji">🛡️</div>
           <h3 class="auditor-callout-title">Checks formulas in your browser</h3>
           <p class="auditor-callout-body">
-            The smartsh!t Auditor detects range gaps in SUM formulas, #REF! and #DIV/0! errors, inconsistent column patterns, statistical outliers, circular references, and hardcoded magic numbers — automatically, in your browser, with zero latency.
+            The smartsh!t Auditor runs 20+ checks: range gaps in SUM formulas, double counting, #REF! and #DIV/0! errors, inconsistent or typed-over formulas, numbers and dates stored as text, approximate VLOOKUPs, percent-versus-decimal mixes, circular references, outliers, and hardcoded numbers. It runs in your browser with no upload, and it gives you a health score and a report you can send.
           </p>
           <a href="/app" class="btn btn-primary">Try the Auditor Free</a>
         </div>
@@ -1503,7 +1628,7 @@
       <div class="values-grid">
         <div class="value-item value-featured">
           <h3>The Auditor catches formula errors</h3>
-          <p>A local formula check looks for skipped cells in SUMs, error values like #REF! and #DIV/0!, inconsistent formula patterns, statistical outliers, and hardcoded constants. It runs in your browser, with no account. Dismiss what you have reviewed, and export the result as a shareable report. Auto-fix is limited on the free plan. <a href="/formula-auditor">How the formula auditor works</a>.</p>
+          <p>A local check with 20+ rules looks for skipped cells in SUMs, double counting, error values like #REF! and #DIV/0!, inconsistent or typed-over formulas, text stored as numbers or dates, approximate lookups, outliers, and hardcoded constants. You can add your own rules. It runs in your browser, with no account. Dismiss what you have reviewed, and export the result as a shareable report. Auto-fix is limited on the free plan. <a href="/formula-auditor">How the formula auditor works</a>.</p>
         </div>
         <div class="value-item value-featured">
           <h3>Preview before anything changes</h3>
@@ -1511,11 +1636,19 @@
         </div>
         <div class="value-item value-featured">
           <h3>AI functions, right in your cells</h3>
-          <p>Type <code>=AI.CLASSIFY</code>, <code>=AI.SUMMARIZE</code>, <code>=AI.TRANSLATE</code>, or <code>=AI.PREDICT</code> like any formula. Classify support tickets, summarize notes, translate text, or forecast next month — no scripts, no add-ons. It recalculates like a normal cell.</p>
+          <p>Type <code>=AI.CLASSIFY</code>, <code>=AI.SUMMARIZE</code>, <code>=AI.TRANSLATE</code>, <code>=AI.SENTIMENT</code>, <code>=AI.EXTRACT</code>, <code>=AI.PREDICT</code>, and more like any formula. Classify support tickets, summarize notes, translate text, pull out names or amounts, or forecast next month — no scripts, no add-ons. It recalculates like a normal cell.</p>
         </div>
         <div class="value-item">
           <h3>The workbook stays in your browser</h3>
           <p>The file is not uploaded unless you turn on cloud backup. The auditor stays local. An AI question sends that question and a cell summary to our server, or to your own provider if you bring a key.</p>
+        </div>
+        <div class="value-item value-featured">
+          <h3>Import a file and it explains itself</h3>
+          <p>Open a spreadsheet someone sent you and smartsh!t shows what it tracks, the key totals, and anything that looks wrong, before you ask. Drop in a bank CSV from Chase, Wells Fargo, Capital One, Bank of America, or Citi and the transactions are categorized for you. <a href="/bank-csv-categorizer">How the bank CSV categorizer works</a>.</p>
+        </div>
+        <div class="value-item value-featured">
+          <h3>Send proof, not a screenshot</h3>
+          <p>Export the audit as one HTML report with the health score, each finding, the cells involved, and a suggested fix. Print it to PDF for a manager or client. It is built in your browser and never uploaded.</p>
         </div>
         <div class="value-item">
           <h3>Plain English, real results</h3>
@@ -1523,7 +1656,7 @@
         </div>
         <div class="value-item">
           <h3>Excel import and export</h3>
-          <p>Bring your existing .xlsx and CSV files. Export back anytime. Imported formulas keep Excel's saved values until you edit the cell.</p>
+          <p>Bring your existing .xlsx, .xls and CSV files. Export back anytime. Imported formulas keep Excel's saved values until you edit the cell.</p>
         </div>
         <div class="value-item">
           <h3>Folders and a 30-day Trash</h3>
@@ -1531,15 +1664,19 @@
         </div>
         <div class="value-item">
           <h3>Fast hybrid AI architecture</h3>
-          <p>Common requests like budgets, invoices, sorting, and formatting resolve locally in milliseconds — no API round-trip needed. Complex questions use cloud AI with streaming responses so you're never waiting on a blank screen.</p>
+          <p>Common requests like budgets, invoices, sorting, and formatting resolve on your device in milliseconds, with no API round-trip. They do not use your daily AI questions. Complex questions go to cloud AI with streaming responses, so you are never waiting on a blank screen.</p>
         </div>
         <div class="value-item">
-          <h3>100+ ready-made templates</h3>
+          <h3>One sentence to a professional-looking sheet</h3>
+          <p>Say "make this look professional" and smartsh!t applies formatting and layout to the whole sheet. It changes styling only. Your values and formulas are never touched, and you can preview and undo the change.</p>
+        </div>
+        <div class="value-item">
+          <h3>119 ready-made templates</h3>
           <p>Monthly budgets, expense trackers, invoice generators, sales dashboards, project trackers, GPA calculators, workout logs, and more. Professional-grade spreadsheet templates built by AI in seconds.</p>
         </div>
         <div class="value-item">
           <h3>Bring Your Own API Key</h3>
-          <p>Use your own OpenRouter, Groq, or OpenAI key. We do not bill those calls. The prompt and cell summary go to the provider you chose, and that provider bills the tokens.</p>
+          <p>Use your own OpenRouter, Groq, or OpenAI-compatible key. The app is open source under the MIT license. We do not bill those calls. The prompt and cell summary go to the provider you chose, and that provider bills the tokens.</p>
         </div>
       </div>
     </div>
@@ -1625,9 +1762,14 @@
             <tr><th scope="row">Data stays local</th><td class="co-yes">✅ Default</td><td>File can stay local</td><td class="co-no">Cloud</td></tr>
             <tr><th scope="row">Bring Your Own Key</th><td class="co-yes">✅</td><td class="co-no">❌</td><td class="co-no">❌</td></tr>
             <tr><th scope="row">No install needed</th><td class="co-yes">✅ Browser-based</td><td class="co-no">Desktop app</td><td class="co-yes">✅</td></tr>
+            <tr><th scope="row">Formula auditor</th><td class="co-yes">✅ 20+ checks and a health score</td><td>Built-in error checking</td><td>Built-in error flags</td></tr>
+            <tr><th scope="row">Shareable audit report</th><td class="co-yes">✅ HTML or PDF</td><td class="co-no">Not built in</td><td class="co-no">Not built in</td></tr>
+            <tr><th scope="row">Open source</th><td class="co-yes">✅ MIT license</td><td class="co-no">❌</td><td class="co-no">❌</td></tr>
+            <tr><th scope="row">Live multi-person editing</th><td class="co-no">View-only links</td><td>Via Microsoft 365</td><td class="co-yes">✅</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="compare-note">Need VBA macros, or several people editing one file live? Stay in Excel or Google Sheets. smartsh!t is built for budgets, invoices, trackers, and checking files someone sent you.</p>
     </div>
   </section>
 
@@ -1653,11 +1795,11 @@
         </div>
         <div class="faq-item" id="faq-excel">
           <h3>Can I import Excel files?</h3>
-          <p>Yes. You can import existing .xlsx and CSV files and export back anytime. Imported formulas keep Excel's saved values until you edit the cell.</p>
+          <p>Yes. You can import existing .xlsx, .xls and CSV files and export back anytime. Imported formulas keep Excel's saved values until you edit the cell.</p>
         </div>
         <div class="faq-item" id="faq-auditor">
           <h3>What does the formula auditor catch?</h3>
-          <p>The auditor checks for issues like skipped cells in SUM ranges, error values such as #REF! and #DIV/0!, inconsistent formula patterns, circular references, statistical outliers, and hardcoded constants — then can propose fixes with a preview before anything changes.</p>
+          <p>The auditor runs 20+ checks, including skipped cells in SUM ranges, double counting, error values such as #REF! and #DIV/0!, inconsistent or typed-over formulas, numbers and dates stored as text, approximate lookups, circular references, statistical outliers, and hardcoded constants. It can then propose fixes with a preview before anything changes.</p>
         </div>
         <div class="faq-item" id="faq-audit-report">
           <h3>Can I share an Excel audit report?</h3>
@@ -1674,6 +1816,14 @@
         <div class="faq-item" id="faq-sheets-alternative">
           <h3>Is this a Google Sheets alternative?</h3>
           <p>It is a browser spreadsheet you can use instead of Google Sheets for personal and small-business files. The workbook stays in your browser unless you turn on cloud backup. Collaboration is view-only share links today, not live multiplayer editing.</p>
+        </div>
+        <div class="faq-item" id="faq-local-commands">
+          <h3>Do local commands use my 7 daily AI questions?</h3>
+          <p>No. Common edits such as sorting, formatting, templates, and budget builders run on your device, so they do not count. Only questions sent to the cloud AI use the daily limit. Pro removes the limit, and a bring-your-own key sends questions to your own provider instead.</p>
+        </div>
+        <div class="faq-item" id="faq-vs-copilot">
+          <h3>How is smartsht different from Excel Copilot and Gemini in Google Sheets?</h3>
+          <p>Copilot and Gemini focus on writing formulas and answering questions. smartsht also audits the whole sheet with 20+ checks and a health score, keeps the workbook in your browser by default, accepts your own API key, and is open source under the MIT license. It does not run VBA macros or support live multi-person editing.</p>
         </div>
         <div class="faq-item" id="faq-ai-spreadsheet">
           <h3>What is an AI spreadsheet?</h3>
@@ -1710,6 +1860,9 @@
         <a href="/app">Launch App</a>
         <a href="/excel-alternative">Excel alternative</a>
         <a href="/formula-auditor">Formula auditor</a>
+        <a href="/bank-csv-categorizer">Bank CSV categorizer</a>
+        <a href="/spreadsheet-templates">Spreadsheet templates</a>
+        <a href="/excel-sum-not-adding-up">Excel SUM not adding up</a>
         <a href="/terms">Terms</a>
         <a href="/privacy">Privacy</a>
         <a href="mailto:support@smartsht.com">Contact</a>

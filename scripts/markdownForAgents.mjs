@@ -23,6 +23,9 @@ export const PAGES = [
   { htmlFile: 'privacy.html', markdownFile: 'privacy.md', tokenMarker: '/privacy.md' },
   { htmlFile: 'excel-alternative.html', markdownFile: 'excel-alternative.md', tokenMarker: '/excel-alternative.md' },
   { htmlFile: 'formula-auditor.html', markdownFile: 'formula-auditor.md', tokenMarker: '/formula-auditor.md' },
+  { htmlFile: 'bank-csv-categorizer.html', markdownFile: 'bank-csv-categorizer.md', tokenMarker: '/bank-csv-categorizer.md' },
+  { htmlFile: 'spreadsheet-templates.html', markdownFile: 'spreadsheet-templates.md', tokenMarker: '/spreadsheet-templates.md' },
+  { htmlFile: 'excel-sum-not-adding-up.html', markdownFile: 'excel-sum-not-adding-up.md', tokenMarker: '/excel-sum-not-adding-up.md' },
 ]
 
 /**

@@ -21,6 +21,9 @@ const PAGES: Page[] = [
   { file: 'index.html', url: 'https://smartsht.com/', phrases: ['excel alternative', 'ai spreadsheet', 'formula auditor', 'google sheets alternative'] },
   { file: 'excel-alternative.html', url: 'https://smartsht.com/excel-alternative', phrases: ['excel alternative', 'google sheets alternative', 'ai spreadsheet'] },
   { file: 'formula-auditor.html', url: 'https://smartsht.com/formula-auditor', phrases: ['formula auditor', 'formula checker', 'error checker', 'excel'] },
+  { file: 'bank-csv-categorizer.html', url: 'https://smartsht.com/bank-csv-categorizer', phrases: ['bank csv', 'categorize', 'bank statement'] },
+  { file: 'spreadsheet-templates.html', url: 'https://smartsht.com/spreadsheet-templates', phrases: ['spreadsheet templates', 'budget', 'invoice'] },
+  { file: 'excel-sum-not-adding-up.html', url: 'https://smartsht.com/excel-sum-not-adding-up', phrases: ['sum', 'not adding up', 'stored as text'] },
 ]
 
 /** A single phrase above this share of the words reads as stuffing. */

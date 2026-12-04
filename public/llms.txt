@@ -6,6 +6,10 @@
 - App: https://smartsht.com/app
 - Contact: support@smartsht.com
 - Source: https://github.com/Ocean82/smartshit
+- Bank CSV categorizer: https://smartsht.com/bank-csv-categorizer
+- Formula auditor: https://smartsht.com/formula-auditor
+- Spreadsheet templates (119): https://smartsht.com/spreadsheet-templates
+- Excel SUM not adding up (causes and fixes): https://smartsht.com/excel-sum-not-adding-up
 - License: MIT
 
 ## Product summary
@@ -15,12 +19,12 @@ smartsht is a browser-based spreadsheet with a natural-language assistant. Users
 Key capabilities:
 - Full spreadsheet engine (formulas, charts, pivot tables, conditional formatting, filtering, sorting)
 - AI functions in cells (AI.SUMMARIZE, AI.CLASSIFY, AI.TRANSLATE, AI.PREDICT, AI.EXTRACT, AI.SENTIMENT, and more)
-- Formula auditor and Excel error checker (#REF! and #DIV/0! errors, range gaps, inconsistent formulas, circular references, outliers, hardcoded numbers, cross-sheet links, volatile functions). Runs in the browser. Findings can be dismissed one at a time, and the scan can be exported as a shareable HTML report (print to PDF)
+- Formula auditor and Excel error checker with 20+ checks and a 0-100 health score (#REF! and #DIV/0! errors, double counting, typed-over formulas, numbers and dates stored as text, approximate lookups, range gaps, inconsistent formulas, circular references, outliers, hardcoded numbers, cross-sheet links, volatile functions). Runs in the browser. Findings can be dismissed one at a time, and the scan can be exported as a shareable HTML report (print to PDF)
 - Each file is its own workbook, with folders and a 30-day Trash to restore deleted files
 - 100+ templates (budgets, invoices, trackers, and more)
-- Excel (.xlsx) and CSV import/export; print and save to PDF
-- Privacy-first: data stays in the browser by default
-- Installable web app that works offline
+- Excel (.xlsx, .xls) and CSV import/export; bank CSV import with auto-categorization; print and save to PDF
+- Privacy-first: data stays in the browser by default. Common edits (sorting, formatting, templates) run on-device and do not use the daily AI question limit. "Make this look professional" applies formatting only and never changes values or formulas
+- Installable web app
 - Optional cloud backup, version history (Pro)
 - Bring Your Own Key (OpenRouter, Groq, OpenAI-compatible) for unlimited AI on the user's own account
 
@@ -39,6 +43,8 @@ Collaborative edit-sharing is not available yet. Share links are view-only.
 - Excel alternative: https://smartsht.com/excel-alternative
 - Excel alternative (markdown): https://smartsht.com/excel-alternative.md
 - Formula auditor: https://smartsht.com/formula-auditor
+- Spreadsheet templates (119): https://smartsht.com/spreadsheet-templates
+- Excel SUM not adding up (causes and fixes): https://smartsht.com/excel-sum-not-adding-up
 - Formula auditor (markdown): https://smartsht.com/formula-auditor.md
 - Pricing: https://smartsht.com/#pricing
 - FAQ: https://smartsht.com/#faq
