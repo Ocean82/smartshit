@@ -1,4 +1,4 @@
-/**
+﻿/**
  * FormulaBar — Dedicated formula/cell reference bar above the spreadsheet grid.
  *
  * Pattern inspired by Univer's FormulaBar: cell name box + formula editor.
@@ -7,7 +7,7 @@
  * - Formula/value content on the right (editable)
  * - Cancel (X) and Confirm (âœ“) buttons when editing
  */
-import React, { useCallback, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { colToLetter, refToCell, cellToRef } from '@/engine/spreadsheet';
@@ -19,6 +19,8 @@ import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
 import { FormulaTextMirror } from '@/components/grid/FormulaTextMirror';
 import { BAR_EDITOR_TYPE } from '@/components/grid/editorMetrics';
 import { cellEditText } from '@/lib/parseTypedValue';
+
+const InsertFunctionDialog = lazy(() => import('@/components/InsertFunctionDialog').then((m) => ({ default: m.InsertFunctionDialog })));
 
 export function FormulaBar() {
   // Re-render only on selection / edit-state / active-sheet changes, not on
@@ -50,6 +52,7 @@ export function FormulaBar() {
   const [nameBoxEditing, setNameBoxEditing] = useState(false);
   const [nameBoxError, setNameBoxError] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [showInsertFn, setShowInsertFn] = useState(false);
 
   // Derive the cell reference label
   const cellRef = (() => {
@@ -89,7 +92,7 @@ export function FormulaBar() {
   // anywhere else commits (same as the in-cell editor).
   const handleBlur = useCallback((e: React.FocusEvent) => {
     const next = e.relatedTarget;
-    if (next instanceof Element && next.closest('[data-formula-bar-input], [data-cell-editor]')) return;
+    if (next instanceof Element && next.closest('[data-formula-bar-input], [data-cell-editor], [data-insert-fn-dialog]')) return;
     commitActiveEdit();
   }, []);
 
@@ -142,6 +145,31 @@ export function FormulaBar() {
     }
   }, [handleNameBoxSubmit]);
 
+  // Shift+F3 opens Insert Function (Excel's shortcut).
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F3' && e.shiftKey) { e.preventDefault(); setShowInsertFn(true); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Put a function opener or a full example into the selected cell and keep editing it.
+  const handleInsertFunction = useCallback((text: string, kind: 'function' | 'example') => {
+    const st = useStore.getState();
+    const sel = st.selection;
+    if (!sel) return;
+    const current = st.editingCell ? st.editValue : '';
+    if (!st.editingCell) st.setEditingCell(refToCell(sel.startRow, sel.startCol));
+    // An opener extends a formula being typed; an example replaces it.
+    st.setEditValue(kind === 'function' && current.startsWith('=') ? current + text.slice(1) : text);
+    setTimeout(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }, 0);
+  }, []);
   return (
     <div className={`flex ${expanded ? 'h-24' : 'h-9 md:h-7'} border-b items-start gap-0 shrink-0`} style={{ background: 'var(--surface-panel)', borderColor: 'var(--neutral-200)' }}>
       {/* Cell name box (Go to Cell) */}
@@ -211,9 +239,18 @@ export function FormulaBar() {
             <span className="p-1" style={{ color: 'var(--neutral-300)' }}><Check size={13} /></span>
           </>
         )}
-        <span className="p-1" style={{ color: 'var(--neutral-400)' }} title="Function">
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setShowInsertFn(true)}
+          className="p-1 rounded transition-colors"
+          style={{ color: 'var(--accent-600)' }}
+          title="Insert function (Shift+F3)"
+          aria-label="Insert function"
+          aria-haspopup="dialog"
+        >
           <FunctionSquare size={13} />
-        </span>
+        </button>
       </div>
 
       {/* Formula/value editor area */}
@@ -262,6 +299,11 @@ export function FormulaBar() {
           {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </button>
       </div>
+      {showInsertFn && (
+        <Suspense fallback={null}>
+          <InsertFunctionDialog open onClose={() => setShowInsertFn(false)} onInsert={handleInsertFunction} selectionRef={cellRef} />
+        </Suspense>
+      )}
     </div>
   );
 }
