@@ -9,6 +9,10 @@
  * a date that is impossible in that order is read in the other (`15/1/2024` is always Jan 15).
  * Year-less forms such as `3/4` or `1-2` stay text (they are usually ratios or
  * scores). A leading apostrophe forces text.
+ *
+ * In a locale that writes the decimal as a comma (de, fr, es, ...), `1,5` is 1.5, `1.234,56` and
+ * `1 234,56` are 1234.56, a trailing currency sign (`5 €`) is read, and `15.01.2024` is a date.
+ * Elsewhere those forms stay as before.
  */
 import { fullYear, toSerial } from './dateSerial'
 
@@ -34,6 +38,7 @@ const THOUSANDS_RE = /^([-+]?)(\d{1,3}(?:,\d{3})+)(\.\d+)?$/
 const PERCENT_RE = /^([-+]?)(\d+\.?\d*|\.\d+)\s*%$/
 const PAREN_NEGATIVE_RE = /^\((\d+\.?\d*|\.\d+|\d{1,3}(?:,\d{3})+(?:\.\d+)?)\)$/
 const SLASH_DATE_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/
+const DOT_DATE_RE = /^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$/
 const YMD_SLASH_RE = /^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$/
 const ISO_DATE_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/
 const MONTH_FIRST_RE = /^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/
@@ -56,6 +61,75 @@ function monthNumber(name: string): number | null {
 
 export type DateOrder = 'mdy' | 'dmy'
 
+export interface ParseLocale {
+  dateOrder: DateOrder
+  decimal: '.' | ','
+  /** Thousands separator, used only when the decimal is a comma. */
+  group: string
+}
+/** A locale to read text in: a date order alone, or any of its parts (the rest come from the browser). */
+export type LocaleArg = DateOrder | Partial<ParseLocale>
+
+let cachedSeparators: { decimal: '.' | ','; group: string } | null = null
+
+function browserLocale(): string {
+  return typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-US'
+}
+
+/** The decimal and thousands separators of the user's locale, from the browser. Falls back to US. */
+export function localeNumberSeparators(): { decimal: '.' | ','; group: string } {
+  if (cachedSeparators) return cachedSeparators
+  let found: { decimal: '.' | ','; group: string } = { decimal: '.', group: ',' }
+  try {
+    const parts = new Intl.NumberFormat(browserLocale()).formatToParts(1234567.5)
+    const decimal = parts.find((p) => p.type === 'decimal')?.value
+    const group = parts.find((p) => p.type === 'group')?.value
+    if (decimal === ',') found = { decimal: ',', group: group ?? '.' }
+  } catch {
+    // Unknown locale: keep US separators.
+  }
+  cachedSeparators = found
+  return found
+}
+
+function resolveLocale(arg?: LocaleArg): ParseLocale {
+  const given: Partial<ParseLocale> = typeof arg === 'string' ? { dateOrder: arg } : (arg ?? {})
+  const sep = localeNumberSeparators()
+  const decimal = given.decimal ?? sep.decimal
+  return {
+    dateOrder: given.dateOrder ?? localeDateOrder(),
+    decimal,
+    group: given.group ?? (given.decimal ? (decimal === ',' ? '.' : ',') : sep.group),
+  }
+}
+
+/** Every separator a comma-decimal locale may put between thousands (dot, spaces, apostrophes). */
+const GROUP_CHARS = String.raw`[.\s\u00a0\u202f'\u2019]`
+const GROUPED_INT_RE = new RegExp(String.raw`^\d{1,3}(?:${GROUP_CHARS}\d{3})+$`)
+const NUMBER_CORE_RE = new RegExp(String.raw`\d(?:[\d.,\s\u00a0\u202f'\u2019]*\d)?`)
+const SUFFIX_CURRENCY_RE = /^([-+(]?)\s*(\d[\d.,\s\u00a0\u202f'\u2019]*)\s*([$\u00A3\u20AC\u00A5])(\)?)$/
+
+/** One run of digits in a comma-decimal locale, in US form (`1.234,5` is `1,234.5`), or unchanged when it is not a number. */
+function usFormOfCore(core: string): string {
+  const [intPart, frac, ...extra] = core.split(',')
+  if (extra.length > 0 || (frac !== undefined && !/^\d+$/.test(frac))) return core
+  let whole: string
+  if (/^\d+$/.test(intPart)) whole = intPart
+  else if (GROUPED_INT_RE.test(intPart) && new Set(intPart.replace(/\d/g, '')).size === 1) whole = intPart.replace(new RegExp(GROUP_CHARS, 'g'), ',')
+  else return core
+  return frac === undefined ? whole : `${whole}.${frac}`
+}
+
+/**
+ * The text with its number written the US way, for locales whose decimal is a comma;
+ * unchanged for every other locale. A trailing currency sign moves in front (`5 €` is `€5`).
+ */
+function usNumberText(t: string, locale: ParseLocale): string {
+  if (locale.decimal !== ',') return t
+  const suffix = SUFFIX_CURRENCY_RE.exec(t)
+  const text = suffix ? `${suffix[1]}${suffix[3]}${suffix[2].trim()}${suffix[4]}` : t
+  return text.replace(NUMBER_CORE_RE, usFormOfCore)
+}
 let cachedOrder: DateOrder | null = null
 
 /** The day/month order of the user's locale, from the browser. Falls back to month first. */
@@ -74,8 +148,10 @@ export function localeDateOrder(): DateOrder {
   return order
 }
 
-/** The serial and format when `text` is a whole date, or null. `order` decides `1/2/2024`. */
-export function parseDateText(text: string, order: DateOrder = localeDateOrder()): { serial: number; numberFormat: string } | null {
+/** The serial and format when `text` is a whole date, or null. The locale's order decides `1/2/2024`. */
+export function parseDateText(text: string, localeArg?: LocaleArg): { serial: number; numberFormat: string } | null {
+  const locale = resolveLocale(localeArg)
+  const order = locale.dateOrder
   const t = text.trim()
   let m = ISO_DATE_RE.exec(t)
   if (m) {
@@ -87,7 +163,8 @@ export function parseDateText(text: string, order: DateOrder = localeDateOrder()
     const serial = toSerial(Number(m[1]), Number(m[2]), Number(m[3]))
     return serial === null ? null : { serial, numberFormat: 'date-iso' }
   }
-  m = SLASH_DATE_RE.exec(t)
+  // Dots separate day, month and year where the decimal is a comma (15.01.2024); elsewhere 1.2.24 is not a date.
+  m = SLASH_DATE_RE.exec(t) ?? (locale.decimal === ',' ? DOT_DATE_RE.exec(t) : null)
   if (m) {
     const a = Number(m[1])
     const b = Number(m[2])
@@ -132,7 +209,8 @@ function parseTime(t: string): TypedValue | null {
   return { value, numberFormat }
 }
 
-export function parseTypedValue(raw: string, order?: DateOrder): TypedValue {
+export function parseTypedValue(raw: string, localeArg?: LocaleArg): TypedValue {
+  const locale = resolveLocale(localeArg)
   if (raw === '') return { value: null }
   if (raw.startsWith("'")) return { value: raw.slice(1) }
   const t = raw.trim()
@@ -141,15 +219,17 @@ export function parseTypedValue(raw: string, order?: DateOrder): TypedValue {
   const lower = t.toLowerCase()
   if (lower === 'true') return { value: true }
   if (lower === 'false') return { value: false }
-  if (PLAIN_NUMBER.test(t)) return { value: Number(t) }
+  // Numbers are read from `n` (the text with its number in US form); dates and times from `t`.
+  const n = usNumberText(t, locale)
+  if (PLAIN_NUMBER.test(n)) return { value: Number(n) }
 
-  let m = THOUSANDS_RE.exec(t)
+  let m = THOUSANDS_RE.exec(n)
   if (m) {
     const value = (m[1] === '-' ? -1 : 1) * num(m[2] + (m[3] ?? ''))
     return { value, numberFormat: m[3] ? 'number' : 'number-int' }
   }
 
-  m = CURRENCY_RE.exec(t)
+  m = CURRENCY_RE.exec(n)
   if (m) {
     const body = m[3]
     const balanced = (m[1] === '(') === (m[4] === ')')
@@ -160,16 +240,16 @@ export function parseTypedValue(raw: string, order?: DateOrder): TypedValue {
     }
   }
 
-  m = PERCENT_RE.exec(t)
+  m = PERCENT_RE.exec(n)
   if (m) {
     const value = clean((m[1] === '-' ? -1 : 1) * Number(m[2]) / 100)
     return { value, numberFormat: decimals(m[2]) ? 'percent' : 'percent-int' }
   }
 
-  m = PAREN_NEGATIVE_RE.exec(t)
+  m = PAREN_NEGATIVE_RE.exec(n)
   if (m) return { value: -num(m[1]) }
 
-  const date = parseDateText(t, order)
+  const date = parseDateText(t, locale)
   if (date) return { value: date.serial, numberFormat: date.numberFormat }
 
   const time = parseTime(t)
@@ -183,9 +263,9 @@ export function parseTypedValue(raw: string, order?: DateOrder): TypedValue {
  * `existingFormat`. A cell formatted as Text keeps exactly what was typed, and
  * a cell that already has a number format keeps it (the format is not replaced).
  */
-export function resolveTypedInput(raw: string, existingFormat?: string, order?: DateOrder): TypedValue {
+export function resolveTypedInput(raw: string, existingFormat?: string, locale?: LocaleArg): TypedValue {
   if (existingFormat === 'text') return { value: raw === '' ? null : raw }
-  const typed = parseTypedValue(raw, order)
+  const typed = parseTypedValue(raw, locale)
   return existingFormat ? { value: typed.value } : typed
 }
 
@@ -225,8 +305,8 @@ export function inheritFormulaFormat(formula: string, formatOf: (cellId: string)
  * except digit strings that are identifiers: a leading zero (``"007"``, ``"02134"``) or 16 or more
  * digits (card numbers lose precision as numbers) stay text.
  */
-export function resolveAiValue(value: unknown, existingFormat?: string, order?: DateOrder): TypedValue {
+export function resolveAiValue(value: unknown, existingFormat?: string, locale?: LocaleArg): TypedValue {
   if (typeof value !== 'string') return { value: (value ?? null) as TypedValue['value'] }
   if (/^[+-]?0\d+$/.test(value.trim()) || /^\d{16,}$/.test(value.trim())) return { value }
-  return resolveTypedInput(value, existingFormat, order)
+  return resolveTypedInput(value, existingFormat, locale)
 }

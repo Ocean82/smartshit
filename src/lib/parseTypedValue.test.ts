@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inferFormulaFormat, inheritFormulaFormat, localeDateOrder, parseTypedValue, resolveAiValue } from './parseTypedValue'
+import { inferFormulaFormat, inheritFormulaFormat, localeDateOrder, localeNumberSeparators, parseDateText, parseTypedValue, resolveAiValue } from './parseTypedValue'
 
 const parse = (s: string) => parseTypedValue(s)
 const serial = (y: number, m: number, d: number) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000
@@ -163,5 +163,77 @@ describe('resolveAiValue', () => {
   it('keeps the cell format and honours a Text-formatted cell', () => {
     expect(resolveAiValue('$5', 'currency-eur')).toEqual({ value: 5 })
     expect(resolveAiValue('1,200', 'text')).toEqual({ value: '1,200' })
+  })
+})
+
+describe('decimal-comma locales', () => {
+  const de = { decimal: ',', dateOrder: 'dmy' } as const
+  const us = { decimal: '.', dateOrder: 'mdy' } as const
+  const NBSP = '\u00a0'
+  const NARROW = '\u202f'
+
+  it('reads a decimal comma', () => {
+    expect(parseTypedValue('1,5', de)).toEqual({ value: 1.5 })
+    expect(parseTypedValue('-0,25', de)).toEqual({ value: -0.25 })
+    expect(parseTypedValue(',5', de)).toEqual({ value: ',5' })
+  })
+
+  it('reads dot, space and apostrophe thousands separators', () => {
+    expect(parseTypedValue('1.234,56', de)).toEqual({ value: 1234.56, numberFormat: 'number' })
+    expect(parseTypedValue('1.234.567', de)).toEqual({ value: 1234567, numberFormat: 'number-int' })
+    expect(parseTypedValue(`1${NBSP}234,5`, de)).toEqual({ value: 1234.5, numberFormat: 'number' })
+    expect(parseTypedValue(`1${NARROW}234`, de)).toEqual({ value: 1234, numberFormat: 'number-int' })
+    expect(parseTypedValue("1'234,5", de)).toEqual({ value: 1234.5, numberFormat: 'number' })
+  })
+
+  it('reads a lone dot with three digits after it as thousands, as Excel does there', () => {
+    expect(parseTypedValue('1.234', de)).toEqual({ value: 1234, numberFormat: 'number-int' })
+    expect(parseTypedValue('1.5', de)).toEqual({ value: 1.5 })
+  })
+
+  it('reads currency before or after the amount, percents and negatives', () => {
+    expect(parseTypedValue('5,50 \u20AC', de)).toEqual({ value: 5.5, numberFormat: 'currency-eur' })
+    expect(parseTypedValue('1.234,56\u20AC', de)).toEqual({ value: 1234.56, numberFormat: 'currency-eur' })
+    expect(parseTypedValue('-5 \u20AC', de)).toEqual({ value: -5, numberFormat: 'currency-eur' })
+    expect(parseTypedValue('(5,50 \u20AC)', de)).toEqual({ value: -5.5, numberFormat: 'currency-eur' })
+    expect(parseTypedValue('12,5 %', de)).toEqual({ value: 0.125, numberFormat: 'percent' })
+    expect(parseTypedValue('(30,5)', de)).toEqual({ value: -30.5 })
+  })
+
+  it('reads dotted dates, day first', () => {
+    expect(parseTypedValue('15.01.2024', de)).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-short-eu' })
+    expect(parseTypedValue('3.4.24', de)).toEqual({ value: serial(2024, 4, 3), numberFormat: 'date-short-eu' })
+    expect(parseDateText('31.2.2024', de)).toBeNull()
+  })
+
+  it('leaves text that only looks like a number alone', () => {
+    for (const text of ['1,2,3', '1,5,', '12 apples', '1.2.3.4', 'Q3 2024', '10,5x', '1 2']) {
+      expect(parseTypedValue(text, de), text).toEqual({ value: text })
+    }
+  })
+
+  it('does not disturb times or other dates', () => {
+    expect(parseTypedValue('15:45', de)).toEqual({ value: (15 * 60 + 45) / 1440, numberFormat: 'time-24' })
+    expect(parseTypedValue('2024-01-15', de)).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-iso' })
+    expect(parseTypedValue('15 Jan 2024', de).numberFormat).toBe('date-long')
+  })
+
+  it('changes nothing where the decimal is a dot', () => {
+    expect(parseTypedValue('1,5', us)).toEqual({ value: '1,5' })
+    expect(parseTypedValue('1,200', us)).toEqual({ value: 1200, numberFormat: 'number-int' })
+    expect(parseTypedValue('1.234', us)).toEqual({ value: 1.234 })
+    expect(parseTypedValue('15.01.2024', us)).toEqual({ value: '15.01.2024' })
+    expect(parseTypedValue('5 \u20AC', us)).toEqual({ value: '5 \u20AC' })
+  })
+
+  it('applies to the assistant parser and the Text format too', () => {
+    expect(resolveAiValue('1.234,5', undefined, de)).toEqual({ value: 1234.5, numberFormat: 'number' })
+    expect(resolveAiValue('1,5', 'text', de)).toEqual({ value: '1,5' })
+  })
+
+  it('reads the separators from the browser locale', () => {
+    const sep = localeNumberSeparators()
+    expect(['.', ',']).toContain(sep.decimal)
+    expect(sep.group.length).toBeGreaterThan(0)
   })
 })

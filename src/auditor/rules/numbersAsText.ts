@@ -11,7 +11,7 @@
 
 import type { AuditRule, AuditFinding, AuditContext, CellInfo, FixWrite } from '../types'
 import { findingId, colToLetter, splitIntoBlocks, mostCommon } from '../utils'
-import { parseTypedValue } from '@/lib/parseTypedValue'
+import { parseTypedValue, localeNumberSeparators, type LocaleArg } from '@/lib/parseTypedValue'
 
 /** Real numbers a block needs before it counts as a numeric column. */
 const MIN_REAL_NUMBERS = 3
@@ -20,15 +20,27 @@ const MAX_LISTED = 50
 /** Optional sign/parentheses/currency/percent around digits, with optional thousands separators. */
 const NUMBER_TEXT_RE = /^\(?[-+]?[$€£¥]?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*%?\)?$/
 
-/** Whether `text` is a number written as text. Identifiers (leading zero, 13+ digits) are not. */
-export function looksLikeNumber(text: string): boolean {
-  const t = text.trim()
-  if (!NUMBER_TEXT_RE.test(t)) return false
-  const digits = t.replace(/[^\d.]/g, '')
-  if (/^0\d/.test(digits)) return false // zip codes, codes: 02134
-  return digits.replace('.', '').length <= 12 // card numbers, long ids
-}
+/** Characters a number written as text can contain, in any locale. */
+const NUMBERISH_RE = /^[\d\s.,\u00a0\u202f'\u2019$\u00a3\u20ac\u00a5%()+-]+$/
 
+/**
+ * Whether `text` is a number written as text. Identifiers (leading zero, 13+ digits) are not.
+ * Where the decimal is a comma, `1,5` and `1.234,56` count too, read as the user's locale does.
+ */
+export function looksLikeNumber(text: string, locale?: LocaleArg): boolean {
+  const t = text.trim()
+  const digits = t.replace(/[^\d.]/g, '')
+  // zip codes, codes: 02134 (the part before any decimal or thousands mark, so 0,25 and 0.5 are fine)
+  if (/^0\d/.test(t.replace(/[^\d.,]/g, '').split(/[.,]/)[0])) return false
+  if (digits.replace('.', '').length > 12) return false // card numbers, long ids
+  if (NUMBER_TEXT_RE.test(t)) return true
+  const commaDecimal = typeof locale === 'object' && locale.decimal !== undefined
+    ? locale.decimal === ','
+    : localeNumberSeparators().decimal === ','
+  if (!commaDecimal || !NUMBERISH_RE.test(t) || !/\d/.test(t)) return false
+  const typed = parseTypedValue(t, typeof locale === 'object' ? { decimal: ',', ...locale } : { decimal: ',' })
+  return typeof typed.value === 'number' && !typed.numberFormat?.startsWith('date') && !typed.numberFormat?.startsWith('time')
+}
 export const numbersAsTextRule: AuditRule = {
   id: 'numbers-as-text',
   name: 'Numbers Stored As Text',

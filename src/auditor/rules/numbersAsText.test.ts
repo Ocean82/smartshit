@@ -13,6 +13,19 @@ describe('looksLikeNumber', () => {
   })
 })
 
+describe('looksLikeNumber where the decimal is a comma', () => {
+  const de = { decimal: ',', dateOrder: 'dmy' } as const
+  it.each(['1,5', '1.234,56', '5,50 \u20ac', '(30,5)', '12,5 %', '-0,25'])('accepts %s', (text) => {
+    expect(looksLikeNumber(text, de)).toBe(true)
+  })
+  it.each(['15.01.2024', '15:45', '1,2,3', '02134', 'abc', '1 2', ''])('rejects %s', (text) => {
+    expect(looksLikeNumber(text, de)).toBe(false)
+  })
+  it('still rejects 1,5 where the decimal is a dot', () => {
+    expect(looksLikeNumber('1,5', { decimal: '.' })).toBe(false)
+  })
+})
+
 describe('numbers-as-text rule', () => {
   it('flags text numbers in a mostly numeric column as one finding', () => {
     const cells = { ...fill('A', 1, 8, (r) => r * 10), A3: { value: '30' }, A6: { value: '$60' } }
