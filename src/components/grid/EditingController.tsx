@@ -11,6 +11,7 @@ import { replaceActiveToken } from '@/lib/formulaParse';
 import { MAX_ROWS, MAX_COLS } from './GridViewport';
 import { toggleAbsoluteAtCaret, tryPointArrow } from '@/lib/formulaPoint';
 import { buildMergeIndex } from '@/lib/merge';
+import { canonicalizeFormula } from '@/lib/formulaLocale';
 import { cellEditText, inferFormulaFormat, inheritFormulaFormat, resolveTypedInput } from '@/lib/parseTypedValue';
 
 interface EditingControllerConfig {
@@ -35,7 +36,8 @@ export function commitActiveEdit() {
   // (this also makes the undo snapshot below open on the edited sheet).
   returnToEditingSheet();
   storeState.pushHistory('Edit cell ' + currentEditingCell);
-  const val = currentEditValue;
+  // A formula is typed in the user's notation (1,5 and ;) or the English one; it is stored in the English one.
+  const val = currentEditValue.startsWith('=') ? canonicalizeFormula(currentEditValue) : currentEditValue;
   let cellVal: string | number | boolean | null = null;
   if (val.startsWith('=')) {
     storeState.setCellValue(currentEditingCell, null, val);

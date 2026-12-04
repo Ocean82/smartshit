@@ -4,6 +4,7 @@
  * Clicking another sheet's tab mid-formula keeps the edit and inserts sheet-qualified refs.
  */
 import { useStore } from '@/store/useStore';
+import { userLocale, decimalMarkOf } from '@/lib/userLocale';
 import { cellToRef, colToLetter, refToCell } from '@/engine/spreadsheet';
 import { getMergeAt, type MergeIndex } from '@/lib/merge';
 import { quoteSheetName } from '@/lib/namedRanges';
@@ -11,8 +12,8 @@ import { extractFormulaRefs, refContains, refIsOnSheet, type FormulaRef } from '
 
 export interface PointSpan { start: number; end: number }
 
-/** Caret follows an operator, "(", "," or "=": a reference is expected here. */
-const EXPECTS_REF = /[=(,+\-*/^&<>]\s*$/;
+/** Caret follows an operator, "(", "," (or ";", where the decimal is a comma) or "=": a reference is expected here. */
+const EXPECTS_REF = /[=(,;+\-*/^&<>]\s*$/;
 
 /**
  * Compute the edit value after inserting `text` at the caret. When the caret sits at the end of
@@ -114,8 +115,19 @@ export function cycleRefAbsolute(value: string, caret: number): { value: string;
   };
 }
 
+/**
+ * Whether the character at `i` separates arguments. `;` always does. Where the decimal is a comma,
+ * `,` between two digits is a decimal mark (`1,5`); elsewhere it separates.
+ */
+function isArgSeparator(text: string, i: number, commaDecimal: boolean): boolean {
+  if (text[i] === ';') return commaDecimal;
+  if (text[i] !== ',') return false;
+  return !(commaDecimal && /\d/.test(text[i - 1] ?? '') && /\d/.test(text[i + 1] ?? ''));
+}
+
 /** The innermost named function call open at the end of `value`, and which argument is being typed. */
 export function activeCall(value: string): { name: string; argIndex: number } | null {
+  const commaDecimal = decimalMarkOf(userLocale()) === ',';
   const stack: { name: string; arg: number }[] = [];
   let inStr = false;
   for (let i = 0; i < value.length; i++) {
@@ -124,7 +136,7 @@ export function activeCall(value: string): { name: string; argIndex: number } | 
     else if (inStr) continue;
     else if (ch === '(') stack.push({ name: value.slice(0, i).match(/([A-Za-z_][A-Za-z0-9_.]*)$/)?.[1].toUpperCase() ?? '', arg: 0 });
     else if (ch === ')') stack.pop();
-    else if (ch === ',' && stack.length) stack[stack.length - 1].arg++;
+    else if (stack.length && isArgSeparator(value, i, commaDecimal)) stack[stack.length - 1].arg++;
   }
   for (let i = stack.length - 1; i >= 0; i--) if (stack[i].name) return { name: stack[i].name, argIndex: stack[i].arg };
   return null;

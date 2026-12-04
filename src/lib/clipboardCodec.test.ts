@@ -81,3 +81,14 @@ describe('copying numbers in a decimal-comma locale', () => {
     expect(tsv).toBe('1.234')
   })
 })
+
+describe('copying formulas in a decimal-comma locale', () => {
+  afterEach(() => setUserLocale(null))
+
+  it('writes them the way that user writes them, so pasting reads them back', () => {
+    setUserLocale('de-DE')
+    const cells: Record<string, CellData> = { A1: { value: 3, formula: '=SUM(B1,2.5)' } }
+    const { tsv } = encodeCellBlock(cells, { startRow: 0, startCol: 0, endRow: 0, endCol: 0 })
+    expect(tsv).toBe('=SUM(B1;2,5)')
+  })
+})

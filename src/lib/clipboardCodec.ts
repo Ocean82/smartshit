@@ -9,6 +9,7 @@ import type { CellData } from '@/types'
 import { refToCell } from '@/engine/spreadsheet'
 import { formatCellValue } from '@/lib/formatUtils'
 import { numberEditText } from '@/lib/parseTypedValue'
+import { localizeFormula } from '@/lib/formulaLocale'
 
 /** Serialize a cell block. `selection` defines the rectangle's extent. */
 export function encodeCellBlock(
@@ -29,7 +30,7 @@ export function encodeCellBlock(
       let text = ''
       if (cell) {
         text = cell.formula != null && cell.formula !== ''
-          ? cell.formula
+          ? localizeFormula(cell.formula)
           : displayText(cell)
       }
       line.push(text)

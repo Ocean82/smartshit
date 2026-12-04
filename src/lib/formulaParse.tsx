@@ -78,9 +78,9 @@ export function extractActiveToken(formula: string): string | null {
 
   // Strip leading '=' and find the last token that looks like a function name
   // Function names: start with letter, contain letters/digits/underscores/dots
-  // Preceded by: = ( + - * / , & < > space
+  // Preceded by: = ( + - * / , ; & < > space (; separates arguments where the decimal is a comma)
   const expr = formula.slice(1);
-  const match = expr.match(/(?:^|[=(+\-*/,&<> ])([A-Z_][A-Z_0-9.]*)$/i);
+  const match = expr.match(/(?:^|[=(+\-*/,;&<> ])([A-Z_][A-Z_0-9.]*)$/i);
 
   if (!match) return null;
   const token = match[1].toUpperCase();

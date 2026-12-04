@@ -52,6 +52,7 @@ import {
 import { MAX_UNDO_STACK, MAX_UNDO_STACK_BYTES, MIN_UNDO_STACK_ENTRIES } from '../storeTypes'
 import { v4 as uuid } from 'uuid'
 import { resolveTypedInput } from '@/lib/parseTypedValue'
+import { canonicalizeFormula } from '@/lib/formulaLocale'
 
 /** Compare clipboard text ignoring CRLF vs LF and one trailing newline (OS-dependent). */
 function sameClipboardText(a: string, b: string): boolean {
@@ -1044,6 +1045,11 @@ export function createWorkbookActions(
             for (const [cellId, raw] of Object.entries(parsed.valuesByRef)) {
               const ref = cellToRef(cellId);
               const newCellId = refToCell(ref.row + dstR, ref.col + dstC);
+              // Pasted text that starts with = is a formula, written in the user's notation or the English one.
+              if (raw.trim().length > 1 && raw.trim().startsWith('=')) {
+                get().setCellValue(newCellId, null, canonicalizeFormula(raw.trim()));
+                continue;
+              }
               // Read pasted text exactly as typing does (numbers with separators, currency, percent, dates).
               const typed = resolveTypedInput(raw, get().getActiveSheet().cells[newCellId]?.format?.numberFormat);
               get().setCellValue(newCellId, typed.value);

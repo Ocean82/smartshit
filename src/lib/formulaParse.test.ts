@@ -5,6 +5,7 @@ describe('replaceActiveToken', () => {
   it('replaces only the trailing function token, keeping the prefix', () => {
     expect(replaceActiveToken('=SUM(A1)+IF', 'IFERROR')).toBe('=SUM(A1)+IFERROR(');
     expect(replaceActiveToken('=SUM(A1, av', 'AVERAGE')).toBe('=SUM(A1, AVERAGE(');
+    expect(replaceActiveToken('=SUM(A1; av', 'AVERAGE')).toBe('=SUM(A1; AVERAGE(');
     expect(replaceActiveToken('=su', 'SUM')).toBe('=SUM(');
   });
 

@@ -4,6 +4,8 @@ import { useStore } from '@/store/useStore';
 import { extractActiveToken } from '@/lib/formulaParse';
 import { activeCall } from '@/lib/formulaPoint';
 import { clampFixedPopup, resolveViewportBounds, sameChartBounds } from '@/lib/chartLayout';
+import { localizeFormula } from '@/lib/formulaLocale';
+import { userLocale, decimalMarkOf } from '@/lib/userLocale';
 
 interface Props {
   visible: boolean;
@@ -135,7 +137,7 @@ export function FormulaAutocomplete({ visible, editValue, onSelect, position }: 
         {hint.fn.syntax.slice(0, open + 1)}
         {args.map((a, i) => (
           <span key={i}>
-            {i > 0 && ', '}
+            {i > 0 && (decimalMarkOf(userLocale()) === ',' ? '; ' : ', ')}
             <span className={i === active ? 'font-bold text-gray-900' : ''}>{a}</span>
           </span>
         ))}
@@ -197,7 +199,7 @@ export function FormulaAutocomplete({ visible, editValue, onSelect, position }: 
       {selectedFn && (
         <div className="border-t border-gray-100 bg-slate-50 px-3 py-2">
           <code className="text-[11px] text-slate-600 font-mono leading-relaxed break-all">
-            {selectedFn.syntax}
+            {localizeFormula(selectedFn.syntax)}
           </code>
         </div>
       )}

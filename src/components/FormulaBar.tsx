@@ -67,8 +67,7 @@ export function FormulaBar() {
     if (!selection) return '';
     const cellId = refToCell(selection.startRow, selection.startCol);
     const cellData = sheet.cells[cellId];
-    if (cellData?.formula) return cellData.formula;
-    if (cellData?.value != null) return String(cellData.value);
+    if (cellData) return cellEditText(cellData);
     return '';
   })();
 

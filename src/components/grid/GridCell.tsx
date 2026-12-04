@@ -18,6 +18,7 @@ import { CELL_EDITOR_TYPE } from './editorMetrics'
 import type { CSSProperties, MouseEvent, Ref } from 'react'
 import type { CellData, CellFormat } from '@/types'
 import { formatCellValue, displayValue } from '@/lib/formatUtils'
+import { localizeFormula } from '@/lib/formulaLocale'
 import { resolveCellFormat, getDataBarRule, getDataBarInfo, getColorScaleRule, computeColorScaleBg, getIconSetRule, computeIconForCell } from '@/lib/conditionalFormat'
 import { getBorderCSS, isNegativeRedFormat } from '@/lib/formatUtils'
 import { isCellChecked } from '@/lib/checkbox'
@@ -302,7 +303,7 @@ export const GridCell = memo(function GridCell({
                 ? { color: '#2563eb', textDecoration: 'underline' }
                 : {}),
             }}
-            title={hasFormula ? `${cellData?.formula} = ${formatCellValue(rawValue, cellData?.format?.numberFormat)}` : formatCellValue(rawValue, cellData?.format?.numberFormat)}
+            title={hasFormula ? `${localizeFormula(cellData?.formula ?? "")} = ${formatCellValue(rawValue, cellData?.format?.numberFormat)}` : formatCellValue(rawValue, cellData?.format?.numberFormat)}
           >
             {pendingChange
               ? formatCellValue((pendingChange.newValue ?? pendingChange.newFormula ?? '') as string | number | null, cellData?.format?.numberFormat)

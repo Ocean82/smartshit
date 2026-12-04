@@ -17,6 +17,7 @@ import { collectSheetFormulaRefs, findDependents, listPrecedents } from '@/lib/f
 import { findingsForCell } from '@/auditor/utils'
 import type { Severity } from '@/auditor/types'
 import { ArrowDownRight, ArrowUpLeft, Hash, Type, Search, ShieldAlert } from 'lucide-react'
+import { localizeFormula } from '@/lib/formulaLocale';
 
 const MAX_LISTED_CELLS = 20
 
@@ -147,7 +148,7 @@ export function InspectorPanelContent() {
         </div>
         {hasFormula && (
           <div className="mt-1 px-2 py-1.5 bg-gray-900 rounded-md">
-            <code className="text-xs text-green-300 font-mono">{cellInfo.formula}</code>
+            <code className="text-xs text-green-300 font-mono">{localizeFormula(cellInfo.formula ?? "")}</code>
           </div>
         )}
         <div className="mt-1.5 text-xs text-gray-500">

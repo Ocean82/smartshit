@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { extractFormulaRefs } from './formulaRefs';
+import { setUserLocale } from './userLocale';
 import { activeCall, colorSegments, cycleRefAbsolute, insertPointRef, refHighlightShadow } from './formulaPoint';
 
 describe('colorSegments', () => {
@@ -84,5 +85,27 @@ describe('insertPointRef', () => {
   });
   it('keeps text after the caret', () => {
     expect(insertPointRef('=SUM()', 5, null, 'A1')?.value).toBe('=SUM(A1)');
+  });
+});
+
+describe('activeCall and insertPointRef where the decimal is a comma', () => {
+  afterEach(() => setUserLocale(null));
+
+  it('counts ; as the argument separator and reads 1,5 as one number', () => {
+    setUserLocale('de-DE');
+    expect(activeCall('=SUM(A1;B1; ')).toEqual({ name: 'SUM', argIndex: 2 });
+    expect(activeCall('=SUM(1,5; ')).toEqual({ name: 'SUM', argIndex: 1 });
+    expect(activeCall('=SUM(A1,B1, ')).toEqual({ name: 'SUM', argIndex: 2 });
+    expect(activeCall('=IF(A1>0,5; "a;b"; ')).toEqual({ name: 'IF', argIndex: 2 });
+  });
+
+  it('expects a reference after a semicolon', () => {
+    setUserLocale('de-DE');
+    expect(insertPointRef('=SUM(A1;', 8, null, 'B2')?.value).toBe('=SUM(A1;B2');
+  });
+
+  it('keeps counting a comma between digits as a separator in an English locale', () => {
+    expect(activeCall('=SUM(1,5')).toEqual({ name: 'SUM', argIndex: 1 });
+    expect(activeCall('=SUM(A1;')).toEqual({ name: 'SUM', argIndex: 0 });
   });
 });

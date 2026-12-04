@@ -16,6 +16,7 @@
  */
 import { fullYear, toSerial } from './dateSerial'
 import { userLocale, decimalMarkOf } from './userLocale'
+import { localizeFormula } from './formulaLocale'
 
 export interface TypedValue {
   value: string | number | boolean | null
@@ -314,9 +315,9 @@ export function numberEditText(value: number, locale: string = userLocale()): st
   return decimalMarkOf(locale) === ',' ? text.replace('.', ',') : text
 }
 
-/** What the editor and formula bar show for a cell: its formula, else its value (numbers in the locale's form). */
+/** What the editor and formula bar show for a cell: its formula as the user writes it, else its value (numbers in the locale's form). */
 export function cellEditText(cell: { formula?: string | null; value?: string | number | boolean | null } | undefined): string {
-  if (cell?.formula) return cell.formula
+  if (cell?.formula) return localizeFormula(cell.formula)
   const value = cell?.value
   if (typeof value === 'number') return numberEditText(value)
   return String(value ?? '')

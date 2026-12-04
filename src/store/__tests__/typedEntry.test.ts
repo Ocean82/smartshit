@@ -127,3 +127,50 @@ describe('a German user', () => {
     expect(cell('C1').value).toBe(0.125)
   })
 })
+
+describe('a German user writing formulas', () => {
+  beforeEach(() => setUserLocale('de-DE'))
+
+  it('can write either notation, and the formula is stored once, in English notation', () => {
+    useStore.getState().setCellValue('A1', 10)
+    useStore.getState().setCellValue('B1', 4)
+    type('C1', '=A1*1,5')
+    type('C2', '=ROUND(A1*1,5; 0)')
+    type('C3', '=SUM(A1;B1;2,25)')
+    type('C4', '=SUM(A1,B1)')
+    type('C5', '=ROUND(A1*1.5, 0)')
+    expect(cell('C1').formula).toBe('=A1*1.5')
+    expect(cell('C2').formula).toBe('=ROUND(A1*1.5, 0)')
+    expect(cell('C3').formula).toBe('=SUM(A1,B1,2.25)')
+    expect(cell('C4').formula).toBe('=SUM(A1,B1)')
+    expect(cell('C5').formula).toBe('=ROUND(A1*1.5, 0)')
+  })
+
+  it('sees a stored formula the way they write it, and reopening it changes nothing', () => {
+    useStore.getState().setCellValue('A1', 10)
+    type('C1', '=SUM(A1;2,5)')
+    expect(cellEditText(cell('C1'))).toBe('=SUM(A1;2,5)')
+    type('C1', cellEditText(cell('C1')))
+    expect(cell('C1').formula).toBe('=SUM(A1,2.5)')
+  })
+
+  it('still gives a date format to a date formula with a day offset', () => {
+    type('D2', '=TODAY()+30')
+    expect(cell('D2').format?.numberFormat).toBe('date')
+  })
+
+  it('pastes a formula copied from a German spreadsheet as a real formula', async () => {
+    vi.stubGlobal('navigator', { clipboard: { readText: async () => '=SUM(B1;2,5)\t=A1*1,5' } })
+    await useStore.getState().pasteFromClipboard()
+    vi.unstubAllGlobals()
+    expect(cell('A1').formula).toBe('=SUM(B1,2.5)')
+    expect(cell('B1').formula).toBe('=A1*1.5')
+  })
+})
+
+describe('an English-locale user', () => {
+  it('is not affected by semicolons or decimal commas in formulas', () => {
+    type('A1', '=SUM(1,5)')
+    expect(cell('A1').formula).toBe('=SUM(1,5)')
+  })
+})
