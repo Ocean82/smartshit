@@ -394,3 +394,13 @@ export function enclosingFunction(formula: string, index: number): string | null
   }
   return null
 }
+
+/** The most common value, or undefined for an empty list. */
+export function mostCommon<T>(values: readonly T[]): T | undefined {
+  const counts = new Map<T, number>()
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
+  let best: T | undefined
+  let bestCount = 0
+  for (const [v, n] of counts) if (n > bestCount) { best = v; bestCount = n }
+  return best
+}

@@ -21,6 +21,10 @@ export interface FixWrite {
   cellId: string
   formula?: string
   value?: string | number | null
+  /** Display format to set with the value (e.g. `date-iso`). */
+  numberFormat?: string
+  /** The write replaces a value already in the cell (converting text to a number). Never replaces a formula. */
+  overwrite?: boolean
 }
 
 export interface AuditFinding {

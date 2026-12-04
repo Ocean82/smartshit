@@ -5,9 +5,10 @@ import { refToCell, cellToRef } from '@/engine/spreadsheet'
 import { findLastDataRow } from '@/lib/sheetSort'
 import { resolveDeleteRow } from '@/lib/deleteRowPreview'
 import type { ToolHandler, BulkUpdates } from './types'
-import { applyBulk, requireCellRef } from './types'
+import { applyBulkTyped, requireCellRef } from './types'
+import { resolveAiValue } from '@/lib/parseTypedValue'
 
-export const handleSetCell: ToolHandler = (params, ctx, _sheet) => {
+export const handleSetCell: ToolHandler = (params, ctx, sheet) => {
   const cell = requireCellRef(params.cell, 'set_cell')
   if ('error' in cell) return cell.error
 
@@ -23,13 +24,15 @@ export const handleSetCell: ToolHandler = (params, ctx, _sheet) => {
   if (value.startsWith('=')) {
     ctx.setCellValue(cell.ref, null, value)
   } else {
-    const num = parseFloat(value.replace(/[$,]/g, ''))
-    ctx.setCellValue(cell.ref, !isNaN(num) && /^[$\d,.-]+$/.test(value) ? num : value)
+    // Read as typed: 1,200 and $5 become numbers, 2024-01-15 a date; 007 and plain text stay as they are.
+    const typed = resolveAiValue(value, sheet.cells[cell.ref]?.format?.numberFormat)
+    ctx.setCellValue(cell.ref, typed.value)
+    if (typed.numberFormat) ctx.setCellFormat(cell.ref, { numberFormat: typed.numberFormat })
   }
   return { success: true, message: `Set ${cell.ref} to "${value}"`, modified: 1 }
 }
 
-export const handleSetRange: ToolHandler = (params, ctx, _sheet) => {
+export const handleSetRange: ToolHandler = (params, ctx, sheet) => {
   const start = requireCellRef(params.startCell, 'set_range')
   if ('error' in start) return start.error
 
@@ -56,7 +59,7 @@ export const handleSetRange: ToolHandler = (params, ctx, _sheet) => {
     }
   }
 
-  const count = applyBulk(ctx, updates)
+  const count = applyBulkTyped(ctx, sheet, updates)
   return { success: true, message: `Filled ${count} cells`, modified: count }
 }
 
@@ -81,7 +84,7 @@ export const handleAddRow: ToolHandler = (params, ctx, sheet) => {
     }
   }
 
-  const count = applyBulk(ctx, updates)
+  const count = applyBulkTyped(ctx, sheet, updates)
   return { success: true, message: `Added row ${targetRow + 1} with ${count} values`, modified: count }
 }
 

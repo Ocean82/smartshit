@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inferFormulaFormat, inheritFormulaFormat, parseTypedValue } from './parseTypedValue'
+import { inferFormulaFormat, inheritFormulaFormat, localeDateOrder, parseTypedValue, resolveAiValue } from './parseTypedValue'
 
 const parse = (s: string) => parseTypedValue(s)
 const serial = (y: number, m: number, d: number) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000
@@ -121,5 +121,47 @@ describe('inheritFormulaFormat', () => {
     expect(inheritFormulaFormat('=Z9', formatOf)).toBeUndefined()
     expect(inheritFormulaFormat('=A1*2', formatOf)).toBeUndefined()
     expect(inheritFormulaFormat('=A1+B1', formatOf)).toBeUndefined()
+  })
+})
+
+describe('date order', () => {
+  it('reads an ambiguous date by the given order, falling back when it is impossible', () => {
+    expect(parseTypedValue('3/4/2024', 'mdy')).toEqual({ value: serial(2024, 3, 4), numberFormat: 'date' })
+    expect(parseTypedValue('3/4/2024', 'dmy')).toEqual({ value: serial(2024, 4, 3), numberFormat: 'date-short-eu' })
+    expect(parseTypedValue('15/1/2024', 'mdy')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-short-eu' })
+    expect(parseTypedValue('1/15/2024', 'dmy')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date' })
+    expect(parseTypedValue('31/2/2024', 'dmy')).toEqual({ value: '31/2/2024' })
+  })
+  it('reads a year-first date the same way in every locale', () => {
+    expect(parseTypedValue('2024/1/15', 'dmy')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-iso' })
+    expect(parseTypedValue('2024.01.15', 'mdy')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-iso' })
+  })
+  it('takes the order from the browser locale', () => {
+    expect(['mdy', 'dmy']).toContain(localeDateOrder())
+  })
+})
+
+describe('resolveAiValue', () => {
+  it('passes numbers, booleans and null through', () => {
+    expect(resolveAiValue(42)).toEqual({ value: 42 })
+    expect(resolveAiValue(true)).toEqual({ value: true })
+    expect(resolveAiValue(null)).toEqual({ value: null })
+    expect(resolveAiValue(undefined)).toEqual({ value: null })
+  })
+  it('reads strings as if typed', () => {
+    expect(resolveAiValue('1,200')).toEqual({ value: 1200, numberFormat: 'number-int' })
+    expect(resolveAiValue('12%')).toEqual({ value: 0.12, numberFormat: 'percent-int' })
+    expect(resolveAiValue('2024-01-15')).toEqual({ value: serial(2024, 1, 15), numberFormat: 'date-iso' })
+    expect(resolveAiValue('Revenue')).toEqual({ value: 'Revenue' })
+  })
+  it('keeps identifiers as text', () => {
+    expect(resolveAiValue('007')).toEqual({ value: '007' })
+    expect(resolveAiValue('02134')).toEqual({ value: '02134' })
+    expect(resolveAiValue('4111111111111111')).toEqual({ value: '4111111111111111' })
+    expect(resolveAiValue('0.5')).toEqual({ value: 0.5 })
+  })
+  it('keeps the cell format and honours a Text-formatted cell', () => {
+    expect(resolveAiValue('$5', 'currency-eur')).toEqual({ value: 5 })
+    expect(resolveAiValue('1,200', 'text')).toEqual({ value: '1,200' })
   })
 })

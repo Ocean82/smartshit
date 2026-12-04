@@ -8,7 +8,7 @@ import { escapeRegex } from '@/lib/formulaParse'
 import { expandRange } from '@/lib/formatCellsTool'
 import { getCellNotesService } from '@/lib/cellNotes'
 import type { ToolHandler, BulkUpdates } from './types'
-import { applyBulk, resolveColumnIndex } from './types'
+import { applyBulkTyped, resolveColumnIndex } from './types'
 
 /** Upper bound on dropdown options accepted from (untrusted) model output. */
 const MAX_LIST_VALUES = 500
@@ -57,7 +57,7 @@ export const handleFindAndReplace: ToolHandler = (params, ctx, sheet) => {
     if (next !== original) updates[cellId] = { value: next }
   }
 
-  const count = applyBulk(ctx, updates)
+  const count = applyBulkTyped(ctx, sheet, updates)
   const note = skippedFormulas > 0
     ? ` (skipped ${skippedFormulas} formula cell${skippedFormulas === 1 ? '' : 's'})`
     : ''

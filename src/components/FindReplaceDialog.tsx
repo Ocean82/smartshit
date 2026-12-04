@@ -4,6 +4,7 @@ import { useStore } from '@/store/useStore'
 import { useShallow } from 'zustand/react/shallow'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { cellToRef } from '@/engine/spreadsheet'
+import { resolveAiValue } from '@/lib/parseTypedValue'
 import { Search, Replace, X, ArrowDown, ArrowUp } from 'lucide-react'
 
 interface Props {
@@ -19,11 +20,12 @@ interface MatchResult {
 }
 
 export function FindReplaceDialog({ isOpen, onClose }: Props) {
-  const { getActiveSheet, getComputedValue, setCellValue, pushHistory, setSelection } = useStore(
+  const { getActiveSheet, getComputedValue, setCellValue, setCellFormat, pushHistory, setSelection } = useStore(
     useShallow((s) => ({
       getActiveSheet: s.getActiveSheet,
       getComputedValue: s.getComputedValue,
       setCellValue: s.setCellValue,
+      setCellFormat: s.setCellFormat,
       pushHistory: s.pushHistory,
       setSelection: s.setSelection,
     })),
@@ -139,6 +141,13 @@ export function FindReplaceDialog({ isOpen, onClose }: Props) {
     navigateToMatch(matches[prev])
   }, [matches, currentMatch, navigateToMatch])
 
+  /** Write replaced text the way typing would read it: `1x0` with `x` replaced by nothing is the number 10. */
+  const writeReplacement = useCallback((cellId: string, text: string) => {
+    const typed = resolveAiValue(text, getActiveSheet().cells[cellId]?.format?.numberFormat)
+    setCellValue(cellId, typed.value)
+    if (typed.numberFormat) setCellFormat(cellId, { numberFormat: typed.numberFormat })
+  }, [getActiveSheet, setCellValue, setCellFormat])
+
   const handleReplaceCurrent = useCallback(() => {
     if (currentMatch < 0 || !matches[currentMatch]) return
     const match = matches[currentMatch]
@@ -159,12 +168,12 @@ export function FindReplaceDialog({ isOpen, onClose }: Props) {
         : currentValue.replace(new RegExp(escapeRegex(findText), 'i'), replaceText)
     }
 
-    setCellValue(match.cellId, newValue || null)
+    writeReplacement(match.cellId, newValue)
     setReplaceCount(1)
 
     // Re-run search to update matches
     setTimeout(doSearch, 50)
-  }, [currentMatch, matches, findText, replaceText, caseSensitive, useRegex, pushHistory, setCellValue, doSearch])
+  }, [currentMatch, matches, findText, replaceText, caseSensitive, useRegex, pushHistory, writeReplacement, doSearch])
 
   const handleReplaceAll = useCallback(() => {
     if (matches.length === 0) return
@@ -183,14 +192,14 @@ export function FindReplaceDialog({ isOpen, onClose }: Props) {
       }
       const newValue = currentValue.replace(regex, replaceText)
       if (newValue !== currentValue) {
-        setCellValue(match.cellId, newValue || null)
+        writeReplacement(match.cellId, newValue)
         count++
       }
     }
 
     setReplaceCount(count)
     setTimeout(doSearch, 50)
-  }, [matches, findText, replaceText, caseSensitive, useRegex, pushHistory, setCellValue, doSearch])
+  }, [matches, findText, replaceText, caseSensitive, useRegex, pushHistory, writeReplacement, doSearch])
 
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Enter') {

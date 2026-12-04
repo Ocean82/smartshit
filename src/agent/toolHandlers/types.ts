@@ -5,6 +5,7 @@ import type { SheetData } from '@/types'
 import type { ExecutionContext, ExecutionResult } from '../executor'
 import { refToCell, cellToRef, letterToCol } from '@/engine/spreadsheet'
 import { findHeaderRow } from '@/lib/sheetSort'
+import { resolveAiValue } from '@/lib/parseTypedValue'
 
 export type { ExecutionContext, ExecutionResult }
 
@@ -35,6 +36,28 @@ export function applyBulk(ctx: ExecutionContext, updates: BulkUpdates): number {
       ctx.setCellValue(cellId, value, formula)
     }
   }
+  return count
+}
+
+/**
+ * `applyBulk` for values the assistant wrote: a string is read as if typed (`1,200`, `12%`,
+ * `2024-01-15` become values with a number format), so the same text never lands as text here
+ * and as a number when typed. A cell that already has a number format keeps it.
+ */
+export function applyBulkTyped(ctx: ExecutionContext, sheet: SheetData, updates: BulkUpdates): number {
+  const resolved: BulkUpdates = {}
+  const formats: Array<[string, string]> = []
+  for (const [cellId, update] of Object.entries(updates)) {
+    if (update.formula) {
+      resolved[cellId] = update
+      continue
+    }
+    const typed = resolveAiValue(update.value, sheet.cells[cellId]?.format?.numberFormat)
+    resolved[cellId] = { value: typed.value }
+    if (typed.numberFormat) formats.push([cellId, typed.numberFormat])
+  }
+  const count = applyBulk(ctx, resolved)
+  for (const [cellId, numberFormat] of formats) ctx.setCellFormat(cellId, { numberFormat })
   return count
 }
 

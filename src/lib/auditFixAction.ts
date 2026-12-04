@@ -21,9 +21,10 @@ export function buildAuditFixAction(
   scopeSource: ScopeSource,
 ): AgentAction | null {
   const cellUpdates: ScriptPatch['cellUpdates'] = {}
+  const formatUpdates: ScriptPatch['formatUpdates'] = {}
   const changes: CellChange[] = []
 
-  for (const { cellId, formula, value } of fixActions) {
+  for (const { cellId, formula, value, numberFormat } of fixActions) {
     const current = sheet.cells[cellId]
     if (formula) {
       const formulaStr = formula.startsWith('=') ? formula : `=${formula}`
@@ -43,12 +44,13 @@ export function buildAuditFixAction(
         newValue: value,
         oldFormula: current?.formula,
       })
+      if (numberFormat) formatUpdates[cellId] = { numberFormat }
     }
   }
 
   if (changes.length === 0) return null
 
-  const patch: ScriptPatch = { cellUpdates, formatUpdates: {}, rowDeletions: [], rowInsertions: [] }
+  const patch: ScriptPatch = { cellUpdates, formatUpdates, rowDeletions: [], rowInsertions: [] }
   return {
     id: uuid(),
     tool: 'execute_script',
@@ -98,7 +100,8 @@ export function stageAuditFix(finding: AuditFinding, state: AuditFixState): Stag
 
   const sheet = state.workbook.sheets.find((s) => s.id === state.activeSheetId) as SheetData | undefined
   if (!sheet) return { ok: false, message: 'The sheet is no longer open.' }
-  // Value writes must land in empty cells so a fix never silently overwrites data.
+  // Value writes must land in empty cells so a fix never silently overwrites data, unless the fix
+  // is marked `overwrite` (text converted to a number), which still never replaces a formula.
   const abort = getFixAbortReason(sheet, fixActions)
   if (abort) return { ok: false, message: abort }
 

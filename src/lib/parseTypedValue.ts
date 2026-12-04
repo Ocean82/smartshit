@@ -5,7 +5,8 @@
  * else stays text. One parser serves typing and pasting, so the same text
  * never becomes two different values.
  *
- * Month/day order is US (`1/15/2024`); a first part above 12 reads as day-first.
+ * Month/day order follows the browser's locale (`1/2/2024` is Jan 2 in en-US and 1 Feb in en-GB);
+ * a date that is impossible in that order is read in the other (`15/1/2024` is always Jan 15).
  * Year-less forms such as `3/4` or `1-2` stay text (they are usually ratios or
  * scores). A leading apostrophe forces text.
  */
@@ -33,6 +34,7 @@ const THOUSANDS_RE = /^([-+]?)(\d{1,3}(?:,\d{3})+)(\.\d+)?$/
 const PERCENT_RE = /^([-+]?)(\d+\.?\d*|\.\d+)\s*%$/
 const PAREN_NEGATIVE_RE = /^\((\d+\.?\d*|\.\d+|\d{1,3}(?:,\d{3})+(?:\.\d+)?)\)$/
 const SLASH_DATE_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/
+const YMD_SLASH_RE = /^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$/
 const ISO_DATE_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/
 const MONTH_FIRST_RE = /^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/
 const DAY_FIRST_RE = /^(\d{1,2})[\s-]([A-Za-z]{3,9})\.?[\s-],?\s*(\d{4}|\d{2})$/
@@ -52,10 +54,35 @@ function monthNumber(name: string): number | null {
   return lower === full.slice(0, lower.length) || (i === 8 && lower === 'sept') ? i + 1 : null
 }
 
-/** The serial and format when `text` is a whole date, or null. */
-export function parseDateText(text: string): { serial: number; numberFormat: string } | null {
+export type DateOrder = 'mdy' | 'dmy'
+
+let cachedOrder: DateOrder | null = null
+
+/** The day/month order of the user's locale, from the browser. Falls back to month first. */
+export function localeDateOrder(): DateOrder {
+  if (cachedOrder) return cachedOrder
+  let order: DateOrder = 'mdy'
+  try {
+    const locale = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-US'
+    const parts = new Intl.DateTimeFormat(locale).formatToParts(new Date(2000, 10, 25))
+    const names = parts.map((p) => p.type)
+    if (names.indexOf('day') < names.indexOf('month')) order = 'dmy'
+  } catch {
+    // Unknown locale: keep month first.
+  }
+  cachedOrder = order
+  return order
+}
+
+/** The serial and format when `text` is a whole date, or null. `order` decides `1/2/2024`. */
+export function parseDateText(text: string, order: DateOrder = localeDateOrder()): { serial: number; numberFormat: string } | null {
   const t = text.trim()
   let m = ISO_DATE_RE.exec(t)
+  if (m) {
+    const serial = toSerial(Number(m[1]), Number(m[2]), Number(m[3]))
+    return serial === null ? null : { serial, numberFormat: 'date-iso' }
+  }
+  m = YMD_SLASH_RE.exec(t)
   if (m) {
     const serial = toSerial(Number(m[1]), Number(m[2]), Number(m[3]))
     return serial === null ? null : { serial, numberFormat: 'date-iso' }
@@ -65,9 +92,13 @@ export function parseDateText(text: string): { serial: number; numberFormat: str
     const a = Number(m[1])
     const b = Number(m[2])
     const y = fullYear(m[3])
-    const dayFirst = a > 12 && b <= 12
-    const serial = dayFirst ? toSerial(y, b, a) : toSerial(y, a, b)
-    return serial === null ? null : { serial, numberFormat: dayFirst ? 'date-short-eu' : 'date' }
+    const monthFirst = toSerial(y, a, b)
+    const dayFirst = toSerial(y, b, a)
+    const [first, second] = order === 'dmy' ? ([dayFirst, monthFirst] as const) : ([monthFirst, dayFirst] as const)
+    const serial = first ?? second
+    if (serial === null) return null
+    const usedDayFirst = first !== null ? order === 'dmy' : order !== 'dmy'
+    return { serial, numberFormat: usedDayFirst ? 'date-short-eu' : 'date' }
   }
   m = MONTH_FIRST_RE.exec(t)
   if (m) {
@@ -101,7 +132,7 @@ function parseTime(t: string): TypedValue | null {
   return { value, numberFormat }
 }
 
-export function parseTypedValue(raw: string): TypedValue {
+export function parseTypedValue(raw: string, order?: DateOrder): TypedValue {
   if (raw === '') return { value: null }
   if (raw.startsWith("'")) return { value: raw.slice(1) }
   const t = raw.trim()
@@ -138,7 +169,7 @@ export function parseTypedValue(raw: string): TypedValue {
   m = PAREN_NEGATIVE_RE.exec(t)
   if (m) return { value: -num(m[1]) }
 
-  const date = parseDateText(t)
+  const date = parseDateText(t, order)
   if (date) return { value: date.serial, numberFormat: date.numberFormat }
 
   const time = parseTime(t)
@@ -152,9 +183,9 @@ export function parseTypedValue(raw: string): TypedValue {
  * `existingFormat`. A cell formatted as Text keeps exactly what was typed, and
  * a cell that already has a number format keeps it (the format is not replaced).
  */
-export function resolveTypedInput(raw: string, existingFormat?: string): TypedValue {
+export function resolveTypedInput(raw: string, existingFormat?: string, order?: DateOrder): TypedValue {
   if (existingFormat === 'text') return { value: raw === '' ? null : raw }
-  const typed = parseTypedValue(raw)
+  const typed = parseTypedValue(raw, order)
   return existingFormat ? { value: typed.value } : typed
 }
 
@@ -186,4 +217,16 @@ export function inheritFormulaFormat(formula: string, formatOf: (cellId: string)
   if (!m) return undefined
   const format = formatOf(m[1].replace(/\$/g, '').toUpperCase())
   return format && /^(date|time)/.test(format) ? format : undefined
+}
+
+/**
+ * A value the assistant (or a script) wrote. Numbers, booleans and null pass through. A string
+ * is read as if typed, so ``"1,200"``, ``"12%"`` and ``"2024-01-15"`` become values with a format,
+ * except digit strings that are identifiers: a leading zero (``"007"``, ``"02134"``) or 16 or more
+ * digits (card numbers lose precision as numbers) stay text.
+ */
+export function resolveAiValue(value: unknown, existingFormat?: string, order?: DateOrder): TypedValue {
+  if (typeof value !== 'string') return { value: (value ?? null) as TypedValue['value'] }
+  if (/^[+-]?0\d+$/.test(value.trim()) || /^\d{16,}$/.test(value.trim())) return { value }
+  return resolveTypedInput(value, existingFormat, order)
 }

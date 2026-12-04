@@ -87,6 +87,38 @@ const settled = (id: string) => () => {
 
 const TOTAL_FIX: FixWrite[] = [{ cellId: 'C1', formula: 'SUM(A1:B1)' }, { cellId: 'C2', value: 7 }]
 
+describe('convert-to-number fix (text replaced by a value and a format)', () => {
+  beforeEach(() => {
+    resetStore()
+    setAutoFixReserver(async () => ({ allowed: true, used: 1, limit: 3 }))
+    useStore.getState().setCellValue('A1', '1,200')
+  })
+  afterEach(() => setAutoFixReserver(null))
+  const CONVERT: FixWrite[] = [{ cellId: 'A1', value: 1200, numberFormat: 'number-int', overwrite: true }]
+
+  it('stages over an occupied text cell, and Apply writes the value and the format in one undo step', async () => {
+    const f = finding(CONVERT)
+    audit(f)
+    const id = stage(f)
+    expect(cells()['A1'].value).toBe('1,200')
+    const before = useStore.getState().undoStack.length
+    useStore.getState().applyAction(id)
+    await waitFor(settled(id))
+    expect(cells()['A1']).toMatchObject({ value: 1200, format: { numberFormat: 'number-int' } })
+    expect(useStore.getState().undoStack.length).toBe(before + 1)
+    useStore.getState().undo()
+    expect(cells()['A1'].value).toBe('1,200')
+    expect(cells()['A1'].format?.numberFormat).toBeUndefined()
+  })
+
+  it('refuses to overwrite a cell that now holds a formula', () => {
+    useStore.getState().setCellValue('A1', null, '=1+1')
+    const f = finding(CONVERT)
+    audit(f)
+    expect(stageAuditFix(f, useStore.getState())).toMatchObject({ ok: false })
+  })
+})
+
 describe('auditor fix goes through preview', () => {
   const reserve = vi.fn(async () => ({ allowed: true, used: 1, limit: 3 }))
 

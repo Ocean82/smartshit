@@ -19,7 +19,21 @@ describe('numbers-as-text rule', () => {
     const found = findingsOf(cells, RULE)
     expect(found).toHaveLength(1)
     expect(found[0].cells.map((c) => c.cellId)).toEqual(['A3', 'A6'])
-    expect(found[0].autoFixable).toBe(false)
+    expect(found[0].autoFixable).toBe(true)
+  })
+  it('offers a fix that converts each text number, in the column format', () => {
+    const cells = { ...fill('A', 1, 8, (r) => r * 10), A3: { value: '1,200' }, A6: { value: '(60)' }, A7: { value: '12%' } }
+    for (const id of ['A1', 'A2', 'A4', 'A5', 'A8']) (cells as Record<string, { value: unknown; format?: unknown }>)[id].format = { numberFormat: 'currency' }
+    const [f] = findingsOf(cells, RULE)
+    expect(f.fixActions).toEqual([
+      { cellId: 'A3', value: 1200, numberFormat: 'currency', overwrite: true },
+      { cellId: 'A6', value: -60, numberFormat: 'currency', overwrite: true },
+      { cellId: 'A7', value: 0.12, numberFormat: 'percent-int', overwrite: true },
+    ])
+  })
+  it('falls back to the format the text implies when the column has none', () => {
+    const cells = { ...fill('A', 1, 8, (r) => r * 10), A3: { value: '$5' } }
+    expect(findingsOf(cells, RULE)[0].fixActions).toEqual([{ cellId: 'A3', value: 5, numberFormat: 'currency-int', overwrite: true }])
   })
 
   it('ignores a text column and a header above numbers', () => {

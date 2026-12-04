@@ -12,7 +12,18 @@ describe('dates-as-text rule', () => {
     const [f] = findingsOf(cells, RULE)
     expect(f.cells.map((c) => c.cellId)).toEqual(['A5', 'A6'])
     expect(f.title).toBe('2 dates stored as text in column A')
-    expect(f.autoFixable).toBe(false)
+    expect(f.autoFixable).toBe(true)
+  })
+
+  it('offers a fix that converts each text date to a serial in the column format', () => {
+    const cells = { ...dates(4), A5: { value: '1/20/2024' }, A6: { value: 'Jan 21, 2024' }, A7: { value: '2024-01-22' } }
+    for (let r = 1; r <= 4; r++) (cells as Record<string, { value: unknown; format?: unknown }>)['A' + r].format = { numberFormat: 'date-iso' }
+    const [f] = findingsOf(cells, RULE)
+    expect(f.fixActions).toEqual([
+      { cellId: 'A5', value: 45311, numberFormat: 'date-iso', overwrite: true },
+      { cellId: 'A6', value: 45312, numberFormat: 'date-iso', overwrite: true },
+      { cellId: 'A7', value: 45313, numberFormat: 'date-iso', overwrite: true },
+    ])
   })
 
   it('ignores a column of plain text dates (nothing to compare with)', () => {
