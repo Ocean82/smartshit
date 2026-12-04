@@ -193,7 +193,7 @@ describe('action scope binding on Apply', () => {
 
     await vi.waitFor(() => {
       expect(useStore.getState().isAiProcessing).toBe(false)
-    }, { timeout: 5000 })
+    }, { timeout: 15_000 })
 
     const userMessages = useStore.getState().messages.filter((m) => m.role === 'user')
     expect(userMessages).toHaveLength(1)

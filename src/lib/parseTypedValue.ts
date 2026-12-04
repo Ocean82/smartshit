@@ -174,3 +174,16 @@ export function inferFormulaFormat(formula: string): string | undefined {
   const m = FORMULA_FORMAT_RE.exec(formula.trim())
   return m ? FORMULA_FORMATS[m[1].toUpperCase()] : undefined
 }
+
+const REF_OFFSET_RE = /^=\s*(\$?[A-Za-z]{1,3}\$?\d{1,7})\s*(?:[+-]\s*\d+(?:\.\d+)?)?\s*$/
+
+/**
+ * `=A1`, `=A1+30` and `=A1-7` show in the format of the date or time in A1, as Excel does.
+ * `formatOf` returns the number format of a cell by its A1 reference (without `$`).
+ */
+export function inheritFormulaFormat(formula: string, formatOf: (cellId: string) => string | undefined): string | undefined {
+  const m = REF_OFFSET_RE.exec(formula.trim())
+  if (!m) return undefined
+  const format = formatOf(m[1].replace(/\$/g, '').toUpperCase())
+  return format && /^(date|time)/.test(format) ? format : undefined
+}

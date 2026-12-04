@@ -11,7 +11,7 @@ import { replaceActiveToken } from '@/lib/formulaParse';
 import { MAX_ROWS, MAX_COLS } from './GridViewport';
 import { toggleAbsoluteAtCaret, tryPointArrow } from '@/lib/formulaPoint';
 import { buildMergeIndex } from '@/lib/merge';
-import { inferFormulaFormat, resolveTypedInput } from '@/lib/parseTypedValue';
+import { inferFormulaFormat, inheritFormulaFormat, resolveTypedInput } from '@/lib/parseTypedValue';
 
 interface EditingControllerConfig {
   setEditingCell: (id: string | null) => void;
@@ -40,8 +40,9 @@ export function commitActiveEdit() {
   if (val.startsWith('=')) {
     storeState.setCellValue(currentEditingCell, null, val);
     // =TODAY(), =DATE(...) and the like show as dates, as in Excel, unless the cell already has a format.
-    const formulaFormat = inferFormulaFormat(val);
-    if (formulaFormat && !storeState.getActiveSheet().cells[currentEditingCell]?.format?.numberFormat) {
+    const sheetCells = storeState.getActiveSheet().cells;
+    const formulaFormat = inferFormulaFormat(val) ?? inheritFormulaFormat(val, (id) => sheetCells[id]?.format?.numberFormat);
+    if (formulaFormat && !sheetCells[currentEditingCell]?.format?.numberFormat) {
       storeState.setCellFormat(currentEditingCell, { numberFormat: formulaFormat });
     }
   } else {

@@ -1,5 +1,7 @@
 # Cell entry and date arithmetic plan
 
+**Status: implemented.** Item 3 changed during the work: `TEXT` is overridden with SheetJS's formatter (`src/engine/textFunction.ts`); `TIME` (returned text) and `AGGREGATE` (missing) are overridden in `src/engine/gapFunctions.ts`. Formulas such as `=A1+30` also inherit the date format of `A1` on entry. Known limit: the engine gives custom functions no way to return a real error value, so an error from an override shows its code as text and `IFERROR` cannot catch it.
+
 Source: investigation of how typed and pasted values and date formulas behave. Conventions: Vitest only, no new dependencies, failing test first. Run `npx vitest run src/lib src/store src/auditor src/components scripts`, plus `npx vitest run --config vitest.integration.config.ts src/engine` for the engine changes, then `npx tsc --noEmit` and `npx eslint src`.
 
 ## 1. One parser for typed and pasted text

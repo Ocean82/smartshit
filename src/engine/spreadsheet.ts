@@ -10,7 +10,7 @@ import { expandNamedRangesInFormula } from '@/lib/namedRanges';
 
 import { colToLetter, letterToCol, tryCellToRef, cellToRef, refToCell } from '@/lib/cellRef';
 import { dateToSerial } from '@/lib/dateSerial';
-import { registerTextFunction } from './textFunction';
+import { registerEngineOverrides } from './gapFunctions';
 export { colToLetter, letterToCol, tryCellToRef, cellToRef, refToCell };
 
 export function computedValueToString(val: unknown): string {
@@ -66,7 +66,7 @@ export class SpreadsheetEngine {
     this._aiRegistry = aiRegistry ?? new AIFunctionRegistry();
     this._onnxInitOptions = onnxInitOptions;
     this.wb = new Workbook();
-    registerTextFunction(this.wb);
+    registerEngineOverrides(this.wb);
     this._disposeAIFunctions = registerBuiltinAIFunctions(this._aiRegistry);
     this._disposeOnnxFunction = initializeOnnxFunction(this._aiRegistry, this._onnxInitOptions);
     this.invalidateFunctionMap();
@@ -98,7 +98,7 @@ export class SpreadsheetEngine {
     this._aiRegistry = new AIFunctionRegistry();
     if (onCellUpdate) this._aiRegistry.setUpdateCallback(onCellUpdate);
     this.wb = new Workbook();
-    registerTextFunction(this.wb);
+    registerEngineOverrides(this.wb);
     this.sheetMapping.clear();
     this.namedRanges = [];
     this.sheetNamesById.clear();

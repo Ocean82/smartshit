@@ -96,7 +96,7 @@ Based on the documented categories and what's commonly used in Excel but NOT lis
 
 ## 4. Date/Time Specific Issues
 
-SmartSht works around #312 (Date to serial in the grid) and overrides the engine's `TEXT` with SheetJS's Excel formatter (`src/engine/textFunction.ts`), because the engine mishandled most date pictures.
+SmartSht works around #312 (Date to serial in the grid) and overrides three engine functions: `TEXT` with SheetJS's Excel formatter (`src/engine/textFunction.ts`), because the engine mishandled most date pictures, and `TIME` (returned text) and `AGGREGATE` (missing) in `src/engine/gapFunctions.ts`.
 
 Dates remain a high-risk area for SmartSht imports, with partial relief in 0.9.3:
 

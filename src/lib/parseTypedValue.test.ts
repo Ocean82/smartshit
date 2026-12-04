@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inferFormulaFormat, parseTypedValue } from './parseTypedValue'
+import { inferFormulaFormat, inheritFormulaFormat, parseTypedValue } from './parseTypedValue'
 
 const parse = (s: string) => parseTypedValue(s)
 const serial = (y: number, m: number, d: number) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000
@@ -103,5 +103,23 @@ describe('inferFormulaFormat', () => {
     expect(inferFormulaFormat('=YEAR(TODAY())')).toBeUndefined()
     expect(inferFormulaFormat('=A1+30')).toBeUndefined()
     expect(inferFormulaFormat('=TODAY()*2')).toBeUndefined()
+  })
+})
+
+describe('inheritFormulaFormat', () => {
+  const formats: Record<string, string> = { A1: 'date-iso', B1: 'time', C1: 'currency', D1: '' }
+  const formatOf = (id: string) => formats[id]
+  it('takes the date or time format of the referenced cell, with or without an offset', () => {
+    expect(inheritFormulaFormat('=A1', formatOf)).toBe('date-iso')
+    expect(inheritFormulaFormat('=a1+30', formatOf)).toBe('date-iso')
+    expect(inheritFormulaFormat('=$A$1 - 7', formatOf)).toBe('date-iso')
+    expect(inheritFormulaFormat('=B1+0.5', formatOf)).toBe('time')
+  })
+  it('ignores other formats, other cells and anything more complex', () => {
+    expect(inheritFormulaFormat('=C1+1', formatOf)).toBeUndefined()
+    expect(inheritFormulaFormat('=D1', formatOf)).toBeUndefined()
+    expect(inheritFormulaFormat('=Z9', formatOf)).toBeUndefined()
+    expect(inheritFormulaFormat('=A1*2', formatOf)).toBeUndefined()
+    expect(inheritFormulaFormat('=A1+B1', formatOf)).toBeUndefined()
   })
 })

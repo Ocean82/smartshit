@@ -26,5 +26,6 @@ describe('source encoding', () => {
       return fs.existsSync(full) && MOJIBAKE.test(fs.readFileSync(full, 'utf8'))
     })
     expect(offenders).toEqual([])
-  })
+    // Reads every tracked text file, so it can pass 5 s on a busy machine.
+  }, 30_000)
 })
