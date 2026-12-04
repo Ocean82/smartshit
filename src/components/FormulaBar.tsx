@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FormulaBar — Dedicated formula/cell reference bar above the spreadsheet grid.
  *
  * Pattern inspired by Univer's FormulaBar: cell name box + formula editor.
@@ -16,6 +16,7 @@ import { X, Check, FunctionSquare, ChevronDown, ChevronUp } from 'lucide-react';
 import { cancelActiveEdit, commitActiveEdit } from '@/components/grid/EditingController';
 import { MAX_ROWS, MAX_COLS } from '@/components/grid/GridViewport';
 import { toggleAbsoluteAtCaret } from '@/lib/formulaPoint';
+import { replaceActiveToken } from '@/lib/formulaParse';
 import { FormulaTextMirror } from '@/components/grid/FormulaTextMirror';
 import { BAR_EDITOR_TYPE } from '@/components/grid/editorMetrics';
 import { cellEditText } from '@/lib/parseTypedValue';
@@ -145,29 +146,48 @@ export function FormulaBar() {
     }
   }, [handleNameBoxSubmit]);
 
+  // Remember the caret of the editor that had focus, so the insert lands where the user was typing.
+  const insertCaretRef = useRef<number | null>(null);
+  const openInsertFn = useCallback(() => {
+    const a = document.activeElement;
+    const inEditor = (a instanceof HTMLTextAreaElement || a instanceof HTMLInputElement)
+      && a.matches('[data-formula-bar-input], [data-cell-editor]');
+    insertCaretRef.current = inEditor ? a.selectionStart : null;
+    setShowInsertFn(true);
+  }, []);
+
   // Shift+F3 opens Insert Function (Excel's shortcut).
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'F3' && e.shiftKey) { e.preventDefault(); setShowInsertFn(true); }
+      if (e.key === 'F3' && e.shiftKey) { e.preventDefault(); openInsertFn(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [openInsertFn]);
 
-  // Put a function opener or a full example into the selected cell and keep editing it.
+  // Put a function opener (at the caret) or a full example (replacing the cell text) into the
+  // selected cell and keep editing it.
   const handleInsertFunction = useCallback((text: string, kind: 'function' | 'example') => {
     const st = useStore.getState();
     const sel = st.selection;
     if (!sel) return;
     const current = st.editingCell ? st.editValue : '';
     if (!st.editingCell) st.setEditingCell(refToCell(sel.startRow, sel.startCol));
-    // An opener extends a formula being typed; an example replaces it.
-    st.setEditValue(kind === 'function' && current.startsWith('=') ? current + text.slice(1) : text);
+    let next = text;
+    let caret = text.length;
+    if (kind === 'function' && current.startsWith('=')) {
+      const at = Math.min(insertCaretRef.current ?? current.length, current.length);
+      // Completes a half-typed name ("=SU" + SUM -> "=SUM("), otherwise inserts at the caret.
+      const head = replaceActiveToken(current.slice(0, at), text.slice(1, -1));
+      next = head + current.slice(at);
+      caret = head.length;
+    }
+    st.setEditValue(next);
     setTimeout(() => {
       const el = inputRef.current;
       if (!el) return;
       el.focus();
-      el.setSelectionRange(el.value.length, el.value.length);
+      el.setSelectionRange(caret, caret);
     }, 0);
   }, []);
   return (
@@ -242,7 +262,7 @@ export function FormulaBar() {
         <button
           type="button"
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => setShowInsertFn(true)}
+          onClick={openInsertFn}
           className="p-1 rounded transition-colors"
           style={{ color: 'var(--accent-600)' }}
           title="Insert function (Shift+F3)"

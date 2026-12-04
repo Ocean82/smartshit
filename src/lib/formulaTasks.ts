@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Task-based formula finder for the Insert Function dialog.
  * Users describe what they want ("count cells that match"), we point at the function.
  * `{range}` in an example is replaced by the current selection (or a sample range).

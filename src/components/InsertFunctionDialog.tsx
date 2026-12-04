@@ -1,4 +1,4 @@
-﻿/**
+/**
  * InsertFunctionDialog — the fx button's "Insert Function" dialog.
  *
  * Layout follows Excel's: search box, category dropdown, function list, and a
@@ -10,6 +10,8 @@ import { X, Search } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { CORE_FUNCTIONS, EXTENDED_FUNCTIONS, mergeFunctionSources, type FunctionInfo } from '@/engine/functionCatalog'
+import { localizeFormula } from '@/lib/formulaLocale'
+import { localFunctionName } from '@/lib/functionNames'
 import { FORMULA_TASKS, searchTasks, fillExample, type FormulaTask } from '@/lib/formulaTasks'
 
 interface Props {
@@ -54,7 +56,7 @@ export function InsertFunctionDialog({ open, onClose, onInsert, selectionRef }: 
     const q = query.trim().toLowerCase()
     const tasks: Item[] = (q ? searchTasks(q).map((m) => m.task) : FORMULA_TASKS).map((task) => ({ kind: 'task', task }))
     const fns: Item[] = functions
-      .filter((f) => !q || f.name.toLowerCase().includes(q) || f.description.toLowerCase().includes(q))
+      .filter((f) => !q || f.name.toLowerCase().includes(q) || localFunctionName(f.name).toLowerCase().includes(q) || f.description.toLowerCase().includes(q))
       .sort((a, b) => {
         const ap = q && a.name.toLowerCase().startsWith(q) ? 0 : 1
         const bp = q && b.name.toLowerCase().startsWith(q) ? 0 : 1
@@ -76,12 +78,12 @@ export function InsertFunctionDialog({ open, onClose, onInsert, selectionRef }: 
 
   const insertFunction = () => {
     if (!selectedFn) return
-    onInsert(`=${selectedFn.name}(`, 'function')
+    onInsert(`=${localFunctionName(selectedFn.name)}(`, 'function')
     onClose()
   }
   const insertExample = () => {
     if (selected?.kind !== 'task') return
-    onInsert(fillExample(selected.task.example, selectionRef), 'example')
+    onInsert(localizeFormula(fillExample(selected.task.example, selectionRef)), 'example')
     onClose()
   }
 
@@ -173,7 +175,7 @@ export function InsertFunctionDialog({ open, onClose, onInsert, selectionRef }: 
             )}
             {items.map((item, i) => {
               const active = i === index
-              const label = item.kind === 'task' ? item.task.goal : item.fn.name
+              const label = item.kind === 'task' ? item.task.goal : localFunctionName(item.fn.name)
               return (
                 <div
                   key={item.kind === 'task' ? `t:${item.task.goal}` : `f:${item.fn.name}`}
@@ -196,17 +198,17 @@ export function InsertFunctionDialog({ open, onClose, onInsert, selectionRef }: 
             {selected?.kind === 'task' && (
               <>
                 <p className="font-semibold">{selected.task.goal}</p>
-                <p style={{ color: 'var(--ink-secondary)' }}>Use <span className="font-mono font-semibold">{selected.task.fn}</span></p>
+                <p style={{ color: 'var(--ink-secondary)' }}>Use <span className="font-mono font-semibold">{localFunctionName(selected.task.fn)}</span></p>
                 <div className="font-mono text-[11px] p-2 rounded-lg border break-all" style={{ ...border, background: 'var(--neutral-50, transparent)' }}>
-                  {fillExample(selected.task.example, selectionRef)}
+                  {localizeFormula(fillExample(selected.task.example, selectionRef))}
                 </div>
                 {selected.task.note && <p style={{ color: 'var(--ink-secondary)' }}>{selected.task.note}</p>}
               </>
             )}
             {selectedFn && (
               <div className="space-y-1">
-                {selected?.kind === 'fn' && <p className="font-semibold font-mono">{selectedFn.name}</p>}
-                <p className="font-mono text-[11px] break-all">{selectedFn.syntax}</p>
+                {selected?.kind === 'fn' && <p className="font-semibold font-mono">{localFunctionName(selectedFn.name)}</p>}
+                <p className="font-mono text-[11px] break-all">{localizeFormula(selectedFn.syntax)}</p>
                 <p style={{ color: 'var(--ink-secondary)' }}>{selectedFn.description}</p>
               </div>
             )}
