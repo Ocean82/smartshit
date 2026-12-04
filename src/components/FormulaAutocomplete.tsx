@@ -6,6 +6,7 @@ import { activeCall } from '@/lib/formulaPoint';
 import { clampFixedPopup, resolveViewportBounds, sameChartBounds } from '@/lib/chartLayout';
 import { localizeFormula } from '@/lib/formulaLocale';
 import { userLocale, decimalMarkOf } from '@/lib/userLocale';
+import { englishFunctionName, localFunctionName } from '@/lib/functionNames';
 
 interface Props {
   visible: boolean;
@@ -15,7 +16,10 @@ interface Props {
 }
 
 interface FunctionEntry {
+  /** The name in the user's language (the English one where there is no translation). */
   name: string;
+  /** The English name, which is what is stored. */
+  english: string;
   description: string;
   category: string;
   syntax: string;
@@ -42,7 +46,7 @@ export function FormulaAutocomplete({ visible, editValue, onSelect, position }: 
   const listRef = useRef<HTMLDivElement>(null);
 
   const allFunctions = useMemo<FunctionEntry[]>(
-    () => engine?.getFunctionList() ?? [],
+    () => (engine?.getFunctionList() ?? []).map((fn) => ({ ...fn, english: fn.name, name: localFunctionName(fn.name) })),
     [engine],
   );
 
@@ -51,7 +55,11 @@ export function FormulaAutocomplete({ visible, editValue, onSelect, position }: 
     if (!tok) return { token: '', filtered: [] };
 
     const scored = allFunctions
-      .map((fn) => ({ fn, score: scoreMatch(fn.name, tok) }))
+      // Match the name in the user's language, or the English one (so SUM still finds SUMME).
+      .map((fn) => {
+        const local = scoreMatch(fn.name, tok);
+        return { fn, score: local >= 0 ? local : scoreMatch(fn.english.toUpperCase(), tok) };
+      })
       .filter(({ score }) => score >= 0)
       .sort((a, b) => a.score - b.score || a.fn.name.localeCompare(b.fn.name))
       .slice(0, 12)
@@ -121,7 +129,8 @@ export function FormulaAutocomplete({ visible, editValue, onSelect, position }: 
   const hint = useMemo(() => {
     if (!visible || filtered.length > 0) return null;
     const call = activeCall(editValue);
-    const fn = call && allFunctions.find((f) => f.name.toUpperCase() === call.name);
+    const english = call ? englishFunctionName(call.name) : '';
+    const fn = call && allFunctions.find((f) => f.english.toUpperCase() === english);
     return call && fn ? { fn, argIndex: call.argIndex } : null;
   }, [visible, filtered.length, editValue, allFunctions]);
   if (hint) {
@@ -134,7 +143,7 @@ export function FormulaAutocomplete({ visible, editValue, onSelect, position }: 
         style={{ top: position.top, left: position.left }}
         role="tooltip"
       >
-        {hint.fn.syntax.slice(0, open + 1)}
+        {hint.fn.name}(
         {args.map((a, i) => (
           <span key={i}>
             {i > 0 && (decimalMarkOf(userLocale()) === ',' ? '; ' : ', ')}

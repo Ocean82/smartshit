@@ -4,6 +4,8 @@ import { createEmptyWorkbook } from '@/engine/spreadsheet'
 import { commitActiveEdit } from '@/components/grid/EditingController'
 import { cellEditText } from '@/lib/parseTypedValue'
 import { setUserLocale } from '@/lib/userLocale'
+import { registerFunctionNames, clearFunctionNames } from '@/lib/functionNames'
+import german from '@/data/functionNames/de.json'
 
 const cell = (id: string) => useStore.getState().getActiveSheet().cells[id]
 const type = (id: string, text: string) => {
@@ -172,5 +174,42 @@ describe('an English-locale user', () => {
   it('is not affected by semicolons or decimal commas in formulas', () => {
     type('A1', '=SUM(1,5)')
     expect(cell('A1').formula).toBe('=SUM(1,5)')
+  })
+})
+
+describe('a German user writing German function names', () => {
+  beforeEach(() => {
+    setUserLocale('de-DE')
+    registerFunctionNames('de', german)
+  })
+  afterEach(() => clearFunctionNames())
+
+  it('stores the English name, shows the German one, and reopening changes nothing', () => {
+    useStore.getState().setCellValue('A1', 10)
+    type('B1', '=SUMME(A1;2,5)')
+    type('B2', '=WENN(A1>5;"hoch";"tief")')
+    type('B3', '=summe(A1,A1)')
+    type('B4', '=SUM(A1,1.5)')
+    expect(cell('B1').formula).toBe('=SUM(A1,2.5)')
+    expect(cell('B2').formula).toBe('=IF(A1>5,"hoch","tief")')
+    expect(cell('B3').formula).toBe('=SUM(A1,A1)')
+    expect(cell('B4').formula).toBe('=SUM(A1,1.5)')
+    expect(cellEditText(cell('B1'))).toBe('=SUMME(A1;2,5)')
+    expect(cellEditText(cell('B2'))).toBe('=WENN(A1>5;"hoch";"tief")')
+    type('B1', cellEditText(cell('B1')))
+    expect(cell('B1').formula).toBe('=SUM(A1,2.5)')
+  })
+
+  it('gets a date format from =HEUTE()+30 as from =TODAY()+30', () => {
+    type('C1', '=HEUTE()+30')
+    expect(cell('C1').format?.numberFormat).toBe('date')
+  })
+
+  it('pastes a German formula as a real formula', async () => {
+    vi.stubGlobal('navigator', { clipboard: { readText: async () => '=SUMME(B1;2,5)\t=WENN(A1;WAHR;FALSCH)' } })
+    await useStore.getState().pasteFromClipboard()
+    vi.unstubAllGlobals()
+    expect(cell('A1').formula).toBe('=SUM(B1,2.5)')
+    expect(cell('B1').formula).toBe('=IF(A1,TRUE,FALSE)')
   })
 })

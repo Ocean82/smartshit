@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { replaceActiveToken } from './formulaParse';
+import { extractActiveToken, replaceActiveToken } from './formulaParse';
 
 describe('replaceActiveToken', () => {
   it('replaces only the trailing function token, keeping the prefix', () => {
@@ -12,5 +12,13 @@ describe('replaceActiveToken', () => {
   it('falls back to =NAME( when there is no active token', () => {
     expect(replaceActiveToken('=', 'SUM')).toBe('=SUM(');
     expect(replaceActiveToken('=SUM(', 'IF')).toBe('=SUM(IF(');
+  });
+});
+
+describe('extractActiveToken with non-English names', () => {
+  it('reads a name written in another alphabet', () => {
+    expect(extractActiveToken('=СУМ')).toBe('СУМ');
+    expect(extractActiveToken('=SUMME(A1;ŚRED')).toBe('ŚRED');
+    expect(replaceActiveToken('=ЕСЛИ(A1;СУМ', 'СУММ')).toBe('=ЕСЛИ(A1;СУММ(');
   });
 });

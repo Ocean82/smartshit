@@ -109,3 +109,13 @@ describe('activeCall and insertPointRef where the decimal is a comma', () => {
     expect(activeCall('=SUM(A1;')).toEqual({ name: 'SUM', argIndex: 0 });
   });
 });
+
+describe('function names in other alphabets', () => {
+  afterEach(() => setUserLocale(null));
+
+  it('finds the open call by a Cyrillic or accented name', () => {
+    setUserLocale('ru-RU');
+    expect(activeCall('=СУММ(A1;')).toEqual({ name: 'СУММ', argIndex: 1 });
+    expect(activeCall('=ŚREDNIA(A1;B1;')).toEqual({ name: 'ŚREDNIA', argIndex: 2 });
+  });
+});

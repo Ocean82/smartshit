@@ -134,7 +134,7 @@ export function activeCall(value: string): { name: string; argIndex: number } | 
     const ch = value[i];
     if (ch === '"') inStr = !inStr;
     else if (inStr) continue;
-    else if (ch === '(') stack.push({ name: value.slice(0, i).match(/([A-Za-z_][A-Za-z0-9_.]*)$/)?.[1].toUpperCase() ?? '', arg: 0 });
+    else if (ch === '(') stack.push({ name: value.slice(0, i).match(/([\p{L}_][\p{L}\p{N}_.]*)$/u)?.[1].toUpperCase() ?? '', arg: 0 });
     else if (ch === ')') stack.pop();
     else if (stack.length && isArgSeparator(value, i, commaDecimal)) stack[stack.length - 1].arg++;
   }

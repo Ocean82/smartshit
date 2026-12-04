@@ -17,6 +17,7 @@ import { buildPersistenceSnapshot } from '@/lib/fileWorkbooks'
 import { flushSave, isCloudConfigured } from '@/lib/cloudSync'
 import { migrateLegacyStorageKeys } from '@/lib/storageKeys'
 import { initErrorReporting } from '@/lib/errorReporting'
+import { loadFunctionNames } from '@/lib/functionNames'
 
 // Arms the bounded 8 s `pending` auth timer (no-op in dev builds without a Clerk key).
 initServerAccess()
@@ -133,19 +134,24 @@ const sharedMatch = window.location.pathname.match(/^\/shared\/([a-f0-9-]+)$/i)
 if (!sharedMatch) {
   void hydrated.then(() => importSharedCopy((wb, meta) => useStore.getState().importWorkbook(wb, meta)))
 }
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary scope="SmartSht">
-      {sharedMatch ? (
-        <SharedView token={sharedMatch[1]} />
-      ) : (
-        <AuthProvider>
-          <ClerkUserSync />
-          <AutoFixGateSync />
-          <App />
-          <SignInDialog />
-        </AuthProvider>
-      )}
-    </ErrorBoundary>
-  </StrictMode>,
-)
+// The user's function-name table (SUMME for SUM in German) loads before the first render, so formulas
+// never flash in English. English and unsupported languages resolve at once.
+function renderApp() {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary scope="SmartSht">
+        {sharedMatch ? (
+          <SharedView token={sharedMatch[1]} />
+        ) : (
+          <AuthProvider>
+            <ClerkUserSync />
+            <AutoFixGateSync />
+            <App />
+            <SignInDialog />
+          </AuthProvider>
+        )}
+      </ErrorBoundary>
+    </StrictMode>,
+  )
+}
+void loadFunctionNames().catch(() => undefined).then(renderApp)
