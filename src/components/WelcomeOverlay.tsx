@@ -30,33 +30,33 @@ export function WelcomeOverlay({ onOpenTemplates }: WelcomeOverlayProps) {
   const steps = [
     {
       icon: <img src={assetUrl('logo.png')} alt="smartsh!t" className="w-16 h-16 object-contain" />,
-      title: 'Welcome to smartsh!t',
+      title: 'A second set of eyes for your spreadsheet',
       description:
-        'A spreadsheet that listens. Tell the assistant what you want to track — budgets, expenses, inventory — and it builds it for you.',
+        'Keep working in Excel or Google Sheets. Bring a file here to check it before you share it. Your original is never changed.',
     },
     {
       icon: <Shield size={40} className="text-emerald-600" />,
-      title: 'The Auditor catches mistakes others miss',
+      title: 'The Auditor flags possible issues',
       description:
-        'Import any spreadsheet and the Auditor instantly flags formula errors, skipped cells in SUMs, inconsistent columns, and outliers — before they cost you money.',
+        'Import a workbook and the Auditor points to skipped cells in SUMs, inconsistent columns, formula errors, and outliers. Each one needs your judgment, since a flagged cell is not always a mistake.',
     },
     {
       icon: <MessageSquare size={40} className="text-blue-600" />,
-      title: 'Chat first, formulas never',
+      title: 'Ask what a cell means',
       description:
-        'Say things like "Build a monthly budget" or "Why am I overspending on food?" The assistant explains everything in plain English.',
-    },
-    {
-      icon: <LayoutTemplate size={40} className="text-violet-600" />,
-      title: 'Templates for real life',
-      description:
-        'Monthly budgets, expense reports, invoices, and sales trackers — one click to get started, then customize by chatting.',
+        'Ask "What does this formula do?" or "Why was B11 flagged?" and get a plain-English answer. A question sends a summary of nearby cells to the AI.',
     },
     {
       icon: <Zap size={40} className="text-amber-500" />,
       title: 'Preview before changes',
       description:
-        'Preview is the default: approve or reject the diff. Auto applies low-risk edits immediately, with undo.',
+        'Suggested fixes are previewed first: approve or reject the diff. Auto applies low-risk edits immediately, with undo.',
+    },
+    {
+      icon: <LayoutTemplate size={40} className="text-violet-600" />,
+      title: 'Need a new sheet?',
+      description:
+        'There is a built-in editor and templates for budgets, expense reports, invoices, and trackers when you want to start something quickly.',
     },
   ]
 
