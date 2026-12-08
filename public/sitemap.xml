@@ -3,41 +3,41 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://smartsht.com/</loc>
-    <lastmod>2026-11-21</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://smartsht.com/og-image.png</image:loc>
-      <image:title>smartsht AI spreadsheet interface</image:title>
-      <image:caption>AI-powered spreadsheet with natural language chat panel showing budget creation</image:caption>
+      <image:title>smartsht Auditor panel with a health score</image:title>
+      <image:caption>The smartsht Auditor beside a budget sheet, listing possible formula issues</image:caption>
     </image:image>
     <image:image>
       <image:loc>https://smartsht.com/screenshot.png</image:loc>
-      <image:title>smartsht spreadsheet with formulas and conditional formatting</image:title>
-      <image:caption>Full spreadsheet view with AI chat panel open, monthly budget with formulas</image:caption>
+      <image:title>smartsht review of an Excel budget</image:title>
+      <image:caption>A budget sheet with the Auditor panel open, showing a score of 88 out of 100</image:caption>
     </image:image>
   </url>
   <url>
     <loc>https://smartsht.com/excel-alternative</loc>
-    <lastmod>2026-11-21</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://smartsht.com/formula-auditor</loc>
-    <lastmod>2026-11-21</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://smartsht.com/bank-csv-categorizer</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://smartsht.com/spreadsheet-templates</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
