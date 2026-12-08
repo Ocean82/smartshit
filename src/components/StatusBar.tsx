@@ -200,7 +200,7 @@ export function StatusBar() {
             title="Open the Auditor panel"
           >
             <ShieldCheck size={11} />
-            <span>{auditIssueCount === 0 ? 'No issues' : `${auditIssueCount} issue${auditIssueCount === 1 ? '' : 's'}`}</span>
+            <span>{auditIssueCount === 0 ? 'Nothing flagged' : `${auditIssueCount} possible issue${auditIssueCount === 1 ? '' : 's'}`}</span>
           </button>
         </>
       )}

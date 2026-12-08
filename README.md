@@ -38,7 +38,7 @@ Import a workbook (.xlsx, .xls or CSV; for Google Sheets, download as .xlsx firs
 
 ## Screenshots
 
-![smartsh!t — AI-powered spreadsheet understanding](docs/images/smartshit-screenshot.png)
+![smartsh!t — the Auditor panel beside a budget sheet](docs/images/smartshit-screenshot.png)
 
 Import a budget → the auditor flags a formula that skips a cell → the AI explains what your spreadsheet is tracking and where the risk is.
 

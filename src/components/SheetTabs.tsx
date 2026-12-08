@@ -17,7 +17,7 @@ export function auditBadgeColor(score: number, stale: boolean): string {
 
 export function auditBadgeTitle(result: AuditResult, stale: boolean): string {
   const issues = result.findings.length
-  return `Audit score ${result.score}/100 · ${issues} issue${issues === 1 ? '' : 's'}${stale ? ' · stale' : ''}`
+  return `Audit score ${result.score}/100 · ${issues} possible issue${issues === 1 ? '' : 's'}${stale ? ' · stale' : ''}`
 }
 
 export function SheetTabs() {

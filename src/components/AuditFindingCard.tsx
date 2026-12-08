@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight, ChevronDown, Wrench, ExternalLink, EyeOff, Copy, Check } from 'lucide-react'
 import type { AuditFinding } from '@/auditor/types'
+import { colToLetter } from '@/lib/cellRef'
 import { AuditBadge } from './AuditBadge'
 
 interface AuditFindingCardProps {
@@ -11,11 +12,78 @@ interface AuditFindingCardProps {
   onDismiss?: (finding: AuditFinding) => void
   /** The formula now in a cell, so a suggestion can be shown beside what it replaces. */
   getCurrentFormula?: (cellId: string) => string | undefined
+  /** Displayed value of a cell, so the card can show what surrounds the flagged one. */
+  getCellText?: (row: number, col: number) => string
+}
+
+const CONTEXT_ROWS = 2
+const CONTEXT_COLS = 1
+const MAX_CONTEXT_CHARS = 14
+
+/** The flagged cell with the rows and columns around it, flagged cells highlighted. */
+function FindingNeighborhood({
+  finding,
+  getCellText,
+}: {
+  finding: AuditFinding
+  getCellText: (row: number, col: number) => string
+}) {
+  const focus = finding.cells[0]
+  if (!focus) return null
+  const flagged = new Set(finding.cells.map((c) => `${c.row},${c.col}`))
+  const rows: number[] = []
+  for (let r = Math.max(0, focus.row - CONTEXT_ROWS); r <= focus.row + CONTEXT_ROWS; r++) rows.push(r)
+  const cols: number[] = []
+  for (let c = Math.max(0, focus.col - CONTEXT_COLS); c <= focus.col + CONTEXT_COLS; c++) cols.push(c)
+  return (
+    <div className="px-1">
+      <span className="text-[9px] font-bold uppercase tracking-widest block mb-1" style={{ color: 'var(--ink-muted)' }}>
+        Around {focus.cellId}
+      </span>
+      <table className="w-full border-collapse text-[10px] font-mono" aria-label={`Cells around ${focus.cellId}`}>
+        <thead>
+          <tr>
+            <th className="w-6" />
+            {cols.map((c) => (
+              <th key={c} scope="col" className="px-1 py-0.5 font-semibold text-left" style={{ color: 'var(--ink-muted)' }}>
+                {colToLetter(c)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r}>
+              <th scope="row" className="px-1 py-0.5 font-semibold text-right" style={{ color: 'var(--ink-muted)' }}>{r + 1}</th>
+              {cols.map((c) => {
+                const text = getCellText(r, c)
+                const isFlagged = flagged.has(`${r},${c}`)
+                return (
+                  <td
+                    key={c}
+                    className="px-1 py-0.5 border truncate max-w-[84px]"
+                    style={{
+                      borderColor: isFlagged ? 'var(--accent-500)' : 'var(--neutral-200)',
+                      background: isFlagged ? 'var(--accent-50)' : 'var(--surface-panel)',
+                      color: 'var(--ink-primary)',
+                    }}
+                    title={text || undefined}
+                  >
+                    {text.length > MAX_CONTEXT_CHARS ? `${text.slice(0, MAX_CONTEXT_CHARS - 1)}…` : text}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 
 const MAX_SUGGESTED_FORMULAS = 3
 
-export function AuditFindingCard({ finding, onCellNavigate, onFix, onDismiss, getCurrentFormula }: AuditFindingCardProps) {
+export function AuditFindingCard({ finding, onCellNavigate, onFix, onDismiss, getCurrentFormula, getCellText }: AuditFindingCardProps) {
   const [expanded, setExpanded] = useState(false)
   const [copiedCell, setCopiedCell] = useState<string | null>(null)
   // Formula fixes only. Value fixes (text to number) have nothing to paste back.
@@ -85,6 +153,7 @@ export function AuditFindingCard({ finding, onCellNavigate, onFix, onDismiss, ge
             </div>
           )}
 
+          {getCellText && <FindingNeighborhood finding={finding} getCellText={getCellText} />}
           {suggestedFormulas.length > 0 && (
             <div className="space-y-2 px-1">
               <span className="text-[9px] font-bold uppercase tracking-widest block" style={{ color: 'var(--ink-muted)' }}>

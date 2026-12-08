@@ -38,7 +38,7 @@ describe('audit badge helpers', () => {
   })
 
   it('describes the score, issue count, and staleness', () => {
-    expect(auditBadgeTitle(result(87, 2), false)).toBe('Audit score 87/100 · 2 issues')
-    expect(auditBadgeTitle(result(100, 1), true)).toBe('Audit score 100/100 · 1 issue · stale')
+    expect(auditBadgeTitle(result(87, 2), false)).toBe('Audit score 87/100 · 2 possible issues')
+    expect(auditBadgeTitle(result(100, 1), true)).toBe('Audit score 100/100 · 1 possible issue · stale')
   })
 })

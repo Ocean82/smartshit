@@ -199,7 +199,7 @@ export function runAudit(
 
   let summary: string
   if (findings.length === 0) {
-    summary = 'No issues found. Your spreadsheet looks clean. ✅'
+    summary = 'Nothing flagged. These checks found no possible issues, which does not guarantee the sheet is correct.'
   } else if (critCount > 0) {
     summary = `Found ${findings.length} possible issue${findings.length > 1 ? 's' : ''} including ${critCount} critical. Immediate attention recommended. 🔴`
   } else if (highCount > 0) {

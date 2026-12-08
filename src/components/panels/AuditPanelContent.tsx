@@ -103,6 +103,10 @@ export function AuditPanelContent() {
     useStore.getState().setSelection({ startRow: row, startCol: col, endRow: row, endCol: col })
   }, [])
 
+  const getCellText = useCallback((row: number, col: number) => {
+    return String(useStore.getState().getComputedValue(row, col) ?? '')
+  }, [])
+
   const handleFix = useCallback((finding: AuditFinding) => {
     // Early hint from the cached count; the server still decides on Apply,
     // which is where the free allowance is actually taken.
@@ -376,6 +380,7 @@ export function AuditPanelContent() {
             onFix={handleFix}
             onDismiss={dismissAuditFinding}
             getCurrentFormula={(cellId) => activeSheet?.cells[cellId]?.formula}
+            getCellText={getCellText}
           />
         ))}
 

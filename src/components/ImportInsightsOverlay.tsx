@@ -296,7 +296,7 @@ export function ImportInsightsOverlay() {
               <div className="flex items-center gap-2">
                 <ShieldCheck size={13} className={hasCriticalIssues ? 'text-red-500' : 'text-amber-500'} />
                 <span className={`text-xs font-medium ${hasCriticalIssues ? 'text-red-700' : 'text-amber-700'}`}>
-                  {auditIssueCount} issue{auditIssueCount === 1 ? '' : 's'} found
+                  {auditIssueCount} possible issue{auditIssueCount === 1 ? '' : 's'} found
                   {hasCriticalIssues ? ' (critical)' : ''}
                 </span>
               </div>
@@ -381,7 +381,7 @@ export function ImportInsightsOverlay() {
               ? 'Stays open until dismissed'
               : canAutoDismiss
                 ? 'Auto-dismisses in 30s'
-                : 'Checking for issues…'}
+                : 'Checking for possible issues…'}
           </span>
         </div>
       </div>

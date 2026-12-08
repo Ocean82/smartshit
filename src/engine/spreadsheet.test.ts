@@ -129,7 +129,7 @@ describe('getComputedValue surfaces real formula errors', () => {
 
     expect(errorFindings).toHaveLength(2)
     expect(result.score).toBeLessThan(100)
-    expect(result.summary).not.toContain('No issues found')
+    expect(result.summary).not.toContain('Nothing flagged')
     engine.destroy()
   })
 })
