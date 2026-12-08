@@ -1,47 +1,47 @@
 ---
-title: "Free Excel Alternative and Google Sheets Alternative | smartsh!t"
-description: "A free Excel alternative and Google Sheets alternative. Open .xlsx files, build budgets in plain English, and keep the workbook in your browser. No credit card."
+title: "Check Excel and Google Sheets Files | smartsh!t"
+description: "How smartsh!t works alongside Excel and Google Sheets: check a workbook for formula issues, share a review report, and keep your original file untouched."
 image: "https://smartsht.com/og-image.png"
 ---
 
 [← Back to smartsht.com](https://smartsht.com/)
 
-# Excel alternative for people who hate formulas
+# Use smartsh!t alongside Excel and Google Sheets
 
-A free AI spreadsheet. Compared with Excel and Google Sheets.
+A second check for the spreadsheets you already have.
 
-smartsht is a browser spreadsheet you drive in plain English. Ask it to build a monthly budget, track expenses, or generate an invoice, and it writes the sheet. It is free to start, with no credit card. The workbook stays in the browser unless you turn on cloud backup.
+You do not have to leave your spreadsheet app. Keep building in Excel or Google Sheets, then open the file in smartsht to look for broken totals, typed-over formulas, and other formula issues before you send it. Each finding names the cell, shows the formula involved, and says why it was flagged. The check runs in your browser, and your original file is never changed.
 
-It is not a clone of Excel's desktop app, and it does not include Copilot or Gemini. It is a lighter alternative when the job is a budget, an expense log, an invoice, or a formula check, and you do not want another install.
+smartsht is not a replacement for Excel or Google Sheets. It does not run macros or add-ins, and it has no live co-editing. It has a built-in editor for quick fixes and new sheets, but the job it is built for is review.
 
-## How it compares
+## How it fits next to your spreadsheet app
 
-| Feature | smartsht | Excel + Copilot | Google Sheets + Gemini |
-| --- | --- | --- | --- |
-| Starting price | $0. Pro is $7/month (listed vs $12), or $59/year. | Copilot is a paid add-on. | $0. Gemini is extra. |
-| Where the file lives | In the browser by default. Cloud backup is optional. | A file can stay on the computer. | Cloud. |
-| Bring your own API key | Yes. OpenRouter, Groq, or an OpenAI-compatible key. | No. | No. |
-| Install | None. It runs in the browser and can be installed as an app. | Desktop app. | None. |
-| Excel files | Import and export .xlsx and CSV. Imported formulas keep Excel's saved values until you edit the cell. | Native .xlsx. | Import and export. |
-| Sharing | View-only links. Collaborative editing is not available yet. | Sharing depends on Microsoft 365. | Real-time collaboration. |
+| Job | Excel or Google Sheets | smartsht |
+| --- | --- | --- |
+| Build and maintain the workbook | Your main tool. | Quick fixes and new sheets. |
+| Macros, add-ins, live co-editing | Supported. | Not supported. Share links are view-only. |
+| Second-opinion formula check | Built-in error checking. | 20+ checks, a 0 to 100 health score, and an explanation for each finding. |
+| Shareable review report | Not built in. | One HTML report you can print to PDF, listing what was scanned. |
+| Where the check runs | Your app or the cloud. | In your browser. A plain-English AI question sends that question and a summary of the relevant cells to our server, or to your own provider if you bring a key. |
+| Price | Depends on your plan. | Free to start. Pro is $7/month (listed vs $12), or $59/year. |
 
-## Open Excel files without Excel
+## Bring a file from Excel
 
-Import .xlsx, .xls and CSV files, edit them in the browser, and export back to .xlsx. Formulas, values and most cell formatting come across, and imported formulas keep Excel's saved values until you edit the cell. Macros (VBA) do not run. Because it is a normal browser tab, there is nothing to install and no license to buy to read or fix a spreadsheet someone sent you.
+Import .xlsx, .xls and CSV files up to 5,000 rows and 200 columns. The audit reads the active sheet, so switch to another sheet and run it again to check that one. Imported formulas keep Excel's saved values until you edit the cell. Macros (VBA) do not run, and some Excel features may not be interpreted, so keep your original as the master. You can export a copy, but check it in Excel before relying on it.
 
-## A Google Sheets alternative that keeps files on your device
+## Bring a file from Google Sheets
 
-smartsht keeps the workbook in your browser by default, so a budget or expense log does not have to live in someone else's cloud. Turn on cloud backup when you want a copy on more than one device. Download a Google Sheet as .xlsx or CSV and open it here. View-only share links work today. Live multi-person editing does not.
+In Google Sheets choose File, Download, Microsoft Excel (.xlsx), then open the download in smartsht. Your Google Sheet is not touched. When a finding is worth acting on, make the change in Google Sheets yourself.
 
-## What you can do without learning formulas
+## What you get from a check
 
-- Describe a budget, expense tracker, or invoice and get a real sheet, not a chat transcript.
-- Use normal spreadsheet formulas (SUM, VLOOKUP, IF, and the rest) when you want them.
-- Run the [formula auditor](https://smartsht.com/formula-auditor) in the browser before you trust a file.
-- Put AI functions in cells, such as `=AI.CLASSIFY` and `=AI.SUMMARIZE`.
-- Preview edits before they apply. Auto mode applies low-risk edits and can be undone.
-- Keep each workbook as its own file, sort files into folders, and restore anything you delete from Trash within 30 days.
-- Export the audit as a single shareable report to send to a manager, client or teammate.
+- Possible issues ranked by priority, each with the cell, the formula or value, and why it was flagged.
+- Wording that matches the evidence. A hardcoded number or an outlier can be intentional, so these are possible issues, not errors.
+- A suggested formula you can preview, then apply yourself or dismiss.
+- Optional plain-English explanations of a formula or a finding.
+- A single shareable report for a manager or client. A clean result means these checks found nothing, not that the workbook is correct.
+
+Read how each check works on the [formula auditor](https://smartsht.com/formula-auditor) page.
 
 ## What stays free
 
@@ -49,23 +49,23 @@ The Free plan includes the full spreadsheet, templates, Excel and CSV import and
 
 Pro ($7/month at the early adopter rate, or $59/year) adds unlimited AI questions, unlimited auto-fix, unlimited cloud backup, version history, and audit reports without the smartsht footer.
 
-## When Excel or Sheets is still the better tool
+## When to stay in your spreadsheet app
 
-Stay in Excel if you depend on desktop macros, a specific add-in, or a workbook that already runs a large VBA process. Stay in Google Sheets if several people need to edit the same file at once. smartsht share links are view-only.
+Build and edit in Excel if you depend on desktop macros, a specific add-in, or a large VBA process. Use Google Sheets when several people need to edit the same file at once. Reach for smartsht when you want a second look at the result.
 
 ## Frequently asked questions
 
-### Is smartsht a free Excel alternative?
+### Does smartsht replace Excel or Google Sheets?
 
-Yes, for everyday work like budgets, expense logs and invoices. The Free plan includes the full spreadsheet, templates, Excel and CSV import and export, and the in-browser auditor. No credit card is needed to start.
+No. It works alongside them. Keep building and editing in your main app, and use smartsht to check a workbook before you share it. It does not run macros or add-ins, and it has no live co-editing.
 
 ### Can smartsht open Excel files?
 
-Yes. Import .xlsx, .xls and CSV files and export back to .xlsx. Imported formulas keep Excel's saved values until you edit the cell. Macros (VBA) do not run.
+Yes. Import .xlsx, .xls and CSV files up to 5,000 rows and 200 columns. Your original file is never overwritten. The audit reads the active sheet, and some Excel features may not carry over to an exported copy. Imported formulas keep Excel's saved values until you edit the cell. Macros (VBA) do not run.
 
-### Is smartsht a Google Sheets alternative?
+### Can I check a Google Sheets file?
 
-It can replace Google Sheets for personal and small-business files. The workbook stays in your browser unless you turn on cloud backup. Sharing is view-only links today, not live multi-person editing.
+Yes. In Google Sheets choose File, Download, Microsoft Excel (.xlsx), then open that file in smartsht. Your Google Sheet is not changed. Sharing in smartsht is view-only links, not live editing.
 
 ### Do I need an account?
 
@@ -76,5 +76,5 @@ The spreadsheet, Excel and CSV import and export, and the auditor work without a
 Or read the [formula auditor](https://smartsht.com/formula-auditor) page, the [pricing](https://smartsht.com/#pricing) section, and the [homepage](https://smartsht.com/).
 
 ```json
-{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://smartsht.com/excel-alternative#webpage","url":"https://smartsht.com/excel-alternative","name":"Free Excel Alternative and Google Sheets Alternative | smartsh!t","description":"A free Excel alternative and Google Sheets alternative. Open .xlsx files, build budgets in plain English, and keep the workbook in your browser. No credit card.","isPartOf":{"@id":"https://smartsht.com/#website"},"about":{"@id":"https://smartsht.com/#app"},"dateModified":"2026-11-21","inLanguage":"en-US","breadcrumb":{"@id":"https://smartsht.com/excel-alternative#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://smartsht.com/excel-alternative#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://smartsht.com/"},{"@type":"ListItem","position":2,"name":"Excel alternative","item":"https://smartsht.com/excel-alternative"}]},{"@type":"FAQPage","@id":"https://smartsht.com/excel-alternative#faq","isPartOf":{"@id":"https://smartsht.com/excel-alternative#webpage"},"mainEntity":[{"@type":"Question","name":"Is smartsht a free Excel alternative?","acceptedAnswer":{"@type":"Answer","text":"Yes, for everyday work like budgets, expense logs and invoices. The Free plan includes the full spreadsheet, templates, Excel and CSV import and export, and the in-browser auditor. No credit card is needed to start."}},{"@type":"Question","name":"Can smartsht open Excel files?","acceptedAnswer":{"@type":"Answer","text":"Yes. Import .xlsx, .xls and CSV files and export back to .xlsx. Imported formulas keep Excel's saved values until you edit the cell. Macros (VBA) do not run."}},{"@type":"Question","name":"Is smartsht a Google Sheets alternative?","acceptedAnswer":{"@type":"Answer","text":"It can replace Google Sheets for personal and small-business files. The workbook stays in your browser unless you turn on cloud backup. Sharing is view-only links today, not live multi-person editing."}},{"@type":"Question","name":"Do I need an account?","acceptedAnswer":{"@type":"Answer","text":"The spreadsheet, Excel and CSV import and export, and the auditor work without an account. AI questions and cloud backup need a free sign-in."}}]}]}
+{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://smartsht.com/excel-alternative#webpage","url":"https://smartsht.com/excel-alternative","name":"Check Excel and Google Sheets Files | smartsh!t","description":"How smartsh!t works alongside Excel and Google Sheets: check a workbook for formula issues, share a review report, and keep your original file untouched.","isPartOf":{"@id":"https://smartsht.com/#website"},"about":{"@id":"https://smartsht.com/#app"},"dateModified":"2026-11-21","inLanguage":"en-US","breadcrumb":{"@id":"https://smartsht.com/excel-alternative#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://smartsht.com/excel-alternative#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://smartsht.com/"},{"@type":"ListItem","position":2,"name":"With Excel and Google Sheets","item":"https://smartsht.com/excel-alternative"}]},{"@type":"FAQPage","@id":"https://smartsht.com/excel-alternative#faq","isPartOf":{"@id":"https://smartsht.com/excel-alternative#webpage"},"mainEntity":[{"@type":"Question","name":"Does smartsht replace Excel or Google Sheets?","acceptedAnswer":{"@type":"Answer","text":"No. It works alongside them. Keep building and editing in your main app, and use smartsht to check a workbook before you share it. It does not run macros or add-ins, and it has no live co-editing."}},{"@type":"Question","name":"Can smartsht open Excel files?","acceptedAnswer":{"@type":"Answer","text":"Yes. Import .xlsx, .xls and CSV files up to 5,000 rows and 200 columns. Your original file is never overwritten. The audit reads the active sheet, and some Excel features may not carry over to an exported copy. Imported formulas keep Excel's saved values until you edit the cell. Macros (VBA) do not run."}},{"@type":"Question","name":"Can I check a Google Sheets file?","acceptedAnswer":{"@type":"Answer","text":"Yes. In Google Sheets choose File, Download, Microsoft Excel (.xlsx), then open that file in smartsht. Your Google Sheet is not changed. Sharing in smartsht is view-only links, not live editing."}},{"@type":"Question","name":"Do I need an account?","acceptedAnswer":{"@type":"Answer","text":"The spreadsheet, Excel and CSV import and export, and the auditor work without an account. AI questions and cloud backup need a free sign-in."}}]}]}
 ```
