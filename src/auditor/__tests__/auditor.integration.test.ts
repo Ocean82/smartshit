@@ -207,7 +207,7 @@ describe('auditor integration — full audit run', () => {
     const result = runAudit(cleanSheet, getValue)
     expect(result.score).toBe(100)
     expect(result.findings.length).toBe(0)
-    expect(result.summary).toContain('✅')
+    expect(result.summary).toContain('Nothing flagged')
   })
 
   it('does not offer an IFERROR wrap for #DIV/0!', () => {
