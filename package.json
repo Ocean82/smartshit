@@ -1,7 +1,7 @@
 {
   "name": "smartsht",
   "version": "0.1.0",
-  "description": "AI-powered spreadsheet for budgets and expenses — chat instead of formulas",
+  "description": "A second set of eyes for Excel and Google Sheets files: find possible formula issues, get plain-English explanations, and share a report. Runs in the browser.",
   "author": "Ocean82 (https://github.com/Ocean82)",
   "license": "MIT",
   "repository": {
@@ -25,6 +25,9 @@
     "budget",
     "expenses",
     "formualizer",
+    "formula-auditor",
+    "excel",
+    "google-sheets",
     "self-hosted"
   ],
   "type": "module",

@@ -1,6 +1,6 @@
 # smartsh!t
 
-**The spreadsheet that explains itself.**
+**A second set of eyes for your spreadsheets.** A companion to Excel and Google Sheets, not a replacement for them.
 
 🌐 **[smartsht.com](https://smartsht.com)**
 
@@ -18,9 +18,9 @@
 
 Someone sends you a spreadsheet. A budget, an expense report, a financial model. You open it and see a wall of numbers, formulas, and tabs. You don't know what half the cells do. You're afraid to change anything. You can't ask the spreadsheet what it means.
 
-**smartsh!t fixes that.**
+**smartsh!t is the second look.** Keep building in Excel or Google Sheets, and bring a file here to check it before you share it, or to understand one someone sent you.
 
-Import any spreadsheet. The app immediately tells you what it's tracking, flags formula errors, highlights unusual values, and answers questions about your specific data — in plain English.
+Import a workbook (.xlsx, .xls or CSV; for Google Sheets, download as .xlsx first). The app tells you what it's tracking, flags possible formula issues, highlights unusual values, and answers questions about your specific data — in plain English.
 
 ---
 
