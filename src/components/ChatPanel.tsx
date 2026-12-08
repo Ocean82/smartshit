@@ -808,6 +808,9 @@ function ChatInputArea({
       <p className="text-[10px] text-slate-400 mt-2 text-center">
         {isAnonymous ? ANON_CHAT_FOOTER : healthFooterMessage(health)}
       </p>
+      <p className="text-[10px] text-slate-400 mt-1 text-center leading-snug">
+        An AI question sends it and a summary of nearby cells to our server, or to your own provider if you add a key. The auditor and quick edits stay on this device.
+      </p>
       <ApiKeySettings />
     </div>
   )

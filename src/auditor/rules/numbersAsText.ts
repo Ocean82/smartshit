@@ -80,7 +80,7 @@ export const numbersAsTextRule: AuditRule = {
           title: `${texty.length} number${texty.length > 1 ? 's' : ''} stored as text in column ${colToLetter(col)}`,
           message: `${names}${texty.length > listed.length ? ', …' : ''} ${texty.length > 1 ? 'hold' : 'holds'} text that looks like a number, in a column of ${real} real numbers. SUM, AVERAGE and comparisons skip text, so totals can be too low.`,
           cells: listed.map((c) => ({ cellId: c.cellId, row: c.row, col: c.col })),
-          suggestion: 'Convert them to numbers (Apply fix), or retype each value without the quote mark, currency sign or spaces',
+          suggestion: 'Convert them to numbers (Preview fix), or retype each value without the quote mark, currency sign or spaces',
           autoFixable: fixActions.length > 0,
           fixActions: fixActions.length > 0 ? fixActions : undefined,
         })

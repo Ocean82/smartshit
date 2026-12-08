@@ -34,6 +34,10 @@ export interface AuditReportOptions {
   stale?: boolean
   /** Show the "Checked with smartsh!t" footer and link. Pro removes it. Default true. */
   showFooterLink?: boolean
+  /** Sheets in the workbook. The scan covers one, and the report says the rest were not checked. */
+  sheetCount?: number
+  /** Import limits and caveats (rows or columns cut, saved values used). Listed under scope. */
+  importNotes?: string[]
   now?: Date
 }
 
@@ -60,7 +64,7 @@ function renderFinding(f: AuditFinding): string {
         <h3>${escapeHtml(f.title)}</h3>
       </div>
       <p>${escapeHtml(f.message)}</p>
-      ${f.suggestion ? `<p class="suggestion"><strong>Suggested:</strong> ${escapeHtml(f.suggestion)}</p>` : ''}
+      ${f.suggestion ? `<p class="suggestion"><strong>Consider:</strong> ${escapeHtml(f.suggestion)}</p>` : ''}
       <p class="cells">Cells: ${cells}</p>
     </section>`
 }
@@ -82,14 +86,23 @@ export function buildAuditReportHtml(result: AuditResult, options: AuditReportOp
     .join(' ')
 
   const findingsHtml = result.findings.length === 0
-    ? '<p class="clean">No issues found in the checks this scan runs.</p>'
+    ? '<p class="clean">No possible issues found in the checks this scan runs. That is not a guarantee that the workbook is correct.</p>'
     : shown.map(renderFinding).join('\n') +
       (hidden > 0 ? `<p class="meta">…and ${hidden} more findings not shown.</p>` : '')
 
   const dismissedHtml = dismissed.length === 0
     ? ''
     : `<h2>Reviewed and dismissed (${dismissed.length})</h2>
+       <p class="meta">Dismissing hides a finding from the scan. It does not change the workbook.</p>
        <ul class="dismissed">${dismissed.map((f) => `<li>${escapeHtml(f.title)}</li>`).join('')}</ul>`
+
+  const otherSheets = options.sheetCount && options.sheetCount > 1
+    ? `<li>This workbook has ${options.sheetCount} sheets. The other ${options.sheetCount - 1} were not checked.</li>`
+    : '<li>Only this sheet was scanned.</li>'
+
+  const importNotesHtml = (options.importNotes ?? [])
+    .map((note) => `<li>Import: ${escapeHtml(note)}</li>`)
+    .join('\n  ')
 
   const logo = options.logoDataUri?.startsWith('data:image/')
     ? `<img src="${escapeHtml(options.logoDataUri)}" alt="smartsh!t" width="44" height="44">`
@@ -121,6 +134,7 @@ export function buildAuditReportHtml(result: AuditResult, options: AuditReportOp
   .cells code, code { font-size: 12px; background: #f1f5f9; border-radius: 4px; padding: 1px 5px; }
   .clean { padding: 14px; background: #ecfdf5; border-radius: 10px; color: #065f46; font-size: 14px; }
   .dismissed { font-size: 13px; color: #475569; padding-left: 20px; }
+  .scope-list { font-size: 13px; color: #475569; padding-left: 20px; }
   .scope { font-size: 12px; color: #64748b; margin-top: 28px; }
   footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 13px; color: #64748b; }
   footer a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
@@ -147,11 +161,19 @@ export function buildAuditReportHtml(result: AuditResult, options: AuditReportOp
 </div>
 ${options.stale ? '<p class="notice">The sheet was edited after this scan, so some findings may no longer apply.</p>' : ''}
 
-<h2>Findings (${result.findings.length})</h2>
+<h2>What was checked</h2>
+<ul class="scope-list">
+  <li>Sheet “${escapeHtml(result.sheetName)}”: ${result.totalCells} cells, ${result.formulaCells} formulas.</li>
+  ${otherSheets}
+  ${importNotesHtml}
+  <li>Status: ${result.findings.length} open, ${dismissed.length} dismissed.</li>
+</ul>
+
+<h2>Possible issues (${result.findings.length})</h2>
 ${findingsHtml}
 ${dismissedHtml}
 
-<p class="scope">This scan checks formula structure and values: skipped ranges, pattern breaks, errors, circular references, outliers and hardcoded numbers. It cannot confirm that the business logic or the input data is right.</p>
+<p class="scope">Findings are possible issues, not confirmed errors. A hardcoded number or an outlier can be intentional, so each one needs a person to decide. This scan checks formula structure and values: skipped ranges, pattern breaks, errors, circular references, outliers and hardcoded numbers. It cannot confirm that the business logic or the input data is right, and a clean result does not guarantee the workbook is correct.</p>
 
 <footer>
   ${options.showFooterLink === false ? '' : `Checked with <strong>smartsh!t</strong> · The scan ran in the browser and the file was not uploaded.<br>
@@ -169,7 +191,7 @@ function safeFileName(name: string): string {
 /** Build the report and download it as an .html file. */
 export function exportAuditReport(
   result: AuditResult,
-  options: Pick<AuditReportOptions, 'workbookName' | 'stale' | 'showFooterLink'>,
+  options: Pick<AuditReportOptions, 'workbookName' | 'stale' | 'showFooterLink' | 'sheetCount' | 'importNotes'>,
 ): void {
   const html = buildAuditReportHtml(result, { ...options, logoDataUri: REPORT_LOGO_DATA_URI })
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))

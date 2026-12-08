@@ -201,11 +201,11 @@ export function runAudit(
   if (findings.length === 0) {
     summary = 'No issues found. Your spreadsheet looks clean. ✅'
   } else if (critCount > 0) {
-    summary = `Found ${findings.length} issue${findings.length > 1 ? 's' : ''} including ${critCount} critical. Immediate attention recommended. 🔴`
+    summary = `Found ${findings.length} possible issue${findings.length > 1 ? 's' : ''} including ${critCount} critical. Immediate attention recommended. 🔴`
   } else if (highCount > 0) {
-    summary = `Found ${findings.length} issue${findings.length > 1 ? 's' : ''} including ${highCount} high priority. Review recommended. 🟠`
+    summary = `Found ${findings.length} possible issue${findings.length > 1 ? 's' : ''} including ${highCount} high priority. Review recommended. 🟠`
   } else {
-    summary = `Found ${findings.length} minor issue${findings.length > 1 ? 's' : ''}. Overall health is good. 🟡`
+    summary = `Found ${findings.length} low-priority possible issue${findings.length > 1 ? 's' : ''}. Overall health is good. 🟡`
   }
 
   return {

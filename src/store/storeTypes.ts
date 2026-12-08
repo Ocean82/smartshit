@@ -76,6 +76,8 @@ export interface AppState extends UIState, UIActions, FileActions, ChatActions {
    * `workbookRevision` at audit time; older entries are shown as stale.
    */
   auditResultsBySheet: Record<string, { result: import('@/auditor/types').AuditResult; revision: number }>
+  /** What the last file import limited or could not carry over, for the workbook it produced. */
+  lastImportNotes: { workbookId: string; notes: string[] } | null
   /** Audit the active sheet with custom rules and store the result. */
   runActiveSheetAudit: () => import('@/auditor/types').AuditResult
   /** Whether the auditor is on. Off: no scans run and no results or badges show. */

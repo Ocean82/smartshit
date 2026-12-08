@@ -26,9 +26,10 @@ type FilterValue = (typeof SEVERITY_FILTERS)[number]
 export function AuditPanelContent() {
   const {
     workbook, activeSheetId, lastAuditResult, runActiveSheetAudit, isStale, workbookRevision,
-    auditorEnabled, setAuditorEnabled, dismissAuditFinding, restoreAuditFindings,
+    auditorEnabled, setAuditorEnabled, dismissAuditFinding, restoreAuditFindings, lastImportNotes,
   } = useStore(
     useShallow((s) => ({
+      lastImportNotes: s.lastImportNotes,
       auditorEnabled: s.auditorEnabled,
       setAuditorEnabled: s.setAuditorEnabled,
       dismissAuditFinding: s.dismissAuditFinding,
@@ -52,6 +53,8 @@ export function AuditPanelContent() {
   const { requestImport, fileInput } = useWorkbookFileImport({ verb: 'Import' })
 
   const activeSheet = workbook.sheets.find((s) => s.id === activeSheetId)
+  // Import limits and caveats apply to the workbook they came from only.
+  const importNotes = lastImportNotes?.workbookId === workbook.id ? lastImportNotes.notes : []
 
   const handleRunAudit = useCallback(() => {
     if (!auditorEnabled) return
@@ -151,7 +154,7 @@ export function AuditPanelContent() {
       <div className="min-w-0">
         <span className="text-[11px] font-bold text-slate-700 block">Auditor</span>
         <span className="text-[10px] text-slate-400">
-          {auditorEnabled ? 'Scanning this sheet for problems' : 'Off. Nothing is scanned.'}
+          {auditorEnabled ? 'Checking this sheet for possible issues' : 'Off. Nothing is scanned.'}
         </span>
       </div>
       <button
@@ -209,7 +212,8 @@ export function AuditPanelContent() {
               <div>
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">Health Score</span>
                 <p className="text-[10px] text-slate-400 font-medium">
-                  {result.totalCells} cells scanned
+                  {result.totalCells} cells scanned on “{result.sheetName}”
+                  {workbook.sheets.length > 1 ? '. Other sheets are not checked.' : ''}
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -221,7 +225,7 @@ export function AuditPanelContent() {
                 <button
                   type="button"
                   className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all active:scale-90 shadow-sm border border-slate-100"
-                  onClick={() => exportAuditReport(result, { workbookName: workbook.name, stale: isStale, showFooterLink: !isPro })}
+                  onClick={() => exportAuditReport(result, { workbookName: workbook.name, stale: isStale, showFooterLink: !isPro, sheetCount: workbook.sheets.length, importNotes })}
                   title="Export report"
                   aria-label="Export audit report"
                 >
@@ -322,6 +326,17 @@ export function AuditPanelContent() {
           </div>
         )}
 
+        {result && importNotes.length > 0 && (
+          <details className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-600">
+            <summary className="cursor-pointer font-semibold text-slate-700">
+              Import notes ({importNotes.length}): what may not match your original
+            </summary>
+            <ul className="mt-2 list-disc pl-4 space-y-1 leading-relaxed">
+              {importNotes.map((note) => <li key={note}>{note}</li>)}
+            </ul>
+          </details>
+        )}
+
         {result && filteredFindings.length === 0 && (
           <div className="text-center text-[11px] text-gray-400 mt-8">
             No findings for this filter ✨
@@ -360,6 +375,7 @@ export function AuditPanelContent() {
             onCellNavigate={handleCellNavigate}
             onFix={handleFix}
             onDismiss={dismissAuditFinding}
+            getCurrentFormula={(cellId) => activeSheet?.cells[cellId]?.formula}
           />
         ))}
 

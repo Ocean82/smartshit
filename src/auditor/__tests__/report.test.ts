@@ -60,7 +60,7 @@ describe('buildAuditReportHtml', () => {
 
   it('lists dismissed findings separately and handles a clean sheet', () => {
     const html = buildAuditReportHtml(result({ findings: [], dismissed: [finding({ title: 'Dismissed one' })] }), { workbookName: 'w' })
-    expect(html).toContain('No issues found')
+    expect(html).toContain('No possible issues found')
     expect(html).toContain('Reviewed and dismissed (1)')
     expect(html).toContain('Dismissed one')
   })
@@ -82,5 +82,23 @@ describe('buildAuditReportHtml', () => {
 
   it('flags a stale scan', () => {
     expect(buildAuditReportHtml(result(), { workbookName: 'w', stale: true })).toContain('edited after this scan')
+  })
+
+  it('states what was scanned and that other sheets were not', () => {
+    const multi = buildAuditReportHtml(result(), { workbookName: 'w', sheetCount: 4 })
+    expect(multi).toContain('What was checked')
+    expect(multi).toContain('The other 3 were not checked')
+    expect(buildAuditReportHtml(result(), { workbookName: 'w', sheetCount: 1 })).toContain('Only this sheet was scanned')
+  })
+
+  it('lists import limits and escapes them', () => {
+    const html = buildAuditReportHtml(result(), { workbookName: 'w', importNotes: ['Imported sheet "A" with limits 5000/9000 rows <b>'] })
+    expect(html).toContain('Import: Imported sheet &quot;A&quot; with limits 5000/9000 rows &lt;b&gt;')
+  })
+
+  it('calls findings possible issues and disclaims a clean result', () => {
+    const html = buildAuditReportHtml(result(), { workbookName: 'w' })
+    expect(html).toContain('Possible issues (')
+    expect(html).toContain('does not guarantee the workbook is correct')
   })
 })

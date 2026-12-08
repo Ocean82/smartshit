@@ -50,7 +50,7 @@ export const datesAsTextRule: AuditRule = {
           title: `${texty.length} date${texty.length > 1 ? 's' : ''} stored as text in column ${colToLetter(col)}`,
           message: `${names}${texty.length > listed.length ? ', …' : ''} ${texty.length > 1 ? 'hold' : 'holds'} text that looks like a date, in a column of ${real} real dates. Sorting, filters, date formulas and charts treat text as a label, so these rows can sort to the wrong place or be skipped.`,
           cells: listed.map((c) => ({ cellId: c.cellId, row: c.row, col: c.col })),
-          suggestion: 'Convert them to dates (Apply fix), or retype each value as a date',
+          suggestion: 'Convert them to dates (Preview fix), or retype each value as a date',
           autoFixable: fixActions.length > 0,
           fixActions: fixActions.length > 0 ? fixActions : undefined,
         })

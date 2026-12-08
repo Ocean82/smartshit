@@ -165,6 +165,7 @@ export const useStore = create<AppState>()(
       lastAuditResult: null,
       lastAuditRevision: null,
       auditResultsBySheet: {},
+      lastImportNotes: null,
       auditorEnabled: isAuditorEnabled(),
       runActiveSheetAudit: () => {
         const state = useStore.getState()

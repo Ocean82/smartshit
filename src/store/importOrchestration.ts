@@ -18,6 +18,7 @@ export interface ImportEffectAccess {
   lastAuditRevision: number | null
   auditResultsBySheet: Record<string, { result: import('@/auditor/types').AuditResult; revision: number }>
   auditorEnabled?: boolean
+  lastImportNotes?: { workbookId: string; notes: string[] } | null
   workbookRevision: number
   getActiveSheet: () => WorkbookData['sheets'][number]
   getComputedValue: (row: number, col: number) => string
@@ -70,6 +71,7 @@ export function applyWorkbookImportEffects(
     : `Imported **${fileLabel}** — ${activeRows} rows on **${sheet?.name ?? 'Sheet 1'}**. Ready to analyze.\n\nAsk me anything about this data — try *"Explain this spreadsheet"* or *"Where am I overspending?"*${honestyBlock}`
 
   set((s) => {
+    s.lastImportNotes = { workbookId: workbook.id, notes: honestyNotes }
     s.messages.push({
       id: uuid(),
       role: 'assistant',
