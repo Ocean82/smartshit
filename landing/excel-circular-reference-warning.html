@@ -74,7 +74,7 @@
             "name": "How do I find a circular reference in Excel?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Open the Formulas tab, choose Error Checking, then Circular References. Excel lists a cell in the loop. The status bar also shows an address. Use Trace Precedents to follow the chain."
+              "text": "Open the Formulas tab, choose Error Checking, then Circular References. Excel lists a cell in the loop. The status bar also shows an address when the loop is on the active sheet. Use Trace Precedents to follow the chain."
             }
           },
           {
@@ -158,7 +158,7 @@
     <p>A cell refers to itself, directly or through other cells. <code>=SUM(B2:B10)</code> typed into B10 is the classic case. A longer loop works the same way: A1 reads B1, and B1 reads A1. Excel warns once and then often shows 0, which looks like an answer.</p>
 
     <h2>How to find it by hand</h2>
-    <p>In Excel, open the Formulas tab, choose Error Checking, then Circular References. The menu lists a cell in the loop, and the status bar shows its address. Use Trace Precedents to follow the chain.</p>
+    <p>In Excel, open the Formulas tab, choose Error Checking, then Circular References. The menu lists a cell in the loop, and the status bar shows an address when the loop is on the active sheet. Use Trace Precedents to follow the chain.</p>
     <p>Do not switch on iterative calculation to silence the warning unless you built the loop on purpose. It hides the warning and lets the loop run. In Google Sheets, the cell shows a "Circular dependency detected" error.</p>
     <p>Fix it by removing the cell from its own range, or by splitting the calculation so each cell reads only inputs and earlier results.</p>
 
@@ -179,7 +179,7 @@
 
     <h2 id="faq">Frequently asked questions</h2>
     <h3 id="faq-1">How do I find a circular reference in Excel?</h3>
-    <p>Open the Formulas tab, choose Error Checking, then Circular References. Excel lists a cell in the loop. The status bar also shows an address. Use Trace Precedents to follow the chain.</p>
+    <p>Open the Formulas tab, choose Error Checking, then Circular References. Excel lists a cell in the loop. The status bar also shows an address when the loop is on the active sheet. Use Trace Precedents to follow the chain.</p>
     <h3 id="faq-2">Why does my formula show 0 after the circular reference warning?</h3>
     <p>Excel cannot calculate a formula that depends on its own result, so it often shows 0. Remove the cell from its own range and the value recalculates.</p>
     <h3 id="faq-3">Does smartsht find circular references across sheets?</h3>
