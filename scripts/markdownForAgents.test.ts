@@ -54,7 +54,7 @@ describe('landing markdown files', () => {
     expect(conf).toContain('rewrite ^ /index.md last;')
     expect(conf).toContain('rewrite ^ /terms.md last;')
     expect(conf).toContain('rewrite ^ /privacy.md last;')
-    expect(conf).toContain('rewrite ^ /excel-alternative.md last;')
+    expect(conf).toContain('rewrite ^ /works-with-excel-and-sheets.md last;')
     expect(conf).toContain('rewrite ^ /formula-auditor.md last;')
     expect(conf).toContain('include /etc/nginx/snippets/smartsht-security-headers.conf;')
     const csp = (text: string): string[] => text.match(/add_header Content-Security-Policy "[^"]+" always;/g) ?? []

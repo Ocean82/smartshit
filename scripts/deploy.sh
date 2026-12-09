@@ -370,7 +370,7 @@ if [ -d "$APP_DIR/landing" ]; then
     console.log('markdown sync ok (' + pages.length + ' pages)')
   ") || die "landing markdown sync check failed"
 
-  for f in index.md terms.md privacy.md excel-alternative.md formula-auditor.md bank-csv-categorizer.md spreadsheet-templates.md excel-sum-not-adding-up.md excel-numbers-stored-as-text.md excel-sum-missing-rows.md excel-inconsistent-formula.md vlookup-returns-wrong-value.md excel-circular-reference-warning.md; do
+  for f in index.md terms.md privacy.md works-with-excel-and-sheets.md formula-auditor.md bank-csv-categorizer.md spreadsheet-templates.md excel-sum-not-adding-up.md excel-numbers-stored-as-text.md excel-sum-missing-rows.md excel-inconsistent-formula.md vlookup-returns-wrong-value.md excel-circular-reference-warning.md; do
     [ -f "$APP_DIR/landing/$f" ] || die "Missing generated landing/$f after markdown:pages"
   done
 
@@ -381,7 +381,7 @@ if [ -d "$APP_DIR/landing" ]; then
       --exclude 'security-headers.inc' \
       "$APP_DIR/landing/" /var/www/smartsht/
   else
-    for f in index.html index.md terms.html terms.md privacy.html privacy.md excel-alternative.html excel-alternative.md formula-auditor.html formula-auditor.md bank-csv-categorizer.html bank-csv-categorizer.md spreadsheet-templates.html spreadsheet-templates.md excel-sum-not-adding-up.html excel-sum-not-adding-up.md excel-numbers-stored-as-text.html excel-numbers-stored-as-text.md excel-sum-missing-rows.html excel-sum-missing-rows.md excel-inconsistent-formula.html excel-inconsistent-formula.md vlookup-returns-wrong-value.html vlookup-returns-wrong-value.md excel-circular-reference-warning.html excel-circular-reference-warning.md 404.html screenshot.png screenshot.webp screenshot-1350.webp smart-logo.png smart-logo.webp; do
+    for f in index.html index.md terms.html terms.md privacy.html privacy.md works-with-excel-and-sheets.html works-with-excel-and-sheets.md formula-auditor.html formula-auditor.md bank-csv-categorizer.html bank-csv-categorizer.md spreadsheet-templates.html spreadsheet-templates.md excel-sum-not-adding-up.html excel-sum-not-adding-up.md excel-numbers-stored-as-text.html excel-numbers-stored-as-text.md excel-sum-missing-rows.html excel-sum-missing-rows.md excel-inconsistent-formula.html excel-inconsistent-formula.md vlookup-returns-wrong-value.html vlookup-returns-wrong-value.md excel-circular-reference-warning.html excel-circular-reference-warning.md 404.html screenshot.png screenshot.webp screenshot-1350.webp smart-logo.png smart-logo.webp; do
       if [ -f "$APP_DIR/landing/$f" ]; then
         sudo cp "$APP_DIR/landing/$f" "/var/www/smartsht/$f"
       fi

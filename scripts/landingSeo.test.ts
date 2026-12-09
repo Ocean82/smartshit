@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Guards for the public landing pages: search metadata stays well formed, the
  * FAQ structured data matches the visible FAQ (search engines compare them),
  * dateModified agrees with the sitemap, and no target phrase is overused.
@@ -19,7 +19,7 @@ interface Page {
 
 const PAGES: Page[] = [
   { file: 'index.html', url: 'https://smartsht.com/', phrases: ['formula auditor', 'google sheets', 'audit report', 'possible issue'] },
-  { file: 'excel-alternative.html', url: 'https://smartsht.com/excel-alternative', phrases: ['alongside', 'formula auditor', 'second check'] },
+  { file: 'works-with-excel-and-sheets.html', url: 'https://smartsht.com/works-with-excel-and-sheets', phrases: ['alongside', 'formula auditor', 'second check'] },
   { file: 'formula-auditor.html', url: 'https://smartsht.com/formula-auditor', phrases: ['formula auditor', 'formula checker', 'error checker', 'excel'] },
   { file: 'bank-csv-categorizer.html', url: 'https://smartsht.com/bank-csv-categorizer', phrases: ['bank csv', 'categorize', 'bank statement'] },
   { file: 'spreadsheet-templates.html', url: 'https://smartsht.com/spreadsheet-templates', phrases: ['spreadsheet templates', 'budget', 'invoice'] },

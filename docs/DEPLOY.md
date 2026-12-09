@@ -218,7 +218,7 @@ The nginx config handles:
 - `/terms` and `/privacy` serve legal pages
 - `/shared/` routes to the SPA for shared workbook views
 - Exact-match `/llms.txt`, `/robots.txt`, and `/sitemap.xml` (plain text / XML — do not fall through to SPA)
-- Markdown for Agents: `Accept: text/markdown` on `/`, `/excel-alternative`, `/formula-auditor`, `/terms`, and `/privacy` serves the matching pre-generated `.md` file with `Content-Type: text/markdown`, `Vary: Accept`, and `x-markdown-tokens`. HTML remains the default.
+- Markdown for Agents: `Accept: text/markdown` on `/`, `/works-with-excel-and-sheets`, `/formula-auditor`, `/terms`, and `/privacy` serves the matching pre-generated `.md` file with `Content-Type: text/markdown`, `Vary: Accept`, and `x-markdown-tokens`. HTML remains the default.
   - **After editing any `landing/*.html`, run `npm run markdown:pages`** so `.md` siblings and nginx `x-markdown-tokens` markers stay in sync. `deploy.sh` runs this automatically and fails the deploy if sync drifts.
   - Unit tests in `scripts/markdownForAgents.test.ts` also enforce sync — keep them green before merging landing HTML changes.
 - Security headers (HSTS, CSP, X-Frame-Options, etc.)

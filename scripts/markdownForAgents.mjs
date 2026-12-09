@@ -21,7 +21,7 @@ export const PAGES = [
   { htmlFile: 'index.html', markdownFile: 'index.md', tokenMarker: '/index.md' },
   { htmlFile: 'terms.html', markdownFile: 'terms.md', tokenMarker: '/terms.md' },
   { htmlFile: 'privacy.html', markdownFile: 'privacy.md', tokenMarker: '/privacy.md' },
-  { htmlFile: 'excel-alternative.html', markdownFile: 'excel-alternative.md', tokenMarker: '/excel-alternative.md' },
+  { htmlFile: 'works-with-excel-and-sheets.html', markdownFile: 'works-with-excel-and-sheets.md', tokenMarker: '/works-with-excel-and-sheets.md' },
   { htmlFile: 'formula-auditor.html', markdownFile: 'formula-auditor.md', tokenMarker: '/formula-auditor.md' },
   { htmlFile: 'bank-csv-categorizer.html', markdownFile: 'bank-csv-categorizer.md', tokenMarker: '/bank-csv-categorizer.md' },
   { htmlFile: 'spreadsheet-templates.html', markdownFile: 'spreadsheet-templates.md', tokenMarker: '/spreadsheet-templates.md' },

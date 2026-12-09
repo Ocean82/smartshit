@@ -207,7 +207,7 @@ Or $59/year ($4.92/mo). Save $25 vs monthly. Subscribe now and keep the $7 rate 
 
 ## Where each tool fits
 
-Excel and Google Sheets stay your main tools. smartsh!t adds a second check. [Read the full comparison](https://smartsht.com/excel-alternative).
+Excel and Google Sheets stay your main tools. smartsh!t adds a second check. [See how it fits with Excel and Google Sheets](https://smartsht.com/works-with-excel-and-sheets).
 
 | Job | Excel or Google Sheets | smartsh!t alongside |
 | --- | --- | --- |
