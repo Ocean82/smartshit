@@ -59,7 +59,7 @@
           {
             "@type": "Question",
             "name": "Is the formula auditor free?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Scans are free and need no account. The Free plan includes 3 lifetime auto-fixes. Pro, at $7/month (early adopter rate) or $59/year, includes unlimited auto-fix." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Scans are free and need no account. The Free plan includes 3 free auto-fixes to try. Pro, at $7/month (early adopter rate) or $59/year, includes unlimited auto-fix." }
           },
           {
             "@type": "Question",
@@ -123,6 +123,22 @@
     code { font-size: 0.88em; }
     .cta { display: inline-block; margin-top: 8px; padding: 10px 16px; background: var(--accent); color: white; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-decoration: none; }
     .cta:hover { text-decoration: none; }
+    .steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; counter-reset: step; }
+    .steps li { counter-increment: step; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 0; }
+    .steps li::before { content: counter(step); display: block; font-family: var(--font-display); font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+    .example { border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin: 20px 0 8px; background: oklch(1 0 0); }
+    .example-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+    .example .score { font-family: var(--font-display); font-size: 1.1rem; color: var(--accent); }
+    .example ul { list-style: none; padding: 0; margin: 0 0 8px; }
+    .example li { margin-bottom: 8px; }
+    .example-note { font-size: 0.8rem; color: var(--ink-muted); margin: 0; }
+    .sev { display: inline-block; min-width: 56px; text-align: center; font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-right: 8px; border: 1px solid var(--border); }
+    .sev.high { color: oklch(0.45 0.18 25); } .sev.med { color: oklch(0.45 0.12 70); } .sev.low { color: var(--ink-muted); }
+    .rule-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 16px 0 8px; }
+    .rule-group { border: 1px solid var(--border); border-radius: 12px; padding: 4px 18px 8px; }
+    .rule-group h3 { margin-top: 14px; }
+    .rule-group ul { margin-bottom: 4px; }
+    .rule-group li { font-size: 0.86rem; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
@@ -144,54 +160,89 @@
 
     <p>The smartsht formula auditor is a free spreadsheet audit tool and Excel formula checker. It reads an Excel or CSV file and flags formula mistakes that still look correct: a SUM that skips a row, a column where one formula does not match the others, a cell that shows #REF! or #DIV/0!, a number that is far from the rest, a circular reference, or a hardcoded number buried in a formula. The check runs on your machine. The file is not uploaded for the scan.</p>
 
-    <h2>What it looks for</h2>
-    <ul>
-      <li><strong>Formula errors.</strong> Cells that show #REF!, #DIV/0!, #VALUE!, #N/A, #NAME? or #NUM!, with a plain reason and a suggested fix.</li>
-      <li><strong>Range gaps.</strong> A SUM that stops short of nearby data, such as a total that skips the row above it or sits one empty row away from more values. Anchored ranges like $A$2:$A$9 are checked too.</li>
-      <li><strong>Double counting.</strong> A SUM whose range includes a subtotal of some of the same cells, so those cells are added twice.</li>
-      <li><strong>Inconsistent formulas.</strong> A column of formulas where one cell was typed differently from the rest, including a total that adds up fewer rows than the totals beside it.</li>
-      <li><strong>Typed-over formulas.</strong> A plain number sitting in the middle of a column of formulas, where a formula was probably overwritten.</li>
-      <li><strong>Circular references.</strong> A formula that depends on its own result, directly or through another sheet.</li>
-      <li><strong>Outliers.</strong> A value far from the rest of the column, which is often a typo or a unit mismatch.</li>
-      <li><strong>Hardcoded numbers.</strong> A number typed inside a formula, such as <code>=B2*4817</code>, that belongs in its own input cell.</li>
-      <li><strong>Cross-sheet links.</strong> Formulas that read from another sheet and break if that sheet is deleted, and formulas that point at a sheet the workbook does not have.</li>
-      <li><strong>Numbers stored as text.</strong> Values such as "1,200" in a column of numbers, which SUM and AVERAGE skip. One click converts them, after a preview.</li>
-      <li><strong>Dates stored as text.</strong> Values such as "1/15/2024" in a column of real dates, which sort, filter and chart as labels. One click converts them, after a preview.</li>
-      <li><strong>Approximate lookups.</strong> VLOOKUP, HLOOKUP, MATCH or LOOKUP that match approximately, often because the last argument was left out.</li>
-      <li><strong>Duplicate lookup keys.</strong> An exact lookup over a key column that lists the same key twice, so it returns the first match and ignores the rest.</li>
-      <li><strong>Percent and decimal mixes.</strong> A rate column holding both 0.08 and 8, where one entry is 100 times too big.</li>
-      <li><strong>Empty-cell references.</strong> A filled-down formula that reads an empty cell where the rows around it read data, often a missing $ on a rate.</li>
-      <li><strong>Unused inputs.</strong> A labelled assumption that no formula reads, so changing it changes nothing.</li>
-      <li><strong>Volatile functions.</strong> NOW, TODAY, RAND, INDIRECT and OFFSET, which recalculate on every change or break when rows move.</li>
-      <li><strong>Duplicate formulas.</strong> The same formula pasted unchanged into several cells.</li>
-      <li><strong>Your own rules.</strong> Add a rule for a column, such as column B must be greater than 0, and it runs with the rest.</li>
-    </ul>
+        <p><a class="cta" href="/app?audit=1">Audit an Excel file</a></p>
+
+    <h2>How to check an Excel file for errors</h2>
+    <ol class="steps">
+      <li><strong>Import.</strong> Open an .xlsx, .xls or CSV file. From Google Sheets, use File, Download, Microsoft Excel (.xlsx) first.</li>
+      <li><strong>Scan.</strong> Open the Auditor. The scan runs in your browser and needs no account.</li>
+      <li><strong>Review.</strong> Click a finding to jump to the cell. Fix it yourself, apply a suggested fix after you see the preview, or dismiss it.</li>
+    </ol>
+
+    <div class="example" role="group" aria-label="Example audit result">
+      <div class="example-head"><span>Q3-budget.xlsx</span><span class="score">62 / 100</span></div>
+      <ul>
+        <li><span class="sev high">High</span> SUM in B11 may skip B10, so one expense could be missing from the total</li>
+        <li><span class="sev high">High</span> D6 is a typed number in a column of formulas. Confirm it is intended</li>
+        <li><span class="sev med">Medium</span> 14 dates in column A are stored as text and will not sort</li>
+        <li><span class="sev low">Low</span> Row 7 is 8 times the column average, possibly a typo</li>
+      </ul>
+      <p class="example-note">Example result. Your findings depend on your file, and a flagged cell is not always a mistake.</p>
+    </div>
+<h2>What it looks for</h2>
+    <p>More than 20 checks, in four groups. Each finding names the cells involved and says why it was flagged.</p>
+    <div class="rule-groups">
+      <section class="rule-group">
+        <h3>Math and range errors</h3>
+        <ul>
+          <li><strong>Formula errors.</strong> Cells that show #REF!, #DIV/0!, #VALUE!, #N/A, #NAME? or #NUM!, with a plain reason and a suggested fix.</li>
+          <li><strong>Range gaps.</strong> A SUM that stops short of nearby data, such as a total that skips the row above it or sits one empty row away from more values. Anchored ranges like $A$2:$A$9 are checked too.</li>
+          <li><strong>Double counting.</strong> A SUM whose range includes a subtotal of some of the same cells, so those cells are added twice.</li>
+          <li><strong>Circular references.</strong> A formula that depends on its own result, directly or through another sheet.</li>
+          <li><strong>Outliers.</strong> A value far from the rest of the column, which is often a typo or a unit mismatch.</li>
+          <li><strong>Percent and decimal mixes.</strong> A rate column holding both 0.08 and 8, where one entry is 100 times too big.</li>
+        </ul>
+      </section>
+      <section class="rule-group">
+        <h3>Formula structure</h3>
+        <ul>
+          <li><strong>Inconsistent formulas.</strong> A column of formulas where one cell was typed differently from the rest, including a total that adds up fewer rows than the totals beside it.</li>
+          <li><strong>Typed-over formulas.</strong> A plain number sitting in the middle of a column of formulas, where a formula was probably overwritten.</li>
+          <li><strong>Hardcoded numbers.</strong> A number typed inside a formula, such as <code>=B2*4817</code>, that belongs in its own input cell.</li>
+          <li><strong>Empty-cell references.</strong> A filled-down formula that reads an empty cell where the rows around it read data, often a missing $ on a rate.</li>
+          <li><strong>Cross-sheet links.</strong> Formulas that read from another sheet and break if that sheet is deleted, and formulas that point at a sheet the workbook does not have.</li>
+        </ul>
+      </section>
+      <section class="rule-group">
+        <h3>Data and lookup traps</h3>
+        <ul>
+          <li><strong>Numbers stored as text.</strong> Values such as "1,200" in a column of numbers, which SUM and AVERAGE skip. One click converts them, after a preview.</li>
+          <li><strong>Dates stored as text.</strong> Values such as "1/15/2024" in a column of real dates, which sort, filter and chart as labels. One click converts them, after a preview.</li>
+          <li><strong>Approximate lookups.</strong> VLOOKUP, HLOOKUP, MATCH or LOOKUP that match approximately, often because the last argument was left out.</li>
+          <li><strong>Duplicate lookup keys.</strong> An exact lookup over a key column that lists the same key twice, so it returns the first match and ignores the rest.</li>
+        </ul>
+      </section>
+      <section class="rule-group">
+        <h3>Model hygiene and your own rules</h3>
+        <ul>
+          <li><strong>Unused inputs.</strong> A labelled assumption that no formula reads, so changing it changes nothing.</li>
+          <li><strong>Volatile functions.</strong> NOW, TODAY, RAND, INDIRECT and OFFSET, which recalculate on every change or break when rows move.</li>
+          <li><strong>Duplicate formulas.</strong> The same formula pasted unchanged into several cells.</li>
+          <li><strong>Your own rules.</strong> Add a rule for a column, such as column B must be greater than 0, and it runs with the rest.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2>Send the audit report to a manager or client</h2>
+    <p>Export the scan as a single HTML report that looks like the example above, with the health score, each finding, the cells involved, and a suggested fix. Open it in any browser, or print it to PDF to send to a manager, client or teammate. The report is built on your machine and the file is not uploaded. Reports from the Free plan end with a short smartsh!t footer. Pro reports leave it out.</p>
+
+
     <h2>Review findings your way</h2>
     <p>Dismiss a finding you have checked and it stays hidden until one of its cells changes. Each finding is dismissed on its own, so keeping one does not keep the others. Dismissed findings stay listed so you can restore them. You can also turn the auditor off, and back on later, whenever you like.</p>
+    <h2>Fixing what it finds</h2>
+    <p>You can apply a suggested fix yourself, or ask the assistant to fix it. By default you see the change before it lands. Auto mode applies low-risk edits and can be undone. The Free plan includes auditor scans and 3 free auto-fixes to try. Pro ($7/month at the early adopter rate, or $59/year) includes unlimited auto-fix.</p>
+    <p>An AI question is separate from the scan. The auditor stays local. A question sends that question and a summary of the cells it needs to our server, or to your own provider if you bring an API key.</p>
+
     <h2>What a scan does not do</h2>
     <p>It does not prove the business logic is right. A budget can add up and still use the wrong rent. It also does not replace Excel's own error checker for every desktop feature. Imported .xlsx formulas keep Excel's saved values until you edit the cell, so a scan is a check of the sheet smartsht can see, not a guarantee that every legacy add-in still behaves the same way.</p>
 
-    <h2>Fixing what it finds</h2>
-    <p>You can apply a suggested fix yourself, or ask the assistant to fix it. By default you see the change before it lands. Auto mode applies low-risk edits and can be undone. The Free plan includes auditor scans and 3 lifetime auto-fixes. Pro ($7/month at the early adopter rate, or $59/year) includes unlimited auto-fix.</p>
-    <p>An AI question is separate from the scan. The auditor stays local. A question sends that question and a summary of the cells it needs to our server, or to your own provider if you bring an API key.</p>
-
-    <h2>Share the audit report</h2>
-    <p>Export the scan as a single HTML report with the health score, each finding, the cells involved, and a suggested fix. Open it in any browser, or print it to PDF to send to a manager, client or teammate. The report is built on your machine and the file is not uploaded. Reports from the Free plan end with a short smartsh!t footer. Pro reports leave it out.</p>
-
-
-    <h2>How to check an Excel file for errors</h2>
-    <ol>
-      <li>Open smartsht and import an .xlsx, .xls or CSV file. From Google Sheets, use File, Download, Microsoft Excel (.xlsx) first.</li>
-      <li>Open the Auditor. The scan runs in your browser and needs no account.</li>
-      <li>Read each finding and click a cell reference to jump to it. Fix it yourself, apply the suggested fix after you see the preview, or dismiss it.</li>
-    </ol>
     <p><a class="cta" href="/app?audit=1">Audit an Excel file</a></p>
 
     <h2 id="faq">Frequently asked questions</h2>
     <h3 id="faq-check-excel">How do I check an Excel file for formula errors?</h3>
     <p>Import the file into smartsht and open the Auditor. It scans the sheet you have open for error values such as #REF! and #DIV/0!, skipped ranges, inconsistent formula patterns, circular references and hardcoded numbers. The scan runs in your browser and needs no account.</p>
     <h3 id="faq-free">Is the formula auditor free?</h3>
-    <p>Yes. Scans are free and need no account. The Free plan includes 3 lifetime auto-fixes. Pro, at $7/month (early adopter rate) or $59/year, includes unlimited auto-fix.</p>
+    <p>Yes. Scans are free and need no account. The Free plan includes 3 free auto-fixes to try. Pro, at $7/month (early adopter rate) or $59/year, includes unlimited auto-fix.</p>
     <h3 id="faq-upload">Is my spreadsheet uploaded when I audit it?</h3>
     <p>No. The audit runs in your browser and the file is not uploaded for the scan. An AI question is separate: it sends the question and a summary of the cells it needs to our server, or to your own provider if you bring an API key.</p>
     <h3 id="faq-sheets">Can I audit a Google Sheets file?</h3>
