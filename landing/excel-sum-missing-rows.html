@@ -162,7 +162,7 @@
     <p>Press Ctrl and the backtick key together to show every formula on the sheet and scan the ranges. Then compare the result with a quick check: select the data column and read the Sum in the status bar.</p>
     <p>A whole-column reference such as <code>=SUM(B:B)</code> cannot skip a row, but it also adds anything else in that column, so use it only when the column holds nothing else.</p>
 
-    <h2>How smartsh!t flags it</h2>
+    <h2>How smartsht flags it</h2>
     <p>The range-gaps check reads <code>SUM</code>, <code>AVERAGE</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>MIN</code>, <code>MAX</code> and <code>SUBTOTAL</code> formulas with a plain range on the same sheet, such as <code>B2:B9</code> or <code>$B$2:$B$9</code>. It checks every edge of the range: above, below, left and right.</p>
     <p>It flags the formula when the cells next to the range hold numbers or item-level formulas. It also looks across one empty row or column. It does not count other totals as data, and it treats a whole number from 1900 to 2100 above or left of the range as a year header.</p>
     <p>The finding names the formula cell and the cells left out, and suggests an extended range. When the left-out cells are plain numbers directly beside the range, the fix can rewrite the range after you preview it.</p>

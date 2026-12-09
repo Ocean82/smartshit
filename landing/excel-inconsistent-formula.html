@@ -161,7 +161,7 @@
     <p>Press Ctrl and the backtick key together to show formulas and read down the column. Better, select the column, press Ctrl+G, choose Special, then Column differences. Excel selects the cells whose formula pattern differs from the active cell. Use Row differences for formulas filled across.</p>
     <p>Excel can also mark an inconsistent formula with a green triangle. For typed-over numbers, press Ctrl+G, choose Special, then Constants, to select every hard-typed number in the area and check whether any belongs in a column of formulas.</p>
 
-    <h2>How smartsh!t flags it</h2>
+    <h2>How smartsht flags it</h2>
     <p>Two checks cover this. The inconsistent-formulas check compares formulas in a row or column by their relative pattern. When at least 70% of at least three formulas share one pattern, a cell that breaks it is flagged and the finding says how many neighbors agree. A total at the end of a column, or a total across its own row, is not flagged for being different.</p>
     <p>The overwritten-formulas check looks for a typed number sitting between the first and last formula of a run that shares one pattern. It flags that number as a likely overwritten formula. Numbers above or below the run are ignored.</p>
     <p>Neither check rewrites anything by itself. Each finding points you to the cell, and you restore the formula or confirm the number is intended.</p>

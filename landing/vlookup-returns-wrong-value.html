@@ -163,7 +163,7 @@
     <p>If your Excel has it, <code>XLOOKUP</code> matches exactly by default. To audit a whole sheet, press Ctrl and the backtick key together to show formulas and read the lookups, or use Find to search for <code>VLOOKUP(</code>.</p>
     <p>Approximate matching is the right choice for some jobs, such as tax brackets or grade bands, as long as the table is sorted.</p>
 
-    <h2>How smartsh!t flags it</h2>
+    <h2>How smartsht flags it</h2>
     <p>The approximate-lookup check reads each formula for <code>VLOOKUP</code>, <code>HLOOKUP</code>, <code>MATCH</code> and <code>LOOKUP</code>. It flags <code>VLOOKUP</code> and <code>HLOOKUP</code> when the match-mode argument is missing, <code>TRUE</code>, <code>1</code> or <code>-1</code>. It flags <code>MATCH</code> when the match type is missing, <code>TRUE</code>, <code>1</code> or <code>-1</code>. It flags every <code>LOOKUP</code> that has a lookup value and a range.</p>
     <p>It reports one finding per cell with the formula in the message, and suggests adding <code>FALSE</code>, or using <code>XLOOKUP</code>, unless a nearest-value match is what you meant. It has no automatic fix, because switching to exact match changes which row comes back.</p>
 

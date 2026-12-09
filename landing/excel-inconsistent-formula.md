@@ -20,7 +20,7 @@ Press Ctrl and the backtick key together to show formulas and read down the colu
 
 Excel can also mark an inconsistent formula with a green triangle. For typed-over numbers, press Ctrl+G, choose Special, then Constants, to select every hard-typed number in the area and check whether any belongs in a column of formulas.
 
-## How smartsh!t flags it
+## How smartsht flags it
 
 Two checks cover this. The inconsistent-formulas check compares formulas in a row or column by their relative pattern. When at least 70% of at least three formulas share one pattern, a cell that breaks it is flagged and the finding says how many neighbors agree. A total at the end of a column, or a total across its own row, is not flagged for being different.
 

@@ -24,7 +24,7 @@ If your Excel has it, `XLOOKUP` matches exactly by default. To audit a whole she
 
 Approximate matching is the right choice for some jobs, such as tax brackets or grade bands, as long as the table is sorted.
 
-## How smartsh!t flags it
+## How smartsht flags it
 
 The approximate-lookup check reads each formula for `VLOOKUP`, `HLOOKUP`, `MATCH` and `LOOKUP`. It flags `VLOOKUP` and `HLOOKUP` when the match-mode argument is missing, `TRUE`, `1` or `-1`. It flags `MATCH` when the match type is missing, `TRUE`, `1` or `-1`. It flags every `LOOKUP` that has a lookup value and a range.
 

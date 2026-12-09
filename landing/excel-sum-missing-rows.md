@@ -22,7 +22,7 @@ Press Ctrl and the backtick key together to show every formula on the sheet and 
 
 A whole-column reference such as `=SUM(B:B)` cannot skip a row, but it also adds anything else in that column, so use it only when the column holds nothing else.
 
-## How smartsh!t flags it
+## How smartsht flags it
 
 The range-gaps check reads `SUM`, `AVERAGE`, `COUNT`, `COUNTA`, `MIN`, `MAX` and `SUBTOTAL` formulas with a plain range on the same sheet, such as `B2:B9` or `$B$2:$B$9`. It checks every edge of the range: above, below, left and right.
 

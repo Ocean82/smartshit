@@ -8,7 +8,7 @@ A second set of eyes for your spreadsheet
 
 # Find the formula mistake before your boss does. *Works alongside Excel and Google Sheets.*
 
-Drop in a workbook. smartsh!t points at the cell that looks wrong and says why: a total that skips a row, a typed-over formula, dates stored as text. Your original file is never changed, and the check runs in your browser.
+Drop in a workbook. smartsht points at the cell that looks wrong and says why: a total that skips a row, a typed-over formula, dates stored as text. Your original file is never changed, and the check runs in your browser.
 
 [Choose a file to check](https://smartsht.com/app?audit=1) [See how it works](#how-it-works)
 
@@ -41,7 +41,7 @@ I can show a corrected formula. You decide whether to apply it, and your origina
 
 ## Find what looks fine at a glance
 
-Before you send a budget to a client, or after someone sends you a model, open it here. smartsh!t scans the active sheet and lists what deserves a second look. To check another sheet, switch to it and run the check again.
+Before you send a budget to a client, or after someone sends you a model, open it here. smartsht scans the active sheet and lists what deserves a second look. To check another sheet, switch to it and run the check again.
 
 - A health score from 0 to 100
 - Each possible issue, with the cells involved and why it was flagged
@@ -81,7 +81,7 @@ To check a file, no account needed
 
 ### A local check, with its limits stated
 
-The smartsh!t Auditor runs 20+ checks: range gaps in SUM formulas, double counting, #REF! and #DIV/0! errors, inconsistent or typed-over formulas, numbers and dates stored as text, approximate VLOOKUPs, percent-versus-decimal mixes, circular references, outliers, and hardcoded numbers. It runs in your browser with no upload, and it gives you a health score and a report you can send. Some checks are heuristics: a hardcoded number or an outlier can be intentional, so findings are possible issues, and a clean result does not guarantee the workbook is correct. Import covers up to 5,000 rows and 200 columns.
+The smartsht Auditor runs 20+ checks: range gaps in SUM formulas, double counting, #REF! and #DIV/0! errors, inconsistent or typed-over formulas, numbers and dates stored as text, approximate VLOOKUPs, percent-versus-decimal mixes, circular references, outliers, and hardcoded numbers. It runs in your browser with no upload, and it gives you a health score and a report you can send. Some checks are heuristics: a hardcoded number or an outlier can be intentional, so findings are possible issues, and a clean result does not guarantee the workbook is correct. Import covers up to 5,000 rows and 200 columns.
 
 [Try the Auditor Free](https://smartsht.com/app?audit=1)
 
@@ -115,59 +115,39 @@ Generate a view link for anyone. No account needed to see shared sheets.
 
 ## Works alongside the tools you already use
 
-Review in smartsh!t, then fix the real file in Excel or Google Sheets.
+Review in smartsht, then fix the real file in Excel or Google Sheets.
 
 ### The Auditor flags possible formula errors
 
-A local check with 20+ rules looks for skipped cells in SUMs, double counting, error values like #REF! and #DIV/0!, inconsistent or typed-over formulas, text stored as numbers or dates, approximate lookups, outliers, and hardcoded constants. You can add your own rules. It runs in your browser, with no account. It checks the active sheet. Dismiss what you have reviewed, and export the result as a shareable report. Auto-fix is limited on the free plan. [How the formula auditor works](https://smartsht.com/formula-auditor). Guides to common errors: [numbers stored as text](https://smartsht.com/excel-numbers-stored-as-text), [a SUM that skips rows](https://smartsht.com/excel-sum-missing-rows), [inconsistent formulas](https://smartsht.com/excel-inconsistent-formula), [VLOOKUP returning the wrong value](https://smartsht.com/vlookup-returns-wrong-value), [circular reference warnings](https://smartsht.com/excel-circular-reference-warning).
+A local check with 20+ rules looks for skipped cells in SUMs, double counting, error values like #REF! and #DIV/0!, inconsistent or typed-over formulas, text stored as numbers or dates, approximate lookups, outliers, and hardcoded constants. It checks the active sheet and runs in your browser, with no account. You can add your own rules and dismiss what you have reviewed. Auto-fix is limited on the free plan. [How the formula auditor works](https://smartsht.com/formula-auditor). Guides to common errors: [numbers stored as text](https://smartsht.com/excel-numbers-stored-as-text), [a SUM that skips rows](https://smartsht.com/excel-sum-missing-rows), [inconsistent formulas](https://smartsht.com/excel-inconsistent-formula), [VLOOKUP returning the wrong value](https://smartsht.com/vlookup-returns-wrong-value), [circular reference warnings](https://smartsht.com/excel-circular-reference-warning).
 
 ### Preview before anything changes
 
-Nothing touches your original file. Inside smartsh!t, every AI suggestion shows a diff you approve or reject by default. Switch to Auto to apply low-risk edits immediately, with undo.
-
-### AI functions, right in your cells
-
-Type `=AI.CLASSIFY`, `=AI.SUMMARIZE`, `=AI.TRANSLATE`, `=AI.SENTIMENT`, `=AI.EXTRACT`, `=AI.PREDICT`, and more like any formula. Classify support tickets, summarize notes, translate text, pull out names or amounts, or forecast next month — no scripts, no add-ons. It recalculates like a normal cell.
-
-### The workbook stays in your browser
-
-The file is not uploaded unless you turn on cloud backup. The auditor stays local. An AI question sends that question and a cell summary to our server, or to your own provider if you bring a key.
+Nothing touches your original file. Inside smartsht, every AI suggestion shows a diff you approve or reject by default. Switch to Auto to apply low-risk edits immediately, with undo.
 
 ### Import a file and it explains itself
 
-Open a spreadsheet someone sent you and smartsh!t shows what it tracks, the key totals, and anything that looks wrong, before you ask. Drop in a bank CSV from Chase, Wells Fargo, Capital One, Bank of America, or Citi and the transactions are categorized for you. [How the bank CSV categorizer works](https://smartsht.com/bank-csv-categorizer).
+Open a spreadsheet someone sent you and smartsht shows what it tracks, the key totals, and anything that looks wrong, before you ask. Drop in a bank CSV from Chase, Wells Fargo, Capital One, Bank of America, or Citi and the transactions are categorized for you. [How the bank CSV categorizer works](https://smartsht.com/bank-csv-categorizer).
 
 ### Send proof, not a screenshot
 
 Export the audit as one HTML report with the health score, each finding, the cells involved, and a suggested fix. Print it to PDF for a manager or client. It is built in your browser and never uploaded.
 
+### Your workbook stays in your browser
+
+The file is not uploaded unless you turn on cloud backup, and the auditor always runs locally. An AI question sends that question and a cell summary to our server, or to the provider you chose if you bring your own OpenRouter, Groq, or OpenAI-compatible key. We do not bill those calls, and that provider bills the tokens. The app is open source under the MIT license.
+
 ### Plain English, when you want it
 
-Ask what a formula does, why a cell was flagged, or how to fix it. You can also say "build an invoice" to start a new sheet. The AI assistant is optional, and the audit works without it.
+Ask what a formula does, why a cell was flagged, or how to fix it. Say "build an invoice" to start a new sheet, or "make this look professional" to restyle one. That changes styling only: your values and formulas are never touched, and you can preview and undo it. Common requests like sorting, formatting and budgets run on your device and do not use your daily AI questions. In-cell functions such as `=AI.CLASSIFY` and `=AI.SUMMARIZE` are there too. The AI assistant is optional, and the audit works without it.
 
-### Excel import and export
+### Excel import, export and folders
 
-Open .xlsx, .xls and CSV files up to 5,000 rows and 200 columns. Your original is never overwritten. You can export a copy, but some Excel features and formatting may not carry over, so keep your original as the master. Imported formulas keep Excel's saved values until you edit the cell.
-
-### Folders and a 30-day Trash
-
-Every file is its own workbook, so opening one never overwrites another. Sort files into folders, and restore anything you delete from Trash for 30 days.
-
-### Fast hybrid AI architecture
-
-Common requests like budgets, invoices, sorting, and formatting resolve on your device in milliseconds, with no API round-trip. They do not use your daily AI questions. Complex questions go to cloud AI with streaming responses, so you are never waiting on a blank screen.
-
-### One sentence to a professional-looking sheet
-
-Say "make this look professional" and smartsh!t applies formatting and layout to the whole sheet. It changes styling only. Your values and formulas are never touched, and you can preview and undo the change.
+Open .xlsx, .xls and CSV files up to 5,000 rows and 200 columns. Your original is never overwritten. You can export a copy, but some Excel features and formatting may not carry over, so keep your original as the master. Imported formulas keep Excel's saved values until you edit the cell. Every file is its own workbook, and deleted files stay in a 30-day Trash.
 
 ### 119 ready-made templates for new sheets
 
 Monthly budgets, expense trackers, invoice generators, sales dashboards, project trackers, GPA calculators, workout logs, and more. Professional-grade spreadsheet templates built by AI in seconds.
-
-### Bring Your Own API Key
-
-Use your own OpenRouter, Groq, or OpenAI-compatible key. The app is open source under the MIT license. We do not bill those calls. The prompt and cell summary go to the provider you chose, and that provider bills the tokens.
 
 ## Simple pricing
 
@@ -207,9 +187,9 @@ Or $59/year ($4.92/mo). Save $25 vs monthly. Subscribe now and keep the $7 rate 
 
 ## Where each tool fits
 
-Excel and Google Sheets stay your main tools. smartsh!t adds a second check. [See how it fits with Excel and Google Sheets](https://smartsht.com/works-with-excel-and-sheets).
+Excel and Google Sheets stay your main tools. smartsht adds a second check. [See how it fits with Excel and Google Sheets](https://smartsht.com/works-with-excel-and-sheets).
 
-| Job | Excel or Google Sheets | smartsh!t alongside |
+| Job | Excel or Google Sheets | smartsht alongside |
 | --- | --- | --- |
 | Build and maintain the workbook | ✅ Your main tool | Quick fixes and new sheets |
 | Macros, add-ons, live co-editing | ✅ Supported | Not supported. View-only links |
@@ -219,7 +199,7 @@ Excel and Google Sheets stay your main tools. smartsh!t adds a second check. [Se
 | Bring your own AI key | ❌ | ✅ |
 | Open source | ❌ | ✅ MIT license |
 
-Keep your macros, add-ons, and live collaboration where they are. Use smartsh!t to check a workbook before you send it, or to review one someone sent you.
+Keep your macros, add-ons, and live collaboration where they are. Use smartsht to check a workbook before you send it, or to review one someone sent you.
 
 ## Frequently asked questions
 

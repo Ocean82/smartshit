@@ -22,7 +22,7 @@ To test a cell, type `=ISTEXT(B5)` next to it. To test a column, compare `=COUNT
 
 To fix them, use the warning menu and pick Convert to Number. Or select the column, choose Data, then Text to Columns, then Finish. In Google Sheets, `=VALUE(B5)` converts one cell.
 
-## How smartsh!t flags it
+## How smartsht flags it
 
 The numbers-as-text check looks at each block of cells in a column. If the block has at least three real numbers, it lists the cells that hold text that reads like a number, such as `1,200`, `$60`, `(45)` or `12%`. It reports them in one finding per block and names the cells.
 

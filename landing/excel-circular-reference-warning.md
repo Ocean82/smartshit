@@ -22,7 +22,7 @@ Do not switch on iterative calculation to silence the warning unless you built t
 
 Fix it by removing the cell from its own range, or by splitting the calculation so each cell reads only inputs and earlier results.
 
-## How smartsh!t flags it
+## How smartsht flags it
 
 The circular-references check builds a map of which formula cells read which other formula cells, then looks for a path that returns to where it started. It catches a cell that refers to itself and a loop closed through a range. It also follows references across sheets, so a loop that runs from one sheet to another and back is found.
 

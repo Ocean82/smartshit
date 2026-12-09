@@ -66,7 +66,7 @@ More than 20 checks, in four groups. Each finding names the cells involved and s
 
 ## Send the audit report to a manager or client
 
-Export the scan as a single HTML report that looks like the example above, with the health score, each finding, the cells involved, and a suggested fix. Open it in any browser, or print it to PDF to send to a manager, client or teammate. The report is built on your machine and the file is not uploaded. Reports from the Free plan end with a short smartsh!t footer. Pro reports leave it out.
+Export the scan as a single HTML report that looks like the example above, with the health score, each finding, the cells involved, and a suggested fix. Open it in any browser, or print it to PDF to send to a manager, client or teammate. The report is built on your machine and the file is not uploaded. Reports from the Free plan end with a short smartsht footer. Pro reports leave it out.
 
 ## Review findings your way
 

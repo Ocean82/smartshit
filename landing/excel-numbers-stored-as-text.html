@@ -162,7 +162,7 @@
     <p>To test a cell, type <code>=ISTEXT(B5)</code> next to it. To test a column, compare <code>=COUNT(B2:B50)</code> with <code>=COUNTA(B2:B50)</code>. If the second number is bigger, something in the column is not a number, or is a label.</p>
     <p>To fix them, use the warning menu and pick Convert to Number. Or select the column, choose Data, then Text to Columns, then Finish. In Google Sheets, <code>=VALUE(B5)</code> converts one cell.</p>
 
-    <h2>How smartsh!t flags it</h2>
+    <h2>How smartsht flags it</h2>
     <p>The numbers-as-text check looks at each block of cells in a column. If the block has at least three real numbers, it lists the cells that hold text that reads like a number, such as <code>1,200</code>, <code>$60</code>, <code>(45)</code> or <code>12%</code>. It reports them in one finding per block and names the cells.</p>
     <p>It skips values that look like identifiers: anything starting with a zero, such as a zip code, and anything with more than 12 digits. It also skips a column that has more number-like text than real numbers, since that is a label column.</p>
     <p>The fix converts the text to real numbers in the column's own number format. By default you see a preview first, and nothing changes until you accept.</p>
