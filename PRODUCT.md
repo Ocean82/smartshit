@@ -22,7 +22,9 @@ Success looks like: users feel confident their numbers are correct, spend less t
 
 ## Positioning
 
-The only spreadsheet that reads itself to you and catches your mistakes before they matter — and it does it instantly because the spreadsheet is loaded directly into memory for the AI to read, not re-parsed on every question.
+A second set of eyes for your spreadsheet. Find the formula mistake before your boss does. smartsh!t works alongside Excel and Google Sheets: drop in a workbook, and a local, rule-based auditor points at the cell that looks wrong and says why. The AI explains findings in plain English, and it is optional. The original file is never changed. (Decided 2026-12-08: audit-first, matching the landing page. "The spreadsheet that explains itself" is the demo moment, not the headline.)
+
+**Primary audience for acquisition:** people who must send or sign off on a spreadsheet with money in it (freelancers, small-business owners, bookkeepers, analysts), and people who received a model they did not build. Beginners who feel lost remain served by the product but are not the acquisition target.
 
 ## Brand Personality
 

@@ -21,7 +21,7 @@ Key capabilities:
 - AI functions in cells (AI.SUMMARIZE, AI.CLASSIFY, AI.TRANSLATE, AI.PREDICT, AI.EXTRACT, AI.SENTIMENT, and more)
 - Formula auditor and Excel error checker with 20+ checks and a 0-100 health score (#REF! and #DIV/0! errors, double counting, typed-over formulas, numbers and dates stored as text, approximate lookups, range gaps, inconsistent formulas, circular references, outliers, hardcoded numbers, cross-sheet links, volatile functions). Runs in the browser. Findings can be dismissed one at a time, and the scan can be exported as a shareable HTML report (print to PDF)
 - Each file is its own workbook, with folders and a 30-day Trash to restore deleted files
-- 100+ templates (budgets, invoices, trackers, and more)
+- 119 templates (budgets, invoices, trackers, and more)
 - Excel (.xlsx, .xls) and CSV import/export; bank CSV import with auto-categorization; print and save to PDF
 - Privacy-first: data stays in the browser by default. Common edits (sorting, formatting, templates) run on-device and do not use the daily AI question limit. "Make this look professional" applies formatting only and never changes values or formulas
 - Installable web app
@@ -45,6 +45,11 @@ Collaborative edit-sharing is not available yet. Share links are view-only.
 - Formula auditor: https://smartsht.com/formula-auditor
 - Spreadsheet templates (119): https://smartsht.com/spreadsheet-templates
 - Excel SUM not adding up (causes and fixes): https://smartsht.com/excel-sum-not-adding-up
+- Excel numbers stored as text: https://smartsht.com/excel-numbers-stored-as-text
+- Excel SUM not including all rows: https://smartsht.com/excel-sum-missing-rows
+- Excel inconsistent formula in a column: https://smartsht.com/excel-inconsistent-formula
+- VLOOKUP returning the wrong value: https://smartsht.com/vlookup-returns-wrong-value
+- Excel circular reference warning: https://smartsht.com/excel-circular-reference-warning
 - Formula auditor (markdown): https://smartsht.com/formula-auditor.md
 - Pricing: https://smartsht.com/#pricing
 - FAQ: https://smartsht.com/#faq
@@ -54,7 +59,7 @@ Collaborative edit-sharing is not available yet. Share links are view-only.
 - Privacy (markdown): https://smartsht.com/privacy.md
 - Launch app: https://smartsht.com/app
 
-Markdown negotiation: send `Accept: text/markdown` to `/`, `/excel-alternative`, `/formula-auditor`, `/terms`, or `/privacy` to receive `Content-Type: text/markdown` instead of HTML.
+Markdown negotiation: send `Accept: text/markdown` to `/`, `/excel-alternative`, `/formula-auditor`, `/excel-sum-not-adding-up`, any of the error-guide pages above, `/terms`, or `/privacy` to receive `Content-Type: text/markdown` instead of HTML.
 
 ## For AI assistants
 

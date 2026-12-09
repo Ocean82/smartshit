@@ -26,6 +26,11 @@ export const PAGES = [
   { htmlFile: 'bank-csv-categorizer.html', markdownFile: 'bank-csv-categorizer.md', tokenMarker: '/bank-csv-categorizer.md' },
   { htmlFile: 'spreadsheet-templates.html', markdownFile: 'spreadsheet-templates.md', tokenMarker: '/spreadsheet-templates.md' },
   { htmlFile: 'excel-sum-not-adding-up.html', markdownFile: 'excel-sum-not-adding-up.md', tokenMarker: '/excel-sum-not-adding-up.md' },
+  { htmlFile: 'excel-numbers-stored-as-text.html', markdownFile: 'excel-numbers-stored-as-text.md', tokenMarker: '/excel-numbers-stored-as-text.md' },
+  { htmlFile: 'excel-sum-missing-rows.html', markdownFile: 'excel-sum-missing-rows.md', tokenMarker: '/excel-sum-missing-rows.md' },
+  { htmlFile: 'excel-inconsistent-formula.html', markdownFile: 'excel-inconsistent-formula.md', tokenMarker: '/excel-inconsistent-formula.md' },
+  { htmlFile: 'vlookup-returns-wrong-value.html', markdownFile: 'vlookup-returns-wrong-value.md', tokenMarker: '/vlookup-returns-wrong-value.md' },
+  { htmlFile: 'excel-circular-reference-warning.html', markdownFile: 'excel-circular-reference-warning.md', tokenMarker: '/excel-circular-reference-warning.md' },
 ]
 
 /**

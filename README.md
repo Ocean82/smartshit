@@ -137,7 +137,7 @@ Imported formulas keep Excel's saved values until you edit the cell.
 ## Key Concepts
 
 ### The Auditor
-A rule-based engine that scans your spreadsheet for real problems:
+A rule-based engine (20+ checks, run locally in the browser) that scans your spreadsheet for real problems. The main ones:
 - **Error cells** — #REF!, #VALUE!, #DIV/0!
 - **Range gaps** — a SUM that skips an adjacent cell (the silent accounting error)
 - **Inconsistent formulas** — one formula breaks the pattern in a column

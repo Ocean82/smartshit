@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e40af" />
+  <meta name="color-scheme" content="light" />
+  <title>Excel Numbers Stored as Text: Find and Fix Them | smartsh!t</title>
+  <meta name="description" content="Numbers stored as text make SUM and AVERAGE skip cells with no error. How to spot them in Excel and Google Sheets, and how smartsh!t flags them." />
+  <link rel="canonical" href="https://smartsht.com/excel-numbers-stored-as-text" />
+  <link rel="alternate" type="text/markdown" href="/excel-numbers-stored-as-text.md" title="Markdown version" />
+  <link rel="describedby" href="/llms.txt" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="Excel Numbers Stored as Text: Find and Fix Them | smartsh!t" />
+  <meta property="og:description" content="Numbers stored as text make SUM and AVERAGE skip cells with no error. How to spot them in Excel and Google Sheets, and how smartsh!t flags them." />
+  <meta property="og:url" content="https://smartsht.com/excel-numbers-stored-as-text" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://smartsht.com/og-image.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://smartsht.com/excel-numbers-stored-as-text#webpage",
+        "url": "https://smartsht.com/excel-numbers-stored-as-text",
+        "name": "Excel Numbers Stored as Text: Find and Fix Them | smartsh!t",
+        "description": "Numbers stored as text make SUM and AVERAGE skip cells with no error. How to spot them in Excel and Google Sheets, and how smartsh!t flags them.",
+        "isPartOf": {
+          "@id": "https://smartsht.com/#website"
+        },
+        "about": {
+          "@id": "https://smartsht.com/#app"
+        },
+        "dateModified": "2026-12-08",
+        "inLanguage": "en-US",
+        "breadcrumb": {
+          "@id": "https://smartsht.com/excel-numbers-stored-as-text#breadcrumb"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://smartsht.com/excel-numbers-stored-as-text#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://smartsht.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Numbers stored as text",
+            "item": "https://smartsht.com/excel-numbers-stored-as-text"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://smartsht.com/excel-numbers-stored-as-text#faq",
+        "isPartOf": {
+          "@id": "https://smartsht.com/excel-numbers-stored-as-text#webpage"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why does Excel SUM ignore some of my numbers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "SUM only adds real numbers. A value stored as text, such as an amount pasted from a website, is skipped without an error, so the total comes up short."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I convert text to numbers in Excel?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use the green-triangle warning menu and choose Convert to Number, or select the column and use Data, Text to Columns, Finish. In Google Sheets, wrap a cell in VALUE."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does smartsht change my file when it finds text numbers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. By default it shows a preview of the conversion first, and it never overwrites the original file."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;display=swap" /></noscript>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: oklch(0.985 0.005 250);
+      --ink: oklch(0.18 0.03 250);
+      --ink-secondary: oklch(0.40 0.02 250);
+      --ink-muted: oklch(0.55 0.015 250);
+      --accent: oklch(0.50 0.20 250);
+      --border: oklch(0.90 0.008 250);
+      --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font-body); background: var(--bg); color: var(--ink); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 720px; margin: 0 auto; padding: 80px 24px 100px; }
+    .back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--ink-muted); margin-bottom: 32px; text-decoration: none; }
+    .back:hover { color: var(--accent); text-decoration: none; }
+    h1 { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+    .updated { color: var(--ink-muted); font-size: 0.85rem; margin-bottom: 48px; }
+    h2 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; margin-top: 36px; margin-bottom: 12px; }
+    h3 { font-size: 0.95rem; font-weight: 700; margin-top: 18px; margin-bottom: 6px; }
+    p, li { font-size: 0.92rem; color: var(--ink-secondary); margin-bottom: 12px; line-height: 1.7; }
+    ul, ol { padding-left: 20px; margin-bottom: 16px; }
+    li { margin-bottom: 6px; }
+    strong { color: var(--ink); }
+    code { font-size: 0.88em; }
+    .cta { display: inline-block; margin-top: 8px; padding: 10px 16px; background: var(--accent); color: white; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+    .cta:hover { text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <nav style="position:sticky;top:0;z-index:50;padding:14px 0;background:oklch(0.985 0.005 250 / 0.85);backdrop-filter:blur(12px) saturate(1.2);border-bottom:1px solid var(--border);">
+    <div style="max-width:720px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;">
+      <a href="/" style="display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.1rem;color:var(--ink);text-decoration:none;">
+        <img src="/smart-logo.png" alt="smartsht logo" width="24" height="24" style="border-radius:6px;" />
+        smartsh!t
+      </a>
+      <a href="/app?audit=1" style="padding:8px 16px;background:var(--accent);color:white;border-radius:8px;font-size:0.82rem;font-weight:600;text-decoration:none;">Audit a file</a>
+    </div>
+  </nav>
+  <main class="container">
+    <a href="/" class="back">← Back to smartsht.com</a>
+    <h1>Excel numbers stored as text: find them before they shrink your total</h1>
+    <p class="updated">A cell can look like a number and still be text. Formulas ignore it and say nothing.</p>
+
+    <h2>What goes wrong</h2>
+    <p>Paste an amount from a website, import a bank CSV, or type <code>$60</code> into a text-formatted cell, and Excel may keep it as text. It looks fine. <code>SUM</code> and <code>AVERAGE</code> skip it. The total comes up short and no error shows.</p>
+
+    <h2>How to find it by hand</h2>
+    <p>Look for cells aligned to the left in a column where the other numbers sit on the right. Excel often marks them with a green triangle and a "Number Stored as Text" warning.</p>
+    <p>To test a cell, type <code>=ISTEXT(B5)</code> next to it. To test a column, compare <code>=COUNT(B2:B50)</code> with <code>=COUNTA(B2:B50)</code>. If the second number is bigger, something in the column is not a number, or is a label.</p>
+    <p>To fix them, use the warning menu and pick Convert to Number. Or select the column, choose Data, then Text to Columns, then Finish. In Google Sheets, <code>=VALUE(B5)</code> converts one cell.</p>
+
+    <h2>How smartsh!t flags it</h2>
+    <p>The numbers-as-text check looks at each block of cells in a column. If the block has at least three real numbers, it lists the cells that hold text that reads like a number, such as <code>1,200</code>, <code>$60</code>, <code>(45)</code> or <code>12%</code>. It reports them in one finding per block and names the cells.</p>
+    <p>It skips values that look like identifiers: anything starting with a zero, such as a zip code, and anything with more than 12 digits. It also skips a column that has more number-like text than real numbers, since that is a label column.</p>
+    <p>The fix converts the text to real numbers in the column's own number format. By default you see a preview first, and nothing changes until you accept.</p>
+
+    <h2>What this check does not do</h2>
+    <p>It only checks columns that already hold at least three real numbers. A column that is entirely text, or text such as a date or a part code, is not flagged here. Dates stored as text are a separate check. A finding is a possible issue, and a clean scan does not prove the sheet is right.</p>
+
+    <h2>Check your own file</h2>
+    <ol>
+      <li>Open <a href="/app?audit=1">smartsht</a> and import your .xlsx, .xls or CSV file. From Google Sheets, use File, Download, Microsoft Excel (.xlsx) first.</li>
+      <li>Open the Auditor. The scan runs in your browser and needs no account.</li>
+      <li>Click a finding to jump to the cells involved. Apply a fix after you see the preview where one is offered, or dismiss it.</li>
+    </ol>
+    <p><a class="cta" href="/app?audit=1">Audit an Excel file</a></p>
+
+    <h2 id="faq">Frequently asked questions</h2>
+    <h3 id="faq-1">Why does Excel SUM ignore some of my numbers?</h3>
+    <p>SUM only adds real numbers. A value stored as text, such as an amount pasted from a website, is skipped without an error, so the total comes up short.</p>
+    <h3 id="faq-2">How do I convert text to numbers in Excel?</h3>
+    <p>Use the green-triangle warning menu and choose Convert to Number, or select the column and use Data, Text to Columns, Finish. In Google Sheets, wrap a cell in VALUE.</p>
+    <h3 id="faq-3">Does smartsht change my file when it finds text numbers?</h3>
+    <p>No. By default it shows a preview of the conversion first, and it never overwrites the original file.</p>
+    <h2>Related</h2>
+    <p>See <a href="/excel-sum-not-adding-up">why an Excel SUM is not adding up</a>, <a href="/excel-sum-missing-rows">Excel sum not including all rows</a>, <a href="/formula-auditor">the full list of checks on the formula auditor page</a>, or go back to the <a href="/">homepage</a>.</p>
+  </main>
+</body>
+</html>

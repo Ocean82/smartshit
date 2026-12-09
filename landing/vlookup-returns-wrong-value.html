@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e40af" />
+  <meta name="color-scheme" content="light" />
+  <title>VLOOKUP Returning the Wrong Value? Check Approximate Match | smartsh!t</title>
+  <meta name="description" content="VLOOKUP, HLOOKUP, MATCH and LOOKUP default to approximate matching. Why that returns a wrong row with no error, how to check, and how smartsh!t flags it." />
+  <link rel="canonical" href="https://smartsht.com/vlookup-returns-wrong-value" />
+  <link rel="alternate" type="text/markdown" href="/vlookup-returns-wrong-value.md" title="Markdown version" />
+  <link rel="describedby" href="/llms.txt" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="VLOOKUP Returning the Wrong Value? Check Approximate Match | smartsh!t" />
+  <meta property="og:description" content="VLOOKUP, HLOOKUP, MATCH and LOOKUP default to approximate matching. Why that returns a wrong row with no error, how to check, and how smartsh!t flags it." />
+  <meta property="og:url" content="https://smartsht.com/vlookup-returns-wrong-value" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://smartsht.com/og-image.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://smartsht.com/vlookup-returns-wrong-value#webpage",
+        "url": "https://smartsht.com/vlookup-returns-wrong-value",
+        "name": "VLOOKUP Returning the Wrong Value? Check Approximate Match | smartsh!t",
+        "description": "VLOOKUP, HLOOKUP, MATCH and LOOKUP default to approximate matching. Why that returns a wrong row with no error, how to check, and how smartsh!t flags it.",
+        "isPartOf": {
+          "@id": "https://smartsht.com/#website"
+        },
+        "about": {
+          "@id": "https://smartsht.com/#app"
+        },
+        "dateModified": "2026-12-08",
+        "inLanguage": "en-US",
+        "breadcrumb": {
+          "@id": "https://smartsht.com/vlookup-returns-wrong-value#breadcrumb"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://smartsht.com/vlookup-returns-wrong-value#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://smartsht.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "VLOOKUP returning the wrong value",
+            "item": "https://smartsht.com/vlookup-returns-wrong-value"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://smartsht.com/vlookup-returns-wrong-value#faq",
+        "isPartOf": {
+          "@id": "https://smartsht.com/vlookup-returns-wrong-value#webpage"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why does VLOOKUP return the wrong value?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Most often the last argument is missing or TRUE, so VLOOKUP matches approximately and expects the first column sorted ascending. On unsorted data it can return a wrong row with no error."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I make VLOOKUP match exactly?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Add FALSE, or 0, as the fourth argument. For MATCH, add 0 as the third argument. XLOOKUP matches exactly by default."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does smartsht flag every approximate VLOOKUP?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, it flags each one it can read, including ones you meant to write, because it does not test whether the table is sorted. Dismiss a finding after you have checked it."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;display=swap" /></noscript>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: oklch(0.985 0.005 250);
+      --ink: oklch(0.18 0.03 250);
+      --ink-secondary: oklch(0.40 0.02 250);
+      --ink-muted: oklch(0.55 0.015 250);
+      --accent: oklch(0.50 0.20 250);
+      --border: oklch(0.90 0.008 250);
+      --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font-body); background: var(--bg); color: var(--ink); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 720px; margin: 0 auto; padding: 80px 24px 100px; }
+    .back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--ink-muted); margin-bottom: 32px; text-decoration: none; }
+    .back:hover { color: var(--accent); text-decoration: none; }
+    h1 { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+    .updated { color: var(--ink-muted); font-size: 0.85rem; margin-bottom: 48px; }
+    h2 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; margin-top: 36px; margin-bottom: 12px; }
+    h3 { font-size: 0.95rem; font-weight: 700; margin-top: 18px; margin-bottom: 6px; }
+    p, li { font-size: 0.92rem; color: var(--ink-secondary); margin-bottom: 12px; line-height: 1.7; }
+    ul, ol { padding-left: 20px; margin-bottom: 16px; }
+    li { margin-bottom: 6px; }
+    strong { color: var(--ink); }
+    code { font-size: 0.88em; }
+    .cta { display: inline-block; margin-top: 8px; padding: 10px 16px; background: var(--accent); color: white; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+    .cta:hover { text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <nav style="position:sticky;top:0;z-index:50;padding:14px 0;background:oklch(0.985 0.005 250 / 0.85);backdrop-filter:blur(12px) saturate(1.2);border-bottom:1px solid var(--border);">
+    <div style="max-width:720px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;">
+      <a href="/" style="display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.1rem;color:var(--ink);text-decoration:none;">
+        <img src="/smart-logo.png" alt="smartsht logo" width="24" height="24" style="border-radius:6px;" />
+        smartsh!t
+      </a>
+      <a href="/app?audit=1" style="padding:8px 16px;background:var(--accent);color:white;border-radius:8px;font-size:0.82rem;font-weight:600;text-decoration:none;">Audit a file</a>
+    </div>
+  </nav>
+  <main class="container">
+    <a href="/" class="back">← Back to smartsht.com</a>
+    <h1>VLOOKUP returning the wrong value? Check the match mode</h1>
+    <p class="updated">Leave out one argument and VLOOKUP guesses the nearest row instead of the exact one.</p>
+
+    <h2>What goes wrong</h2>
+    <p>The last argument of <code>VLOOKUP</code> and <code>HLOOKUP</code> sets the match mode. Leave it out, or use <code>TRUE</code>, and Excel matches approximately. That mode assumes the first column is sorted ascending. On unsorted data it can return the wrong row and show no error.</p>
+    <p><code>MATCH</code> behaves the same way when its third argument is missing. <code>LOOKUP</code> has no exact mode at all.</p>
+
+    <h2>How to find it by hand</h2>
+    <p>Click the cell and read the formula. A call like <code>=VLOOKUP(A2,Prices!A:C,3)</code> has no fourth argument, so it matches approximately. Add <code>FALSE</code> as the last argument, or <code>0</code> as the third argument of <code>MATCH</code>, to force an exact match.</p>
+    <p>If your Excel has it, <code>XLOOKUP</code> matches exactly by default. To audit a whole sheet, press Ctrl and the backtick key together to show formulas and read the lookups, or use Find to search for <code>VLOOKUP(</code>.</p>
+    <p>Approximate matching is the right choice for some jobs, such as tax brackets or grade bands, as long as the table is sorted.</p>
+
+    <h2>How smartsh!t flags it</h2>
+    <p>The approximate-lookup check reads each formula for <code>VLOOKUP</code>, <code>HLOOKUP</code>, <code>MATCH</code> and <code>LOOKUP</code>. It flags <code>VLOOKUP</code> and <code>HLOOKUP</code> when the match-mode argument is missing, <code>TRUE</code>, <code>1</code> or <code>-1</code>. It flags <code>MATCH</code> when the match type is missing, <code>TRUE</code>, <code>1</code> or <code>-1</code>. It flags every <code>LOOKUP</code> that has a lookup value and a range.</p>
+    <p>It reports one finding per cell with the formula in the message, and suggests adding <code>FALSE</code>, or using <code>XLOOKUP</code>, unless a nearest-value match is what you meant. It has no automatic fix, because switching to exact match changes which row comes back.</p>
+
+    <h2>What this check does not do</h2>
+    <p>It does not check whether the lookup range is actually sorted, so an intentional approximate lookup on a sorted table is still flagged. Dismiss it once you have checked. It does not check why an exact lookup fails, such as extra spaces or numbers stored as text in the key column. A finding is a possible issue.</p>
+
+    <h2>Check your own file</h2>
+    <ol>
+      <li>Open <a href="/app?audit=1">smartsht</a> and import your .xlsx, .xls or CSV file. From Google Sheets, use File, Download, Microsoft Excel (.xlsx) first.</li>
+      <li>Open the Auditor. The scan runs in your browser and needs no account.</li>
+      <li>Click a finding to jump to the cells involved. Apply a fix after you see the preview where one is offered, or dismiss it.</li>
+    </ol>
+    <p><a class="cta" href="/app?audit=1">Audit an Excel file</a></p>
+
+    <h2 id="faq">Frequently asked questions</h2>
+    <h3 id="faq-1">Why does VLOOKUP return the wrong value?</h3>
+    <p>Most often the last argument is missing or TRUE, so VLOOKUP matches approximately and expects the first column sorted ascending. On unsorted data it can return a wrong row with no error.</p>
+    <h3 id="faq-2">How do I make VLOOKUP match exactly?</h3>
+    <p>Add FALSE, or 0, as the fourth argument. For MATCH, add 0 as the third argument. XLOOKUP matches exactly by default.</p>
+    <h3 id="faq-3">Does smartsht flag every approximate VLOOKUP?</h3>
+    <p>Yes, it flags each one it can read, including ones you meant to write, because it does not test whether the table is sorted. Dismiss a finding after you have checked it.</p>
+    <h2>Related</h2>
+    <p>See <a href="/excel-numbers-stored-as-text">numbers stored as text</a>, <a href="/excel-inconsistent-formula">Excel inconsistent formula</a>, <a href="/formula-auditor">the full list of checks on the formula auditor page</a>, or go back to the <a href="/">homepage</a>.</p>
+  </main>
+</body>
+</html>

@@ -136,10 +136,10 @@
           "Filtering and sorting",
           "Budget and expense templates",
           "Invoice generator",
-          "100+ ready-made templates",
+          "119 ready-made templates",
           "Excel and CSV import/export",
           "Print and save to PDF",
-          "Privacy-first local storage",
+          "Audit scan runs in the browser; workbooks stay in the browser by default",
           "Installable web app",
           "Cloud backup and sync",
           "Version history",
@@ -942,6 +942,7 @@
       font-weight: 600;
     }
     .price-card .btn { width: 100%; justify-content: center; }
+    .price-card .btn + .btn { margin-top: 10px; }
 
     /* ─── CTA ─── */
     .cta {
@@ -1402,9 +1403,9 @@
   <section class="hero">
     <div class="container">
       <div class="hero-tagline animate-fade-in">A second set of eyes for your spreadsheet</div>
-      <h1 class="animate-fade-up delay-100">Keep your spreadsheet app. Check the work before you share it.<br/><em class="animate-fade-in delay-200">A companion for Excel and Google Sheets.</em></h1>
+      <h1 class="animate-fade-up delay-100">Find the formula mistake before your boss does.<br/><em class="animate-fade-in delay-200">Works alongside Excel and Google Sheets.</em></h1>
       <p class="hero-sub animate-fade-up delay-200">
-        Open a workbook from Excel or Google Sheets and 20+ checks flag possible issues, such as a total that skips a row or a typed-over formula. Each finding names the cell and says why it was flagged. Your original file is never changed, and the check runs in your browser.
+        Drop in a workbook. smartsh!t points at the cell that looks wrong and says why: a total that skips a row, a typed-over formula, dates stored as text. Your original file is never changed, and the check runs in your browser.
       </p>
       <div class="hero-actions animate-fade-up delay-300">
         <a href="/app?audit=1" class="btn btn-primary">
@@ -1512,19 +1513,19 @@
         <div class="trust-stats">
           <div>
             <div class="trust-stat-value">0</div>
-            <div class="trust-stat-label">Uploads needed for the audit</div>
+            <div class="trust-stat-label">Files uploaded to run the check</div>
           </div>
           <div>
             <div class="trust-stat-value">20+</div>
-            <div class="trust-stat-label">Auditor rules for silent formula errors</div>
+            <div class="trust-stat-label">Checks for silent errors, like a SUM that skips a row</div>
           </div>
           <div>
             <div class="trust-stat-value">Read-only</div>
             <div class="trust-stat-label">Your original file is never overwritten</div>
           </div>
           <div>
-            <div class="trust-stat-value">MIT</div>
-            <div class="trust-stat-label">Open-source license</div>
+            <div class="trust-stat-value">Free</div>
+            <div class="trust-stat-label">To check a file, no account needed</div>
           </div>
         </div>
 
@@ -1565,25 +1566,10 @@
           <div class="feature-title">Charts & Graphs</div>
           <div class="feature-desc">Bar, line, pie, scatter, area. Trend lines and multi-series.</div>
         </div>
-        <div class="feature-card animate-fade-up delay-100">
-          <div class="feature-icon">🔢</div>
-          <div class="feature-title">Real Formulas</div>
-          <div class="feature-desc">SUM, VLOOKUP, IF, COUNTIF — with autocomplete and plain-English explanations.</div>
-        </div>
         <div class="feature-card animate-fade-up delay-200">
           <div class="feature-icon">🎨</div>
           <div class="feature-title">Conditional Formatting</div>
           <div class="feature-desc">Color scales, data bars, icon sets. "Highlight anything over $500" just works.</div>
-        </div>
-        <div class="feature-card animate-fade-up delay-300">
-          <div class="feature-icon">🔍</div>
-          <div class="feature-title">Formula Auditor</div>
-          <div class="feature-desc">Flags range gaps, inconsistent formulas, outliers, and hidden errors for you to review.</div>
-        </div>
-        <div class="feature-card animate-fade-up">
-          <div class="feature-icon">📱</div>
-          <div class="feature-title">Mobile Ready</div>
-          <div class="feature-desc">Full touch UI with mobile toolbar, responsive grid, and PWA install.</div>
         </div>
         <div class="feature-card animate-fade-up delay-100">
           <div class="feature-icon">📋</div>
@@ -1594,11 +1580,6 @@
           <div class="feature-icon">🔗</div>
           <div class="feature-title">Share Links</div>
           <div class="feature-desc">Generate a view link for anyone. No account needed to see shared sheets.</div>
-        </div>
-        <div class="feature-card animate-fade-up delay-300">
-          <div class="feature-icon">⌨️</div>
-          <div class="feature-title">Keyboard Power</div>
-          <div class="feature-desc">Command palette, shortcuts, find/replace. Full keyboard navigation for power users.</div>
         </div>
       </div>
     </div>
@@ -1615,7 +1596,7 @@
       <div class="values-grid">
         <div class="value-item value-featured">
           <h3>The Auditor flags possible formula errors</h3>
-          <p>A local check with 20+ rules looks for skipped cells in SUMs, double counting, error values like #REF! and #DIV/0!, inconsistent or typed-over formulas, text stored as numbers or dates, approximate lookups, outliers, and hardcoded constants. You can add your own rules. It runs in your browser, with no account. It checks the active sheet. Dismiss what you have reviewed, and export the result as a shareable report. Auto-fix is limited on the free plan. <a href="/formula-auditor">How the formula auditor works</a>.</p>
+          <p>A local check with 20+ rules looks for skipped cells in SUMs, double counting, error values like #REF! and #DIV/0!, inconsistent or typed-over formulas, text stored as numbers or dates, approximate lookups, outliers, and hardcoded constants. You can add your own rules. It runs in your browser, with no account. It checks the active sheet. Dismiss what you have reviewed, and export the result as a shareable report. Auto-fix is limited on the free plan. <a href="/formula-auditor">How the formula auditor works</a>. Guides to common errors: <a href="/excel-numbers-stored-as-text">numbers stored as text</a>, <a href="/excel-sum-missing-rows">a SUM that skips rows</a>, <a href="/excel-inconsistent-formula">inconsistent formulas</a>, <a href="/vlookup-returns-wrong-value">VLOOKUP returning the wrong value</a>, <a href="/excel-circular-reference-warning">circular reference warnings</a>.</p>
         </div>
         <div class="value-item value-featured">
           <h3>Preview before anything changes</h3>
@@ -1686,7 +1667,7 @@
             <li class="limit">7 AI questions per day</li>
             <li class="included">All templates (budgets, invoices, trackers)</li>
             <li class="included">Excel and CSV import/export</li>
-            <li class="limit">Auditor scans + 3 lifetime auto-fixes</li>
+            <li class="limit">Auditor scans, plus 3 free auto-fixes to try</li>
             <li class="included">Shareable audit report (HTML or PDF)</li>
             <li class="limit">1 cloud workbook</li>
             <li class="limit">Read-only share links</li>
@@ -1697,7 +1678,8 @@
         </div>
         <div class="price-card featured">
           <h3>Pro</h3>
-          <div class="price-amount"><s class="price-was">$12/mo</s> $7/month — early adopter rate</div>
+          <div class="price-amount"><s class="price-was">$12/mo</s> $7/month <span class="price-note">early adopter rate</span></div>
+          <p class="price-note">Or $59/year ($4.92/mo). Save $25 vs monthly. Subscribe now and keep the $7 rate for as long as you stay subscribed.</p>
           <ul>
             <li class="included">Everything in Free</li>
             <li class="included"><strong>Unlimited AI questions</strong></li>
@@ -1706,22 +1688,10 @@
             <li class="included">Version history (last 50 saves)</li>
             <li class="included">Audit reports without the smartsht footer</li>
           </ul>
-          <a href="/app?upgrade=monthly" class="btn btn-primary">Upgrade to Pro</a>
+          <a href="/app?upgrade=monthly" class="btn btn-primary">Upgrade to Pro, $7/month</a>
+          <a href="/app?upgrade=annual" class="btn btn-secondary">Pro Annual, $59/year</a>
         </div>
-        <div class="price-card">
-          <h3>Pro Annual</h3>
-          <div class="price-amount price-amount-accent">$59/year <span class="price-note">($4.92/mo — save 30%)</span></div>
-          <ul>
-            <li class="included">Everything in Pro</li>
-            <li class="included"><strong>Unlimited AI questions</strong></li>
-            <li class="included"><strong>Unlimited auto-fix</strong></li>
-            <li class="included">Unlimited cloud backup and sync</li>
-            <li class="included">Version history (last 50 saves)</li>
-            <li class="included">Audit reports without the smartsht footer</li>
-            <li class="included"><strong>Save $25 vs monthly</strong></li>
-          </ul>
-          <a href="/app?upgrade=annual" class="btn btn-primary">Get Pro Annual</a>
-        </div>
+        
       </div>
     </div>
   </section>
@@ -1848,6 +1818,11 @@
         <a href="/bank-csv-categorizer">Bank CSV categorizer</a>
         <a href="/spreadsheet-templates">Spreadsheet templates</a>
         <a href="/excel-sum-not-adding-up">Excel SUM not adding up</a>
+        <a href="/excel-numbers-stored-as-text">Excel numbers stored as text</a>
+        <a href="/excel-sum-missing-rows">Excel SUM not including all rows</a>
+        <a href="/excel-inconsistent-formula">Excel inconsistent formula</a>
+        <a href="/vlookup-returns-wrong-value">VLOOKUP returning the wrong value</a>
+        <a href="/excel-circular-reference-warning">Excel circular reference warning</a>
         <a href="/terms">Terms</a>
         <a href="/privacy">Privacy</a>
         <a href="mailto:support@smartsht.com">Contact</a>

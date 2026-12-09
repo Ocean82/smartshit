@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e40af" />
+  <meta name="color-scheme" content="light" />
+  <title>Excel SUM Not Including All Rows? Find the Skipped Range | smartsh!t</title>
+  <meta name="description" content="A SUM, AVERAGE or COUNT range that stops one row short gives a wrong total with no error. How to spot it in Excel and how smartsh!t flags range gaps." />
+  <link rel="canonical" href="https://smartsht.com/excel-sum-missing-rows" />
+  <link rel="alternate" type="text/markdown" href="/excel-sum-missing-rows.md" title="Markdown version" />
+  <link rel="describedby" href="/llms.txt" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="Excel SUM Not Including All Rows? Find the Skipped Range | smartsh!t" />
+  <meta property="og:description" content="A SUM, AVERAGE or COUNT range that stops one row short gives a wrong total with no error. How to spot it in Excel and how smartsh!t flags range gaps." />
+  <meta property="og:url" content="https://smartsht.com/excel-sum-missing-rows" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://smartsht.com/og-image.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://smartsht.com/excel-sum-missing-rows#webpage",
+        "url": "https://smartsht.com/excel-sum-missing-rows",
+        "name": "Excel SUM Not Including All Rows? Find the Skipped Range | smartsh!t",
+        "description": "A SUM, AVERAGE or COUNT range that stops one row short gives a wrong total with no error. How to spot it in Excel and how smartsh!t flags range gaps.",
+        "isPartOf": {
+          "@id": "https://smartsht.com/#website"
+        },
+        "about": {
+          "@id": "https://smartsht.com/#app"
+        },
+        "dateModified": "2026-12-08",
+        "inLanguage": "en-US",
+        "breadcrumb": {
+          "@id": "https://smartsht.com/excel-sum-missing-rows#breadcrumb"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://smartsht.com/excel-sum-missing-rows#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://smartsht.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Excel SUM not including all rows",
+            "item": "https://smartsht.com/excel-sum-missing-rows"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://smartsht.com/excel-sum-missing-rows#faq",
+        "isPartOf": {
+          "@id": "https://smartsht.com/excel-sum-missing-rows#webpage"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why is my SUM missing the last row?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The range was probably set before the row existed. Rows added just below the range are not included until you extend it. Click the total and check where the colored range border ends."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Excel warn when a SUM range stops short?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sometimes. Excel can mark a formula that omits adjacent cells with a green triangle, but the check is switchable and misses many layouts. Do not rely on it alone."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which formulas does smartsht check for skipped cells?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "SUM, AVERAGE, COUNT, COUNTA, MIN, MAX and SUBTOTAL, when they use a plain range on the same sheet."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;display=swap" /></noscript>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: oklch(0.985 0.005 250);
+      --ink: oklch(0.18 0.03 250);
+      --ink-secondary: oklch(0.40 0.02 250);
+      --ink-muted: oklch(0.55 0.015 250);
+      --accent: oklch(0.50 0.20 250);
+      --border: oklch(0.90 0.008 250);
+      --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font-body); background: var(--bg); color: var(--ink); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 720px; margin: 0 auto; padding: 80px 24px 100px; }
+    .back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--ink-muted); margin-bottom: 32px; text-decoration: none; }
+    .back:hover { color: var(--accent); text-decoration: none; }
+    h1 { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+    .updated { color: var(--ink-muted); font-size: 0.85rem; margin-bottom: 48px; }
+    h2 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; margin-top: 36px; margin-bottom: 12px; }
+    h3 { font-size: 0.95rem; font-weight: 700; margin-top: 18px; margin-bottom: 6px; }
+    p, li { font-size: 0.92rem; color: var(--ink-secondary); margin-bottom: 12px; line-height: 1.7; }
+    ul, ol { padding-left: 20px; margin-bottom: 16px; }
+    li { margin-bottom: 6px; }
+    strong { color: var(--ink); }
+    code { font-size: 0.88em; }
+    .cta { display: inline-block; margin-top: 8px; padding: 10px 16px; background: var(--accent); color: white; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+    .cta:hover { text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <nav style="position:sticky;top:0;z-index:50;padding:14px 0;background:oklch(0.985 0.005 250 / 0.85);backdrop-filter:blur(12px) saturate(1.2);border-bottom:1px solid var(--border);">
+    <div style="max-width:720px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;">
+      <a href="/" style="display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.1rem;color:var(--ink);text-decoration:none;">
+        <img src="/smart-logo.png" alt="smartsht logo" width="24" height="24" style="border-radius:6px;" />
+        smartsh!t
+      </a>
+      <a href="/app?audit=1" style="padding:8px 16px;background:var(--accent);color:white;border-radius:8px;font-size:0.82rem;font-weight:600;text-decoration:none;">Audit a file</a>
+    </div>
+  </nav>
+  <main class="container">
+    <a href="/" class="back">← Back to smartsht.com</a>
+    <h1>Excel SUM not including all rows? Find the range that stops short</h1>
+    <p class="updated">The formula is fine. The range just does not reach the data.</p>
+
+    <h2>What goes wrong</h2>
+    <p>A total reads <code>=SUM(B2:B9)</code>. Someone adds a row in B10, or the data was always one row longer than the range. Excel does not complain. The total is simply too small. The same thing happens with <code>AVERAGE</code>, <code>COUNT</code>, <code>MIN</code> and <code>MAX</code>.</p>
+
+    <h2>How to find it by hand</h2>
+    <p>Click the total, press F2, and look at the colored border Excel draws around the range. Check whether it reaches the first and last data row, and whether numbers sit just outside it.</p>
+    <p>Press Ctrl and the backtick key together to show every formula on the sheet and scan the ranges. Then compare the result with a quick check: select the data column and read the Sum in the status bar.</p>
+    <p>A whole-column reference such as <code>=SUM(B:B)</code> cannot skip a row, but it also adds anything else in that column, so use it only when the column holds nothing else.</p>
+
+    <h2>How smartsh!t flags it</h2>
+    <p>The range-gaps check reads <code>SUM</code>, <code>AVERAGE</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>MIN</code>, <code>MAX</code> and <code>SUBTOTAL</code> formulas with a plain range on the same sheet, such as <code>B2:B9</code> or <code>$B$2:$B$9</code>. It checks every edge of the range: above, below, left and right.</p>
+    <p>It flags the formula when the cells next to the range hold numbers or item-level formulas. It also looks across one empty row or column. It does not count other totals as data, and it treats a whole number from 1900 to 2100 above or left of the range as a year header.</p>
+    <p>The finding names the formula cell and the cells left out, and suggests an extended range. When the left-out cells are plain numbers directly beside the range, the fix can rewrite the range after you preview it.</p>
+
+    <h2>What this check does not do</h2>
+    <p>It only reads bounded ranges on the same sheet, such as B2:B9. It does not check whole-column references, ranges on other sheets, or whether the cells inside the range are the right ones. If a gap is intended, such as a total that skips a row on purpose, dismiss the finding. A finding is a possible issue, not a verdict.</p>
+
+    <h2>Check your own file</h2>
+    <ol>
+      <li>Open <a href="/app?audit=1">smartsht</a> and import your .xlsx, .xls or CSV file. From Google Sheets, use File, Download, Microsoft Excel (.xlsx) first.</li>
+      <li>Open the Auditor. The scan runs in your browser and needs no account.</li>
+      <li>Click a finding to jump to the cells involved. Apply a fix after you see the preview where one is offered, or dismiss it.</li>
+    </ol>
+    <p><a class="cta" href="/app?audit=1">Audit an Excel file</a></p>
+
+    <h2 id="faq">Frequently asked questions</h2>
+    <h3 id="faq-1">Why is my SUM missing the last row?</h3>
+    <p>The range was probably set before the row existed. Rows added just below the range are not included until you extend it. Click the total and check where the colored range border ends.</p>
+    <h3 id="faq-2">Does Excel warn when a SUM range stops short?</h3>
+    <p>Sometimes. Excel can mark a formula that omits adjacent cells with a green triangle, but the check is switchable and misses many layouts. Do not rely on it alone.</p>
+    <h3 id="faq-3">Which formulas does smartsht check for skipped cells?</h3>
+    <p>SUM, AVERAGE, COUNT, COUNTA, MIN, MAX and SUBTOTAL, when they use a plain range on the same sheet.</p>
+    <h2>Related</h2>
+    <p>See <a href="/excel-sum-not-adding-up">why an Excel SUM is not adding up</a>, <a href="/excel-numbers-stored-as-text">numbers stored as text</a>, <a href="/excel-inconsistent-formula">Excel inconsistent formula</a>, or go back to the <a href="/">homepage</a>.</p>
+  </main>
+</body>
+</html>
