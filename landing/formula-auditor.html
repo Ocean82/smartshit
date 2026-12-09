@@ -123,6 +123,9 @@
     code { font-size: 0.88em; }
     .cta { display: inline-block; margin-top: 8px; padding: 10px 16px; background: var(--accent); color: white; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-decoration: none; }
     .cta:hover { text-decoration: none; }
+    .shot { margin: 20px 0 8px; }
+    .shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 12px; }
+    .shot figcaption { font-size: 0.8rem; color: var(--ink-muted); margin-top: 8px; }
     .steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; counter-reset: step; }
     .steps li { counter-increment: step; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 0; }
     .steps li::before { content: counter(step); display: block; font-family: var(--font-display); font-weight: 800; color: var(--accent); margin-bottom: 4px; }
@@ -169,6 +172,13 @@
       <li><strong>Review.</strong> Click a finding to jump to the cell. Fix it yourself, apply a suggested fix after you see the preview, or dismiss it.</li>
     </ol>
 
+    <figure class="shot">
+      <picture>
+        <source type="image/webp" srcset="/auditor-panel.webp 900w, /auditor-panel-1350.webp 1350w" sizes="(max-width: 720px) 100vw, 672px" />
+        <img src="/auditor-panel.png" alt="smartsht Auditor panel beside a budget sheet, showing a health score of 88 out of 100 and a list of low-priority findings" width="1350" height="664" loading="lazy" decoding="async" />
+      </picture>
+      <figcaption>The Auditor panel next to a budget sheet: a health score and one card per finding.</figcaption>
+    </figure>
     <div class="example" role="group" aria-label="Example audit result">
       <div class="example-head"><span>Q3-budget.xlsx</span><span class="score">62 / 100</span></div>
       <ul>
