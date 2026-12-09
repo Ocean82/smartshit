@@ -20,9 +20,9 @@ The smartsht formula auditor is a free spreadsheet audit tool and Excel formula 
 2. **Scan.** Open the Auditor. The scan runs in your browser and needs no account.
 3. **Review.** Click a finding to jump to the cell. Fix it yourself, apply a suggested fix after you see the preview, or dismiss it.
 
-![smartsht Auditor panel beside a budget sheet, showing a health score of 88 out of 100 and a list of low-priority findings](https://smartsht.com/auditor-panel.png)
+![smartsht Auditor panel beside a budget sheet, showing a health score of 80 out of 100 and a list of low-priority findings](https://smartsht.com/auditor-panel.png)
 
-The Auditor panel next to a budget sheet: a health score and one card per finding.
+The Auditor panel next to a budget sheet: a health score, the sheet it checked, and one card per finding.
 
 Q3-budget.xlsx 62 / 100
 
