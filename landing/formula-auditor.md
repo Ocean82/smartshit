@@ -12,7 +12,7 @@ Runs in the browser. No account required to scan.
 
 The smartsht formula auditor is a free spreadsheet audit tool and Excel formula checker. It reads an Excel or CSV file and flags formula mistakes that still look correct: a SUM that skips a row, a column where one formula does not match the others, a cell that shows #REF! or #DIV/0!, a number that is far from the rest, a circular reference, or a hardcoded number buried in a formula. The check runs on your machine. The file is not uploaded for the scan.
 
-[Audit an Excel file](https://smartsht.com/app?audit=1)
+[Check a spreadsheet free](https://smartsht.com/app?audit=1)
 
 ## How to check an Excel file for errors
 
@@ -84,9 +84,9 @@ An AI question is separate from the scan. The auditor stays local. A question se
 
 ## What a scan does not do
 
-It does not prove the business logic is right. A budget can add up and still use the wrong rent. It also does not replace Excel's own error checker for every desktop feature. Imported .xlsx formulas keep Excel's saved values until you edit the cell, so a scan is a check of the sheet smartsht can see, not a guarantee that every legacy add-in still behaves the same way.
+It does not prove the business logic is right. A budget can add up and still use the wrong rent. It checks the sheet smartsht can see, so macros and add-ins are not run. Imported .xlsx formulas keep their saved values until you edit the cell.
 
-[Audit an Excel file](https://smartsht.com/app?audit=1)
+[Check a spreadsheet free](https://smartsht.com/app?audit=1)
 
 ## Frequently asked questions
 
@@ -116,7 +116,7 @@ It checks how the sheet is built, not whether the numbers mean the right thing. 
 
 ## Related
 
-See [how smartsht works alongside Excel and Google Sheets](https://smartsht.com/works-with-excel-and-sheets), learn [why an Excel SUM is not adding up](https://smartsht.com/excel-sum-not-adding-up), see the guides to common errors ( [Excel numbers stored as text](https://smartsht.com/excel-numbers-stored-as-text), [Excel SUM not including all rows](https://smartsht.com/excel-sum-missing-rows), [Excel inconsistent formula](https://smartsht.com/excel-inconsistent-formula), [VLOOKUP returning the wrong value](https://smartsht.com/vlookup-returns-wrong-value), [Excel circular reference warning](https://smartsht.com/excel-circular-reference-warning)), read about [pricing](https://smartsht.com/#pricing), or go back to the [homepage](https://smartsht.com/).
+See [how smartsht fits into your workflow](https://smartsht.com/works-with-excel-and-sheets), learn [why an Excel SUM is not adding up](https://smartsht.com/excel-sum-not-adding-up), see the guides to common errors ( [Excel numbers stored as text](https://smartsht.com/excel-numbers-stored-as-text), [Excel SUM not including all rows](https://smartsht.com/excel-sum-missing-rows), [Excel inconsistent formula](https://smartsht.com/excel-inconsistent-formula), [VLOOKUP returning the wrong value](https://smartsht.com/vlookup-returns-wrong-value), [Excel circular reference warning](https://smartsht.com/excel-circular-reference-warning)), read about [pricing](https://smartsht.com/#pricing), or go back to the [homepage](https://smartsht.com/).
 
 ```json
 {"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://smartsht.com/formula-auditor#webpage","url":"https://smartsht.com/formula-auditor","name":"Free Excel Formula Checker & Spreadsheet Auditor | smartsh!t","description":"Free Excel formula checker. Finds skipped SUM cells, #REF! errors, circular references and typed-over formulas, and names the cell. No account needed.","isPartOf":{"@id":"https://smartsht.com/#website"},"about":{"@id":"https://smartsht.com/#app"},"dateModified":"2026-12-08","inLanguage":"en-US","breadcrumb":{"@id":"https://smartsht.com/formula-auditor#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://smartsht.com/formula-auditor#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://smartsht.com/"},{"@type":"ListItem","position":2,"name":"Formula auditor","item":"https://smartsht.com/formula-auditor"}]},{"@type":"FAQPage","@id":"https://smartsht.com/formula-auditor#faq","isPartOf":{"@id":"https://smartsht.com/formula-auditor#webpage"},"mainEntity":[{"@type":"Question","name":"How do I check an Excel file for formula errors?","acceptedAnswer":{"@type":"Answer","text":"Import the file into smartsht and open the Auditor. It scans the sheet you have open for error values such as #REF! and #DIV/0!, skipped ranges, inconsistent formula patterns, circular references and hardcoded numbers. The scan runs in your browser and needs no account."}},{"@type":"Question","name":"Is the formula auditor free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Scans are free and need no account. The Free plan includes 3 free auto-fixes to try. Pro, at $7/month (early adopter rate) or $59/year, includes unlimited auto-fix."}},{"@type":"Question","name":"Is my spreadsheet uploaded when I audit it?","acceptedAnswer":{"@type":"Answer","text":"No. The audit runs in your browser and the file is not uploaded for the scan. An AI question is separate: it sends the question and a summary of the cells it needs to our server, or to your own provider if you bring an API key."}},{"@type":"Question","name":"Can I audit a Google Sheets file?","acceptedAnswer":{"@type":"Answer","text":"Yes. Download the sheet from Google Sheets as an .xlsx or CSV file, then open it in smartsht."}},{"@type":"Question","name":"Can I send the audit results to someone else?","acceptedAnswer":{"@type":"Answer","text":"Yes. Export a single HTML report with the score and every finding, then open it in a browser or print it to PDF."}},{"@type":"Question","name":"What can the auditor not catch?","acceptedAnswer":{"@type":"Answer","text":"It checks how the sheet is built, not whether the numbers mean the right thing. A budget can add up and still use the wrong rent."}}]}]}
