@@ -9,10 +9,10 @@
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="application-name" content="smartsh!t" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Formula Checker for Excel &amp; Google Sheets | smartsh!t</title>
-  <meta name="description" content="Check an Excel or Google Sheets file for broken totals and formula errors before you share it. The check runs in your browser. Free, no account needed." />
-  <meta property="og:title" content="Formula Checker for Excel &amp; Google Sheets | smartsh!t" />
-  <meta property="og:description" content="Check an Excel or Google Sheets file for broken totals and formula errors before you share it. The check runs in your browser. Free, no account needed." />
+  <title>Find Spreadsheet Errors Before You Hit Send | smartsh!t</title>
+  <meta name="description" content="Your total skipped a row and nothing looked wrong. Drop in a spreadsheet to catch skipped sums, typed-over formulas and #REF! errors. Free, no account." />
+  <meta property="og:title" content="Find Spreadsheet Errors Before You Hit Send | smartsh!t" />
+  <meta property="og:description" content="Your total skipped a row and nothing looked wrong. Drop in a spreadsheet to catch skipped sums, typed-over formulas and #REF! errors. Free, no account." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://smartsht.com/" />
   <meta property="og:image" content="https://smartsht.com/og-image.png" />
@@ -29,8 +29,8 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Formula Checker for Excel &amp; Google Sheets | smartsh!t" />
-  <meta name="twitter:description" content="Check an Excel or Google Sheets file for broken totals and formula errors before you share it. The check runs in your browser. Free, no account needed." />
+  <meta name="twitter:title" content="Find Spreadsheet Errors Before You Hit Send | smartsh!t" />
+  <meta name="twitter:description" content="Your total skipped a row and nothing looked wrong. Drop in a spreadsheet to catch skipped sums, typed-over formulas and #REF! errors. Free, no account." />
   <meta name="twitter:image" content="https://smartsht.com/og-image.png" />
   <meta name="twitter:image:alt" content="smartsh!t Auditor panel beside a budget sheet, showing a health score and possible formula issues" />
   <link rel="canonical" href="https://smartsht.com/" />
@@ -94,8 +94,8 @@
         "@type": "WebPage",
         "@id": "https://smartsht.com/#webpage",
         "url": "https://smartsht.com/",
-        "name": "Formula Checker for Excel & Google Sheets | smartsh!t",
-        "description": "Check an Excel or Google Sheets file for broken totals and formula errors before you share it. The check runs in your browser. Free, no account needed.",
+        "name": "Find Spreadsheet Errors Before You Hit Send | smartsh!t",
+        "description": "Your total skipped a row and nothing looked wrong. Drop in a spreadsheet to catch skipped sums, typed-over formulas and #REF! errors. Free, no account.",
         "isPartOf": { "@id": "https://smartsht.com/#website" },
         "about": { "@id": "https://smartsht.com/#app" },
         "primaryImageOfPage": { "@id": "https://smartsht.com/#screenshot" },
@@ -1208,60 +1208,6 @@
     .price-was { color: var(--ink-muted); font-weight: 400; }
     .price-card .price-amount.price-amount-accent { color: var(--accent); }
     .price-note { font-size: 0.75rem; color: var(--ink-muted); font-weight: 400; }
-    .compare-section {
-      padding: 100px 0;
-      background: oklch(0.12 0.015 250);
-      color: white;
-    }
-    .compare-section .demo-header h2 { color: white; }
-    .compare-section .demo-header p { color: var(--ink-on-dark); }
-    .compare-section .demo-header a { color: inherit; text-decoration: underline; }
-    .compare-wrap {
-      overflow-x: auto;
-      margin: 0 auto;
-      max-width: 800px;
-      background: oklch(1 0 0 / 0.03);
-      padding: 32px;
-      border-radius: var(--radius-lg);
-      border: 1px solid oklch(1 0 0 / 0.1);
-    }
-    .compare-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-    .compare-table thead tr { border-bottom: 2px solid oklch(1 0 0 / 0.2); }
-    .compare-table th,
-    .compare-table td { padding: 12px; }
-    .compare-table th[scope="col"]:first-child {
-      text-align: left;
-      font-family: var(--font-display);
-      font-weight: 700;
-      color: white;
-    }
-    .compare-table th[scope="col"]:not(:first-child) {
-      text-align: center;
-      font-weight: 600;
-      color: var(--ink-on-dark);
-    }
-    .compare-table th[scope="col"]:nth-child(2) {
-      font-weight: 700;
-      color: var(--accent-on-dark);
-    }
-    .compare-table tbody tr { border-bottom: 1px solid oklch(1 0 0 / 0.1); }
-    .compare-table tbody tr:last-child { border-bottom: none; }
-    .compare-table th[scope="row"] {
-      color: oklch(0.9 0.01 250);
-      font-weight: 400;
-      text-align: left;
-    }
-    .compare-table td {
-      text-align: center;
-      color: var(--ink-on-dark);
-    }
-    .compare-table .co-us { color: var(--accent-on-dark); font-weight: 600; }
-    .compare-table .co-yes { color: white; }
-    .compare-table .co-no { color: var(--ink-on-dark-muted); }
     .cta-actions {
       display: flex;
       gap: 16px;
@@ -1673,38 +1619,6 @@
         </div>
         
       </div>
-    </div>
-  </section>
-
-  <!-- Comparison -->
-  <section class="compare-section" aria-labelledby="comparison-heading">
-    <div class="container">
-      <div class="demo-header">
-        <h2 id="comparison-heading">Where each tool fits</h2>
-        <p>Excel and Google Sheets stay your main tools. smartsht adds a second check. <a href="/works-with-excel-and-sheets">See how it fits with Excel and Google Sheets</a>.</p>
-      </div>
-
-      <div class="compare-wrap">
-        <table class="compare-table" aria-label="Where Excel, Google Sheets and smartsh!t each fit">
-          <thead>
-            <tr>
-              <th scope="col">Job</th>
-              <th scope="col">Excel or Google Sheets</th>
-              <th scope="col">smartsht alongside</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row">Build and maintain the workbook</th><td class="co-yes">✅ Your main tool</td><td>Quick fixes and new sheets</td></tr>
-            <tr><th scope="row">Macros, add-ons, live co-editing</th><td class="co-yes">✅ Supported</td><td class="co-no">Not supported. View-only links</td></tr>
-            <tr><th scope="row">Second-opinion formula check</th><td>Built-in error checking</td><td class="co-yes">✅ 20+ checks and a health score</td></tr>
-            <tr><th scope="row">Shareable review report</th><td class="co-no">Not built in</td><td class="co-yes">✅ HTML or PDF</td></tr>
-            <tr><th scope="row">Where the check runs</th><td>Your app or the cloud</td><td class="co-yes">✅ In your browser</td></tr>
-            <tr><th scope="row">Bring your own AI key</th><td class="co-no">❌</td><td class="co-yes">✅</td></tr>
-            <tr><th scope="row">Open source</th><td class="co-no">❌</td><td class="co-yes">✅ MIT license</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="compare-note">Keep your macros, add-ons, and live collaboration where they are. Use smartsht to check a workbook before you send it, or to review one someone sent you.</p>
     </div>
   </section>
 
