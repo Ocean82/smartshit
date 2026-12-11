@@ -43,6 +43,7 @@ const EXPECTED_FETCH_SITES: Record<string, number> = {
   'src/ai/nlp/intentEmbeddings.ts': 1,
   'src/ai/nlp/nlp.worker.ts': 2,
   'src/components/SharedView.tsx': 1,
+  'src/lib/openAuditSample.ts': 1,
 }
 // Blocklist regexes for the user-formula sandbox, not call sites.
 const EXEMPT_NAMES = new Set(['src/sandbox/validate.ts'])
@@ -53,6 +54,7 @@ const EXEMPT = new Set([
   'src/ai/nlp/intentEmbeddings.ts',
   'src/ai/nlp/nlp.worker.ts',
   'src/components/SharedView.tsx',
+  'src/lib/openAuditSample.ts', // same-origin static sample workbook
   'src/onnx/sseClient.ts', // gated by sseClientAdapter.ts
 ])
 

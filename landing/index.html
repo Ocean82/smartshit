@@ -1357,6 +1357,7 @@
         <a href="/app?audit=1" class="btn btn-primary">
           Choose a file to check
         </a>
+        <a href="/app?audit=1&amp;sample=1" class="btn btn-secondary">Try a sample file</a>
         <a href="#how-it-works" class="btn btn-secondary">See how it works</a>
       </div>
       <ul class="hero-proof animate-fade-up delay-300" aria-label="Key facts">
@@ -1434,18 +1435,21 @@
           </ul>
           <a href="/app?audit=1" class="btn btn-primary">Choose a file to check</a>
         </div>
-        <div class="audit-card" role="img" aria-label="Example audit report with a health score of 62 and four findings">
+        <div class="audit-card" role="img" aria-label="Audit of the sample file with a health score of 60 and six findings">
           <div class="audit-card-head">
-            <span>Q3-budget.xlsx</span>
-            <span class="audit-score">62<small> / 100</small></span>
+            <span>sample-audit.xlsx</span>
+            <span class="audit-score">60<small> / 100</small></span>
           </div>
           <ul class="audit-list">
-            <li><span class="audit-sev">High</span><span>SUM in B11 may skip B10, so one expense could be missing from the total</span></li>
-            <li><span class="audit-sev">High</span><span>D6 is a typed number in a column of formulas. Confirm it is intended</span></li>
-            <li><span class="audit-sev sev-med">Medium</span><span>14 dates in column A are stored as text and will not sort</span></li>
-            <li><span class="audit-sev sev-med">Low</span><span>Row 7 is 8 times the column average, possibly a typo</span></li>
+            <li><span class="audit-sev">High</span><span>SUM in C11 skips C9, so one row could be missing from the total</span></li>
+            <li><span class="audit-sev">High</span><span>F5 is a typed number in a column of formulas. Confirm it is intended</span></li>
+            <li><span class="audit-sev sev-med">Medium</span><span>B6 holds a date stored as text and will not sort</span></li>
+            <li><span class="audit-sev sev-med">Medium</span><span>H6 holds a number stored as text, so SUM skips it</span></li>
+            <li><span class="audit-sev sev-med">Medium</span><span>G7 is 5 in a column of fractions such as 0.05</span></li>
+            <li><span class="audit-sev sev-med">Medium</span><span>VLOOKUP in C13 matches approximately</span></li>
           </ul>
-          <div class="audit-card-foot">Example report. Your findings depend on your file, and a flagged cell is not always a mistake.</div>
+          <div class="audit-card-foot">The real result for our sample file, which has six mistakes planted in it. Your findings depend on your file, and a flagged cell is not always a mistake.</div>
+        </div>
         </div>
       </div>
     </div>

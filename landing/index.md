@@ -10,7 +10,7 @@ A second set of eyes for your spreadsheet
 
 Drop in a workbook. smartsht points at the cell that looks wrong and says why: a total that skips a row, a typed-over formula, dates stored as text. Your original file is never changed, and the check runs in your browser.
 
-[Choose a file to check](https://smartsht.com/app?audit=1) [See how it works](#how-it-works)
+[Choose a file to check](https://smartsht.com/app?audit=1) [Try a sample file](https://smartsht.com/app?audit=1&sample=1) [See how it works](#how-it-works)
 
 - No credit card
 - Check without an account
@@ -50,14 +50,16 @@ Before you send a budget to a client, or after someone sends you a model, open i
 
 [Choose a file to check](https://smartsht.com/app?audit=1)
 
-Q3-budget.xlsx 62 / 100
+sample-audit.xlsx 60 / 100
 
-- High SUM in B11 may skip B10, so one expense could be missing from the total
-- High D6 is a typed number in a column of formulas. Confirm it is intended
-- Medium 14 dates in column A are stored as text and will not sort
-- Low Row 7 is 8 times the column average, possibly a typo
+- High SUM in C11 skips C9, so one row could be missing from the total
+- High F5 is a typed number in a column of formulas. Confirm it is intended
+- Medium B6 holds a date stored as text and will not sort
+- Medium H6 holds a number stored as text, so SUM skips it
+- Medium G7 is 5 in a column of fractions such as 0.05
+- Medium VLOOKUP in C13 matches approximately
 
-Example report. Your findings depend on your file, and a flagged cell is not always a mistake.
+The real result for our sample file, which has six mistakes planted in it. Your findings depend on your file, and a flagged cell is not always a mistake.
 
 0
 

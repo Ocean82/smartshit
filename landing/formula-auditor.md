@@ -24,14 +24,16 @@ The smartsht formula auditor is a free spreadsheet audit tool and Excel formula 
 
 The Auditor panel next to a budget sheet: a health score, the sheet it checked, and one card per finding.
 
-Q3-budget.xlsx 62 / 100
+sample-audit.xlsx 60 / 100
 
-- High SUM in B11 may skip B10, so one expense could be missing from the total
-- High D6 is a typed number in a column of formulas. Confirm it is intended
-- Medium 14 dates in column A are stored as text and will not sort
-- Low Row 7 is 8 times the column average, possibly a typo
+- High SUM in C11 skips C9, so one row could be missing from the total
+- High F5 is a typed number in a column of formulas. Confirm it is intended
+- Medium B6 holds a date stored as text and will not sort
+- Medium H6 holds a number stored as text, so SUM skips it
+- Medium G7 is 5 in a column of fractions such as 0.05
+- Medium VLOOKUP in C13 matches approximately
 
-Example result. Your findings depend on your file, and a flagged cell is not always a mistake.
+The real result for our sample file, which has six mistakes planted in it. [Run it yourself](https://smartsht.com/app?audit=1&sample=1). Your findings depend on your file, and a flagged cell is not always a mistake.
 
 ## What it looks for
 

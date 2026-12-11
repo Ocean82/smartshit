@@ -190,15 +190,17 @@
       </picture>
       <figcaption>The Auditor panel next to a budget sheet: a health score, the sheet it checked, and one card per finding.</figcaption>
     </figure>
-    <div class="example" role="group" aria-label="Example audit result">
-      <div class="example-head"><span>Q3-budget.xlsx</span><span class="score">62 / 100</span></div>
+    <div class="example" role="group" aria-label="Audit result for the sample file">
+      <div class="example-head"><span>sample-audit.xlsx</span><span class="score">60 / 100</span></div>
       <ul>
-        <li><span class="sev high">High</span> SUM in B11 may skip B10, so one expense could be missing from the total</li>
-        <li><span class="sev high">High</span> D6 is a typed number in a column of formulas. Confirm it is intended</li>
-        <li><span class="sev med">Medium</span> 14 dates in column A are stored as text and will not sort</li>
-        <li><span class="sev low">Low</span> Row 7 is 8 times the column average, possibly a typo</li>
+        <li><span class="sev high">High</span> SUM in C11 skips C9, so one row could be missing from the total</li>
+        <li><span class="sev high">High</span> F5 is a typed number in a column of formulas. Confirm it is intended</li>
+        <li><span class="sev med">Medium</span> B6 holds a date stored as text and will not sort</li>
+        <li><span class="sev med">Medium</span> H6 holds a number stored as text, so SUM skips it</li>
+        <li><span class="sev med">Medium</span> G7 is 5 in a column of fractions such as 0.05</li>
+        <li><span class="sev med">Medium</span> VLOOKUP in C13 matches approximately</li>
       </ul>
-      <p class="example-note">Example result. Your findings depend on your file, and a flagged cell is not always a mistake.</p>
+      <p class="example-note">The real result for our sample file, which has six mistakes planted in it. <a href="/app?audit=1&amp;sample=1">Run it yourself</a>. Your findings depend on your file, and a flagged cell is not always a mistake.</p>
     </div>
 <h2>What it looks for</h2>
     <p>More than 20 checks, in four groups. Each finding names the cells involved and says why it was flagged.</p>
