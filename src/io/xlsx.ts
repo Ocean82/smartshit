@@ -555,12 +555,23 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
     }
   }
 
+  // Open on a tab the user can see. Excel never shows a hidden tab (Hidden 1 or 2),
+  // and old workbooks often start with an empty cover or setup tab. SheetJS does not
+  // expose Excel's saved active tab, so pick the first visible tab with data.
+  // ponytail: approximates Excel's saved tab; parse workbook.xml activeTab if users report the wrong tab.
+  const hiddenTabs = new Set(
+    (book.Workbook?.Sheets ?? []).filter((s) => s.Hidden).map((s) => (s.name ?? '').slice(0, 31)),
+  )
+  const visibleSheets = sheets.filter((s) => !hiddenTabs.has(s.name))
+  const openSheet =
+    visibleSheets.find((s) => Object.keys(s.cells).length > 0) ?? visibleSheets[0] ?? sheets[0]
+
   return {
     workbook: {
       id: uuid(),
       name: baseName,
       sheets,
-      activeSheetId: sheets[0].id,
+      activeSheetId: openSheet.id,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     },

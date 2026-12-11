@@ -33,6 +33,20 @@ afterEach(() => {
 })
 
 describe('workbook import', () => {
+  it('opens on the first visible tab with data, not a hidden or empty first tab', async () => {
+    const book = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([]), 'Setup')
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([]), 'Cover')
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Item', 'Amount'], ['Rent', 1200]]), 'Budget')
+    book.Workbook = { Sheets: [{ name: 'Setup', Hidden: 1 }, { name: 'Cover', Hidden: 0 }, { name: 'Budget', Hidden: 0 }] }
+    const buffer = XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
+
+    const { workbook } = await importWorkbookFromFileWithMeta(fakeFile('old.xlsx', buffer))
+
+    expect(workbook.sheets.map((s) => s.name)).toEqual(['Setup', 'Cover', 'Budget'])
+    expect(workbook.sheets.find((s) => s.id === workbook.activeSheetId)?.name).toBe('Budget')
+  })
+
   it('imports a normal sheet', async () => {
     const buffer = xlsxBuffer([
       ['Item', 'Amount'],
