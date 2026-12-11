@@ -57,6 +57,7 @@ To see how many people reach each step, the app sends our own server a short mes
 - **Cloudflare** — CDN and DDoS protection. [Their privacy policy](https://www.cloudflare.com/privacypolicy/).
 - **AI providers** — Groq, OpenRouter, Hugging Face, or the provider in your BYOK settings. They receive the message and cell summary for that request only.
 - **Sentry** — Error reporting. If error reporting is enabled, error reports and diagnostics (error message, stack trace, browser and app version, the page path, and a sample of performance timings) are sent to Sentry. We turn off personal-data collection: no user info, cookies, request headers or URL query strings are attached, and we do not send workbook contents. [Their privacy policy](https://sentry.io/privacy/).
+- **New Relic** — Server performance monitoring. If server monitoring is enabled, our API server sends New Relic request timings, endpoint paths, response status codes, error details (message and stack trace) and database queries with their values removed. It records only these request headers: Accept, Content-Length, Content-Type, Referer, User-Agent and Host. Cookies, Authorization, API keys, user IDs, and the X-Forwarded-For and X-Real-IP headers (which carry IP addresses) are excluded, and we turn off application log forwarding. We do not configure it to capture request bodies. [Their privacy policy](https://newrelic.com/termsandconditions/privacy).
 
 ## Data Retention
 

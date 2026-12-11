@@ -45,7 +45,7 @@
         "description": "Your Excel total is wrong and there is no error to chase. Eight common causes, from numbers stored as text to skipped rows, and how to find each one.",
         "isPartOf": { "@id": "https://smartsht.com/#website" },
         "about": { "@id": "https://smartsht.com/#app" },
-        "dateModified": "2026-11-22",
+        "dateModified": "2026-12-11",
         "inLanguage": "en-US",
         "breadcrumb": { "@id": "https://smartsht.com/excel-sum-not-adding-up#breadcrumb" }
       },
@@ -174,6 +174,20 @@
     <h2>8. A circular reference</h2>
     <p>A formula that includes its own cell in the range cannot settle on a value. Excel warns about this, and the result is often zero. Remove the cell from its own range.</p>
 
+    <h2>Worked example: a total that is $510 short</h2>
+    <p>Download the sample, <a href="/app/sample-sum-not-adding-up.xlsx" download>sample-sum-not-adding-up.xlsx</a>. It is a six-line monthly budget in B2:B7: Rent 1,200, Utilities 180, Groceries $450, Transport 95, Insurance 210 and Phone 60. The total in B9 is <code>=SUM(B2:B6)</code> and shows <strong>1,685</strong>. The six lines add to <strong>2,195</strong>, so the total is 510 short, with no error shown.</p>
+    <p>Two things cause it, and each is worth 510 between them:</p>
+    <ul>
+      <li><strong>Groceries ($450) is text.</strong> It was entered as <code>$450</code> text, so SUM skips it. That is 450 missing.</li>
+      <li><strong>The range stops one row early.</strong> <code>B2:B6</code> ends at Insurance, so Phone (60) in B7 is outside it. That is 60 missing. Together: 450 + 60 = 510.</li>
+    </ul>
+    <p><strong>Find it by hand.</strong> Click the total cell. Excel outlines B2:B6, and the outline stops above Phone. Then select B2:B7 and look at the status bar. Right-click it and turn on Numerical Count. Six cells are filled but the count says 5, so one of them is not a number. Left-aligned Groceries is the one. Retype it as 450, change the range to <code>B2:B7</code>, and the total reads 2,195.</p>
+    <p><strong>What smartsht reports on this file.</strong> The Auditor shows two findings:</p>
+    <ul>
+      <li>Range Gaps, high severity: "B9 uses B2:B6 but B7 (value: 60) is immediately adjacent and excluded." It suggests extending the range to B2:B7 and offers a fix you preview before applying.</li>
+      <li>Numbers Stored As Text, medium severity: "B4 holds text that looks like a number, in a column of 5 real numbers." It offers a preview fix that converts the cell to a number.</li>
+    </ul>
+    <p>The sheet has no other findings. Open the file in smartsht, or <a href="/app?audit=1">start from the Auditor</a>, then import it.</p>
     <h2>Find these automatically</h2>
     <p>The smartsht <a href="/formula-auditor">formula auditor</a> checks for causes 1 through 4 and 8 in your own file: text stored as numbers or dates, ranges that skip nearby data, double counting, typed-over formulas, and circular references. It also flags inconsistent totals and outliers. It does not check hidden rows, manual calculation mode, or rounding, so check those by hand.</p>
     <ol>

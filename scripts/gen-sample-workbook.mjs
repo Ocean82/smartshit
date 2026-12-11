@@ -42,8 +42,32 @@ const SALES_ROWS = [
   ['Bonus rate', null, f('=VLOOKUP(C11,J2:K5,2)')],
 ]
 
+// Sample for /excel-sum-not-adding-up. B4 is a number stored as text ($450) (SUM skips it) and the
+// total in B9 stops at row 6, leaving out Phone in B7. Shown total 1685, true total 2195.
+const SUM_ROWS = [
+  ['Expense', 'Amount'],
+  ['Rent', 1200],
+  ['Utilities', 180],
+  ['Groceries', '$450'],
+  ['Transport', 95],
+  ['Insurance', 210],
+  ['Phone', 60],
+  [],
+  ['Total', f('=SUM(B2:B6)')],
+]
+// Sample for /vlookup-returns-wrong-value. The price list is sorted, but code 1004 is not in it,
+// so the approximate VLOOKUP in C3 returns the 1003 price (8) instead of #N/A.
+const LOOKUP_ROWS = [
+  ['Order code', 'Qty', 'Unit price', 'Line total', null, 'Price list code', 'Item', 'Price'],
+  [1001, 10, f('=VLOOKUP(A2,F2:H5,3)'), f('=B2*C2'), null, 1001, 'Notebook', 4.5],
+  [1004, 5, f('=VLOOKUP(A3,F2:H5,3)'), f('=B3*C3'), null, 1002, 'Pen', 1.2],
+  [1005, 20, f('=VLOOKUP(A4,F2:H5,3)'), f('=B4*C4'), null, 1003, 'Stapler', 8],
+  [null, null, null, null, null, 1005, 'Folder', 2.75],
+]
 const SAMPLES = [
   { file: 'public/sample-audit.xlsx', sheet: 'Q3 Sales', rows: SALES_ROWS, dateFormat: 'm/d/yyyy', widths: [14, 12, 8, 12, 11, 10, 14, 17, 4, 11, 12] },
+  { file: 'public/sample-sum-not-adding-up.xlsx', sheet: 'Expenses', rows: SUM_ROWS, dateFormat: 'm/d/yyyy', widths: [14, 10] },
+  { file: 'public/sample-vlookup-wrong-value.xlsx', sheet: 'Orders', rows: LOOKUP_ROWS, dateFormat: 'm/d/yyyy', widths: [12, 6, 11, 11, 4, 15, 12, 8] },
 ]
 
 function toSheet(rows, dateFormat) {

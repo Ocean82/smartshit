@@ -49,7 +49,7 @@
         "about": {
           "@id": "https://smartsht.com/#app"
         },
-        "dateModified": "2026-12-08",
+        "dateModified": "2026-12-11",
         "inLanguage": "en-US",
         "breadcrumb": {
           "@id": "https://smartsht.com/vlookup-returns-wrong-value#breadcrumb"
@@ -174,6 +174,16 @@
     <p>If your Excel has it, <code>XLOOKUP</code> matches exactly by default. To audit a whole sheet, press Ctrl and the backtick key together to show formulas and read the lookups, or use Find to search for <code>VLOOKUP(</code>.</p>
     <p>Approximate matching is the right choice for some jobs, such as tax brackets or grade bands, as long as the table is sorted.</p>
 
+    <h2>Worked example: a price that is not on the list</h2>
+    <p>Download the sample, <a href="/app/sample-vlookup-wrong-value.xlsx" download>sample-vlookup-wrong-value.xlsx</a>. A price list in F2:H5 is sorted by code: 1001 Notebook 4.50, 1002 Pen 1.20, 1003 Stapler 8.00, 1005 Folder 2.75. Three orders look up their unit price in C2:C4 with <code>=VLOOKUP(A2,F2:H5,3)</code>, with no match-mode argument.</p>
+    <ul>
+      <li>Order 1001, quantity 10: the price is 4.50, so the line total is 45. Correct.</li>
+      <li>Order 1004, quantity 5: code 1004 is not on the list. An exact lookup would show <code>#N/A</code>. The approximate lookup instead returns the price of the nearest smaller code, 1003, which is 8.00. The line total is 40, with no error.</li>
+      <li>Order 1005, quantity 20: the price is 2.75, so the line total is 55. Correct.</li>
+    </ul>
+    <p>Only one cell is wrong, and nothing on the sheet looks different. On an unsorted price list the same formula can also return the price of a row that is not close to the code at all.</p>
+    <p><strong>Find it by hand.</strong> Click C3 and add <code>FALSE</code> as the last argument: <code>=VLOOKUP(A3,F2:H5,3,FALSE)</code>. It now shows <code>#N/A</code>, which tells you code 1004 is missing from the list. Fix the code or add the item. Do the same for C2 and C4 and both still return 4.50 and 2.75.</p>
+    <p><strong>What smartsht reports on this file.</strong> The Auditor shows three medium-severity findings, titled "Approximate VLOOKUP in C2", "Approximate VLOOKUP in C3" and "Approximate VLOOKUP in C4". Each says the formula "leaves out the match-mode argument, so it matches approximately", includes the formula, and suggests adding <code>FALSE</code> as the last argument unless a nearest-value match is intended. There is no automatic fix. smartsht flags all three even though only C3 returns a wrong price, because it reads the formula and does not compare the lookup code against the list.</p>
     <h2>How smartsht flags it</h2>
     <p>The approximate-lookup check reads each formula for <code>VLOOKUP</code>, <code>HLOOKUP</code>, <code>MATCH</code> and <code>LOOKUP</code>. It flags <code>VLOOKUP</code> and <code>HLOOKUP</code> when the match-mode argument is missing, <code>TRUE</code>, <code>1</code> or <code>-1</code>. It flags <code>MATCH</code> when the match type is missing, <code>TRUE</code>, <code>1</code> or <code>-1</code>. It flags every <code>LOOKUP</code> that has a lookup value and a range.</p>
     <p>It reports one finding per cell with the formula in the message, and suggests adding <code>FALSE</code>, or using <code>XLOOKUP</code>, unless a nearest-value match is what you meant. It has no automatic fix, because switching to exact match changes which row comes back.</p>
