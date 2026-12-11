@@ -84,7 +84,8 @@ import { startBackgroundServices } from './startup.js'
 import { validateBody } from './middleware/validate.js'
 import { chatStreamBodySchema, chatBodySchema } from './schemas/index.js'
 import { assertPublicByokHost } from './schemas/byok.js'
-import { chatRateLimiter, checkoutRateLimiter, globalRateLimiter, sharedAccessRateLimiter } from './middleware/rateLimit.js'
+import { chatRateLimiter, checkoutRateLimiter, globalRateLimiter, sharedAccessRateLimiter, funnelEventRateLimiter } from './middleware/rateLimit.js'
+import { funnelRouter } from './routes/funnel.js'
 
 /**
  * Output-token budget for a single provider call.
@@ -201,6 +202,8 @@ app.use(express.json({ limit: '1mb' }))
 
 // Global rate limiter — generous backstop (skips /health)
 app.use(globalRateLimiter)
+// Intentionally public: anonymous funnel counter (event name only, no identifiers).
+app.use('/api/e', funnelEventRateLimiter, funnelRouter)
 
 // ─── Cloud workbook routes (Clerk JWT required) ──────────────────────────────
 app.use('/api/workbooks', requireAuth, workbooksRouter)

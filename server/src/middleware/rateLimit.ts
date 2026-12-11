@@ -100,6 +100,20 @@ export const globalRateLimiter = rateLimit({
 })
 
 /**
+ * Rate limiter for the anonymous funnel counter (/api/e).
+ * 30 requests per minute per IP. The IP is only an in-memory key here: it is never
+ * written to the database or to logs, and is dropped after the window.
+ */
+export const funnelEventRateLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests.' },
+  keyGenerator: ipKey,
+})
+
+/**
  * Rate limiter for public shared workbook access (/api/shared/:token).
  * 10 requests per minute per IP — prevents token enumeration attempts
  * while allowing normal viewing (one page load = one request).

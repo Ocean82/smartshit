@@ -11,6 +11,7 @@
 import type { SheetData } from '@/types'
 import type { AuditResult, AuditContext, AuditFinding, AuditWorkbook, CellInfo, DismissedFindingEntry, FixWrite, Severity } from './types'
 import { ALL_RULES } from './rules'
+import { trackFunnel } from '@/lib/funnel'
 import { computeHealthScore } from './score'
 import { createCustomAuditRule, type CustomAuditRule } from './customRules'
 import { refToCell, cellToRef, classifyCellType, isErrorValue, getErrorType, findingKey, cellSignature, stableFindingId } from './utils'
@@ -208,6 +209,7 @@ export function runAudit(
     summary = `Found ${findings.length} low-priority possible issue${findings.length > 1 ? 's' : ''}. Overall health is good. 🟡`
   }
 
+  trackFunnel('audit_run')
   return {
     timestamp: Date.now(),
     durationMs,

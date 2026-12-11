@@ -23,6 +23,7 @@ const EXPECTED_APP_REGISTRATIONS = [
   'USE /api/workbooks express.json public',
   'USE * express.json public',
   'USE * globalRateLimiter public',
+  'USE /api/e funnelRouter public', // anonymous cookieless funnel counter, event name only
   'USE /api/workbooks workbooksRouter requireAuth',
   'USE /api/workbooks versionsRouter requireAuth',
   'USE /api/workbooks sharesRouter requireAuth',

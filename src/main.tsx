@@ -18,12 +18,14 @@ import { flushSave, isCloudConfigured } from '@/lib/cloudSync'
 import { migrateLegacyStorageKeys } from '@/lib/storageKeys'
 import { initErrorReporting } from '@/lib/errorReporting'
 import { loadFunctionNames } from '@/lib/functionNames'
+import { trackFunnel } from '@/lib/funnel'
 
 // Arms the bounded 8 s `pending` auth timer (no-op in dev builds without a Clerk key).
 initServerAccess()
 setAnonAIFunctionNotifier(() => useStore.getState().showToast({ type: 'info', message: ANON_AI_FUNCTION_TOAST }))
 // Initialize error reporting (no-op if VITE_SENTRY_DSN is not set)
 initErrorReporting()
+if (!window.location.pathname.startsWith('/shared/')) trackFunnel('app_open')
 
 migrateLegacyStorageKeys()
 

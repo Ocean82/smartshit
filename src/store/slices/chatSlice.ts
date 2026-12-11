@@ -21,6 +21,7 @@ import type { ExecutionResult } from '@/agent'
 import { buildScriptPreview } from '@/lib/scriptPreview'
 import { scriptPatchSignature } from '@/lib/scriptPatch'
 import { reserveAutoFixForApply } from '@/lib/autoFixReserver'
+import { trackFunnel } from '@/lib/funnel'
 import { captureActionScope, validateActionScope } from '@/lib/actionScope'
 import { shouldAutoApply } from '@/lib/applyPosture'
 import { validateToolParams } from '@shared/validateToolParams'
@@ -578,6 +579,7 @@ export function createChatActions(
             return
           }
           markActionStatus(actionId, result.success ? 'applied' : 'failed')
+          if (result.success && action.gate === 'autofix') trackFunnel('fix_applied')
           if (result.success) {
             // Applied-state Undo affordance: a self-expiring toast. Capture the
             // identity of the undo entry this action just created (the current

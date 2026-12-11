@@ -32,6 +32,9 @@ if (agentEnabled) {
     'response.headers.setCookie*',
     'request.headers.x-api-key',
     'request.headers.x-user-id',
+    // Funnel counter must not capture client addresses.
+    'request.headers.x-forwarded-for',
+    'request.headers.x-real-ip',
   ].join(',')
   await import('newrelic')
 }

@@ -7,7 +7,7 @@ description: Privacy Policy for smartsht. The workbook stays in your browser unl
 
 # Privacy Policy
 
-Last updated: October 6, 2026
+Last updated: December 11, 2026
 
 ## Summary
 
@@ -21,7 +21,8 @@ The workbook stays in your browser unless you turn on cloud backup. The formula 
 | Name (optional) | Account display | Clerk |
 | Payment info | Subscription billing | Stripe (payment processor) |
 | AI chat messages and a cell summary | Generate a response | Processed in memory on our server, or sent to your BYOK provider. Not stored. |
-| Usage counts | Free tier enforcement | Server-side, anonymized |
+| Usage counts | Free tier enforcement | Server-side, per account |
+| Anonymous product counts | Count how many page loads reach each step: app opened, file imported, audit run, fix applied, upgrade button clicked | Our database, as one number per step per day. No account, IP address, file name or file content is stored with it. |
 | Device/browser info | Security, compatibility | Server logs (30 day retention) |
 
 ## What We Don't Collect
@@ -31,6 +32,8 @@ The workbook stays in your browser unless you turn on cloud backup. The formula 
 - Browsing history or third-party tracking cookies
 - Data from other apps or services
 - Location data
+- Anything that identifies you in our product counts: no cookies, IP addresses, account IDs or device IDs are stored with them
+- The names or contents of your files in any count
 
 ## How AI Queries Work
 
@@ -45,18 +48,22 @@ We use essential cookies only for authentication sessions (via Clerk). We do not
 - Cross-site tracking pixels
 - Fingerprinting techniques
 
+To see how many people reach each step, the app sends our own server a short message with only the step name, for example `audit_run`. It is sent at most once per step per page load, includes no account information, and is not sent at all if your browser sends Do Not Track or Global Privacy Control. Our server adds one to that day's total for that step and keeps nothing else from the message. Like every request to our servers, it appears in our standard server log (see Data Retention), and the address is held in memory for up to a minute to limit abuse. We use no cookies or browser storage for this and no third-party analytics.
+
 ## Third-Party Services
 
 - **Clerk** — Authentication. [Their privacy policy](https://clerk.com/privacy).
 - **Stripe** — Payments. [Their privacy policy](https://stripe.com/privacy).
 - **Cloudflare** — CDN and DDoS protection. [Their privacy policy](https://www.cloudflare.com/privacypolicy/).
 - **AI providers** — Groq, OpenRouter, Hugging Face, or the provider in your BYOK settings. They receive the message and cell summary for that request only.
+- **Sentry** — Error reporting. If error reporting is enabled, error reports and diagnostics (error message, stack trace, browser and app version, the page path, and a sample of performance timings) are sent to Sentry. We turn off personal-data collection: no user info, cookies, request headers or URL query strings are attached, and we do not send workbook contents. [Their privacy policy](https://sentry.io/privacy/).
 
 ## Data Retention
 
 - **Account data:** Retained while your account is active. Deleted within 30 days of account deletion request.
 - **Payment records:** Retained as required by law (typically 7 years for tax purposes).
 - **Server logs:** Automatically purged after 30 days.
+- **Product counts:** Daily totals per step are kept indefinitely. They contain no personal data.
 - **Spreadsheet data:** The workbook is stored in your browser. We do not keep a copy unless you turn on cloud backup. AI requests are processed in memory and discarded.
 
 ## Your Rights
@@ -88,5 +95,5 @@ We may update this Privacy Policy from time to time. Material changes will be co
 Privacy questions: [support@smartsht.com](mailto:support@smartsht.com)
 
 ```json
-{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://smartsht.com/privacy#webpage","url":"https://smartsht.com/privacy","name":"Privacy Policy — smartsh!t","description":"Privacy Policy for smartsht. The workbook stays in your browser unless you enable cloud backup. AI questions send a cell summary.","isPartOf":{"@id":"https://smartsht.com/#website"},"about":{"@id":"https://smartsht.com/#organization"},"dateModified":"2026-10-06","inLanguage":"en-US","breadcrumb":{"@id":"https://smartsht.com/privacy#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://smartsht.com/privacy#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://smartsht.com/"},{"@type":"ListItem","position":2,"name":"Privacy Policy","item":"https://smartsht.com/privacy"}]}]}
+{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://smartsht.com/privacy#webpage","url":"https://smartsht.com/privacy","name":"Privacy Policy — smartsh!t","description":"Privacy Policy for smartsht. The workbook stays in your browser unless you enable cloud backup. AI questions send a cell summary.","isPartOf":{"@id":"https://smartsht.com/#website"},"about":{"@id":"https://smartsht.com/#organization"},"dateModified":"2026-12-11","inLanguage":"en-US","breadcrumb":{"@id":"https://smartsht.com/privacy#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://smartsht.com/privacy#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://smartsht.com/"},{"@type":"ListItem","position":2,"name":"Privacy Policy","item":"https://smartsht.com/privacy"}]}]}
 ```

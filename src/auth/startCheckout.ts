@@ -1,5 +1,6 @@
 import { getAuthStatus, whenAuthSettled } from '@/lib/serverAccess'
 import { openSignIn } from './SignInDialog'
+import { trackFunnel } from '@/lib/funnel'
 export type CheckoutInterval = 'monthly' | 'annual'
 
 /**
@@ -16,6 +17,7 @@ export async function startCheckout(
   // React click event, and JSON.stringify of that event threw inside the try below, so
   // the button silently did nothing. Anything that is not 'annual' means monthly.
   const interval: CheckoutInterval = requested === 'annual' ? 'annual' : 'monthly'
+  trackFunnel('upgrade_click')
   // Anonymous visitors are sent to sign-in; no request is made.
   // A returning signed-in user may click before Clerk settles: wait (bounded) first.
   let status = getAuthStatus()
