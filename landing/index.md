@@ -59,7 +59,7 @@ sample-audit.xlsx 60 / 100
 - Medium G7 is 5 in a column of fractions such as 0.05
 - Medium VLOOKUP in C13 matches approximately
 
-The real result for our sample file, which has six mistakes planted in it. Your findings depend on your file, and a flagged cell is not always a mistake.
+The real result for our sample file (findings summarised), which has six mistakes planted in it. Your findings depend on your file, and a flagged cell is not always a mistake.
 
 0
 
