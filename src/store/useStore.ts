@@ -35,7 +35,6 @@ import {
 } from './slices'
 import type { AppState } from './storeTypes'
 import { applyWorkbookImportEffects } from './importOrchestration'
-import { trackFunnel } from '@/lib/funnel'
 import { runAudit } from '@/auditor'
 import { loadCustomRules } from '@/auditor/customRules'
 import { findingKey, cellSignature } from '@/auditor/utils'
@@ -359,7 +358,6 @@ export const useStore = create<AppState>()(
           const active = useStore.getState().files.find((f) => f.id === useStore.getState().activeFileId)
           if (active) useStore.getState().renameFile(active.id, active.name)
         }
-        trackFunnel('file_imported')
         applyWorkbookImportEffects(
           set as unknown as Parameters<typeof applyWorkbookImportEffects>[0],
           get as unknown as Parameters<typeof applyWorkbookImportEffects>[1],

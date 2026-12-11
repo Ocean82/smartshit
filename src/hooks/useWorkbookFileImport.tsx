@@ -3,6 +3,7 @@ import type { ChangeEvent, ReactElement } from 'react'
 import { v4 as uuid } from 'uuid'
 import { useStore } from '@/store/useStore'
 import { importWorkbookFromFileWithMeta } from '@/io/xlsx'
+import { trackFunnel } from '@/lib/funnel'
 import { workbookHasContent } from '@/lib/workbookGuard'
 import { recordTelemetry } from '@/ai/telemetry'
 import { buildBankSummarySheet, describeBankImport, parseBankCSV } from '@/lib/bankImport'
@@ -78,6 +79,7 @@ export function useWorkbookFileImport({ verb = 'Open', onDone }: WorkbookFileImp
       }
       if (meta.warnings.length) recordTelemetry('importTruncationEvents', `File import: ${file.name}`)
       imported = true
+      trackFunnel('file_imported') // user-picked files only; the sample and shared copies are not counted
     } catch {
       store.addMessage({
         id: uuid(),

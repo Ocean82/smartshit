@@ -385,6 +385,7 @@ export function createChatActions(
         warnings: preview.importWarnings,
         asNewFile,
       })
+      trackFunnel('file_imported')
       set((s) => {
         s.attachedFilePreview = null
         s.messages.push({

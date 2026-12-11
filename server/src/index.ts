@@ -198,6 +198,7 @@ app.use(withMalformedTokenAs401(clerkMiddleware(getClerkMiddlewareOptions())))
 // default 1mb budget (imports allow 5,000 rows x 200 cols), so those routes get
 // a larger cap. Everything else stays tight.
 app.use('/api/workbooks', express.json({ limit: config.workbookBodyLimit }))
+app.use('/api/e', express.json({ limit: '1kb' }))
 app.use(express.json({ limit: '1mb' }))
 
 // Global rate limiter — generous backstop (skips /health)

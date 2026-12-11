@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Count visits that came from the audit report footer link, from the web
  * server's existing access logs. No cookies, no scripts on the page, no third
@@ -13,6 +12,12 @@
  *
  *   node scripts/utmClicks.mjs /var/log/nginx/access.log [more.log other.log.gz]
  *   node scripts/utmClicks.mjs access.log --campaign=report-footer --json
+ *
+ * Landing views (the top of the funnel, before the app opens): add --landing to
+ * count GET 200/304 of the public landing pages per day, bots excluded, address
+ * never read. A view is a request, not a person. Save the output monthly.
+ *
+ *   node scripts/utmClicks.mjs access.log --landing [--json]
  */
 import fs from 'node:fs'
 import zlib from 'node:zlib'
@@ -66,6 +71,34 @@ export function summarizeUtmClicks(lines, { campaign = 'report-footer' } = {}) {
   }
   return { total, byDay, bySource }
 }
+const NOT_LANDING = new Set(['/health', '/app', '/shared', '/api'])
+
+/**
+ * Count requests for the public landing pages (the site root and the extension-less
+ * page URLs). App, API, assets and the .md copies are not landing views.
+ * @param {Iterable<string>} lines access-log lines
+ * @returns {{ total: number, byDay: Record<string, number>, byPage: Record<string, number> }}
+ */
+export function summarizeLandingViews(lines) {
+  const byDay = {}
+  const byPage = {}
+  let total = 0
+  for (const line of lines) {
+    const entry = parseAccessLine(line)
+    if (!entry) continue
+    const { day, month, year, method, target, status, userAgent } = entry
+    if (method !== 'GET' || (status !== '200' && status !== '304')) continue
+    const path = target.split('?')[0]
+    if (path !== '/' && (!/^\/[a-z0-9-]+$/i.test(path) || NOT_LANDING.has(path))) continue
+    if (BOT_UA.test(userAgent)) continue
+    const key = `${year}-${MONTHS[month] ?? '??'}-${day}`
+    byDay[key] = (byDay[key] ?? 0) + 1
+    byPage[path] = (byPage[path] ?? 0) + 1
+    total++
+  }
+  return { total, byDay, byPage }
+}
+
 function readLines(file) {
   const raw = fs.readFileSync(file)
   const text = file.endsWith('.gz') ? zlib.gunzipSync(raw).toString('utf8') : raw.toString('utf8')
@@ -79,6 +112,16 @@ function main(argv) {
   if (files.length === 0) {
     console.error('Usage: node scripts/utmClicks.mjs <access.log> [more logs] [--campaign=name] [--json]')
     process.exit(2)
+  }
+  if (flag('landing')) {
+    const views = summarizeLandingViews(files.flatMap(readLines))
+    if (flag('json')) {
+      console.log(JSON.stringify(views, null, 2))
+      return
+    }
+    console.log(`Landing page views (GET 200/304, bots excluded): ${views.total}`)
+    for (const day of Object.keys(views.byDay).sort()) console.log(`  ${day}  ${views.byDay[day]}`)
+    return
   }
   const summary = summarizeUtmClicks(files.flatMap(readLines), { campaign })
   if (flag('json')) {

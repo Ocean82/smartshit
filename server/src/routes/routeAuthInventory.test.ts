@@ -21,6 +21,7 @@ const EXPECTED_APP_REGISTRATIONS = [
   'POST /api/stripe/webhook route public', // Stripe signature, no user
   'USE * withMalformedTokenAs401 public', // wraps clerkMiddleware
   'USE /api/workbooks express.json public',
+  'USE /api/e express.json public', // 1kb body cap for the funnel counter
   'USE * express.json public',
   'USE * globalRateLimiter public',
   'USE /api/e funnelRouter public', // anonymous cookieless funnel counter, event name only

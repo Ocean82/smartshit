@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain .mjs script without type declarations
-import { parseAccessLine, summarizeUtmClicks } from './utmClicks.mjs'
+import { parseAccessLine, summarizeLandingViews, summarizeUtmClicks } from './utmClicks.mjs'
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0) Chrome/130 Safari/537.36'
 const line = (when: string, target: string, status = 200, ua = UA, method = 'GET') =>
@@ -35,6 +35,30 @@ describe('summarizeUtmClicks', () => {
   it('can count another campaign', () => {
     const lines = [line('21/Nov/2026:10:00:00', '/formula-auditor?utm_campaign=newsletter')]
     expect(summarizeUtmClicks(lines, { campaign: 'newsletter' }).total).toBe(1)
+  })
+})
+
+describe('summarizeLandingViews', () => {
+  it('counts GET 200/304 of landing pages per day, skipping bots, app, api, assets and redirects, without the address', () => {
+    const lines = [
+      line('21/Nov/2026:10:00:00', '/'),
+      line('21/Nov/2026:10:01:00', '/pricing-guide?utm_source=x', 304),
+      line('22/Nov/2026:09:00:00', '/formula-auditor'),
+      line('22/Nov/2026:09:01:00', '/app/'),
+      line('22/Nov/2026:09:02:00', '/api/e', 204, UA, 'POST'),
+      line('22/Nov/2026:09:03:00', '/health'),
+      line('22/Nov/2026:09:04:00', '/formula-auditor.md'),
+      line('22/Nov/2026:09:05:00', '/logo.png'),
+      line('22/Nov/2026:09:06:00', '/privacy', 301),
+      line('22/Nov/2026:09:07:00', '/', 200, 'Googlebot/2.1'),
+    ]
+    const out = summarizeLandingViews(lines)
+    expect(out).toEqual({
+      total: 3,
+      byDay: { '2026-11-21': 2, '2026-11-22': 1 },
+      byPage: { '/': 1, '/pricing-guide': 1, '/formula-auditor': 1 },
+    })
+    expect(JSON.stringify(out)).not.toContain('203.0.113.7')
   })
 })
 
