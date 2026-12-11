@@ -48,17 +48,17 @@ A formula that includes its own cell in the range cannot settle on a value. Exce
 
 Download the sample, [sample-sum-not-adding-up.xlsx](https://smartsht.com/app/sample-sum-not-adding-up.xlsx). It is a six-line monthly budget in B2:B7: Rent 1,200, Utilities 180, Groceries $450, Transport 95, Insurance 210 and Phone 60. The total in B9 is `=SUM(B2:B6)` and shows **1,685**. The six lines add to **2,195**, so the total is 510 short, with no error shown.
 
-Two things cause it, and each is worth 510 between them:
+Two things cause it, and together they account for the 510:
 
 - **Groceries ($450) is text.** It was entered as `$450` text, so SUM skips it. That is 450 missing.
 - **The range stops one row early.** `B2:B6` ends at Insurance, so Phone (60) in B7 is outside it. That is 60 missing. Together: 450 + 60 = 510.
 
-**Find it by hand.** Click the total cell. Excel outlines B2:B6, and the outline stops above Phone. Then select B2:B7 and look at the status bar. Right-click it and turn on Numerical Count. Six cells are filled but the count says 5, so one of them is not a number. Left-aligned Groceries is the one. Retype it as 450, change the range to `B2:B7`, and the total reads 2,195.
+**Find it by hand.** Select the total cell and press F2. In edit mode Excel outlines B2:B6, and the outline stops above Phone. Then select B2:B7 and look at the status bar. Right-click it and turn on Numerical Count. Six cells are filled but the count says 5, so one of them is not a number. Left-aligned Groceries is the one. Retype it as 450, change the range to `B2:B7`, and the total reads 2,195.
 
 **What smartsht reports on this file.** The Auditor shows two findings:
 
 - Range Gaps, high severity: "B9 uses B2:B6 but B7 (value: 60) is immediately adjacent and excluded." It suggests extending the range to B2:B7 and offers a fix you preview before applying.
-- Numbers Stored As Text, medium severity: "B4 holds text that looks like a number, in a column of 5 real numbers." It offers a preview fix that converts the cell to a number.
+- Numbers Stored As Text, medium severity: "B4 holds text that looks like a number, in a column of 5 real numbers. SUM, AVERAGE and comparisons skip text, so totals can be too low." It offers a preview fix that converts the cell to a number.
 
 The sheet has no other findings. Open the file in smartsht, or [start from the Auditor](https://smartsht.com/app?audit=1), then import it.
 
