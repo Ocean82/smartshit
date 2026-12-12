@@ -345,7 +345,8 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
           if (rawCell.f) {
             const formula = nameExternalLinks('=' + rawCell.f, externalLinkNames)
             // rawCell.v holds the value Excel computed before saving. A cached error keeps its text (#DIV/0!), not SheetJS's numeric code.
-            const computedValue = (rawCell.t === 'e' && typeof rawCell.w === 'string' ? rawCell.w : rawCell.v) ?? null
+            // t 'z' is an empty <v/> (file never calculated): SheetJS reports v 0, but there is no saved value.
+            const computedValue = rawCell.t === 'z' ? null : (rawCell.t === 'e' && typeof rawCell.w === 'string' ? rawCell.w : rawCell.v) ?? null
             if (computedValue === null) formulaCellsWithoutCachedValue += 1
             if (!sheet.cells[cellId]) {
               sheet.cells[cellId] = { value: computedValue, formula }

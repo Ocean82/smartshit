@@ -121,6 +121,9 @@ class WorkbookStub {
   }
 
   evaluateAll(): void {}
+  sheet(name: string) {
+    return { getValue: (row: number, col: number) => this.evaluateCell(name, row, col), free: () => {} };
+  }
   registerFunction(_name: string, _cb: unknown, _opts?: unknown): void {}
   unregisterFunction(_name: string): void {}
   listFunctions(): unknown[] { return []; }

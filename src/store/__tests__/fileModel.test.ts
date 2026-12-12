@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useStore } from '@/store/useStore'
 import { createEmptyWorkbook } from '@/engine/spreadsheet'
+import { parseWorkbookJson, serializeWorkbookPackage } from '@/io/workbookJson'
 import type { FileItem } from '@/types'
 
 const s = () => useStore.getState()
@@ -186,6 +187,26 @@ describe('New Workbook and import never overwrite the open file', () => {
     expect(cellA1()).toBe('replaced')
     expect(s().files.find((f) => f.id === 'fa')!.name).toBe('Alpha')
     expect(s().workbook.name).toBe('Alpha')
+  })
+  it('import makes matching formulas live, keeps the rest, says so, and survives a JSON round trip', () => {
+    const imported = createEmptyWorkbook('Imported')
+    imported.sheets[0].cells = {
+      A1: { value: 1 },
+      B1: { value: 2 },
+      C1: { value: 3, formula: '=A1+B1' },
+      D1: { value: 999, formula: '=A1+B1' },
+    }
+    s().importWorkbook(Object.freeze(imported), { fileName: 'cached.xlsx' })
+    const cells = s().getActiveSheet().cells
+    expect(cells.C1).toEqual({ value: null, formula: '=A1+B1' })
+    expect(cells.D1).toEqual({ value: 999, formula: '=A1+B1' })
+    const note = s().lastImportNotes!.notes.join(' ')
+    expect(note).toContain('1 formula is live')
+    expect(note).toContain("1 formula kept Excel's saved value (1 different result)")
+    expect(note).toContain('Open the Auditor')
+    const back = parseWorkbookJson(JSON.stringify(serializeWorkbookPackage(s().workbook)))
+    expect(back.sheets[0].cells.C1).toEqual({ value: null, formula: '=A1+B1' })
+    expect(back.sheets[0].cells.D1).toEqual({ value: 999, formula: '=A1+B1' })
   })
 })
 

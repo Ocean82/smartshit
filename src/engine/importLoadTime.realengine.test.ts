@@ -9,6 +9,7 @@ import * as XLSX from 'xlsx'
 import { initializeWasm } from '@ocean8219/formualizer'
 import { SpreadsheetEngine } from '@/engine/spreadsheet'
 import { importWorkbookFromFileWithMeta } from '@/io/xlsx'
+import { RECONCILE_FORMULA_CAP } from '@/engine/importReconcile'
 
 const enabled = process.env.PERF_IMPORT === '1'
 const RUNS = 3
@@ -69,12 +70,15 @@ function buildBuffer(rows: number, cols: number, inputCols: number): { buffer: U
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
 const ms = (n: number) => Math.round(n)
 
-describe.skipIf(!enabled)('import load time (BEFORE)', () => {
+describe.skipIf(!enabled)('import load time (AFTER: parse, reconcile, loadWorkbook)', () => {
   for (const [label, rows, cols, inputCols] of [['500x20', 500, 20, 5], ['5000x200', 5000, 200, 20]] as const) {
-    it(`${label}: parse and loadWorkbook`, async () => {
+    it(`${label}: parse, reconcileImportedFormulas and loadWorkbook`, async () => {
       const { buffer, formulas, cells } = buildBuffer(rows, cols, inputCols)
       const parse: number[] = []
+      const reconcile: number[] = []
       const load: number[] = []
+      let live = 0
+      let tooLarge: number | undefined
       for (let i = 0; i < RUNS; i++) {
         const file = new File([buffer as BlobPart], `${label}.xlsx`)
         const t0 = performance.now()
@@ -82,20 +86,26 @@ describe.skipIf(!enabled)('import load time (BEFORE)', () => {
         const t1 = performance.now()
         const engine = new SpreadsheetEngine()
         const t2 = performance.now()
-        engine.loadWorkbook(workbook)
+        const result = engine.reconcileImportedFormulas(workbook)
         const t3 = performance.now()
+        engine.loadWorkbook(result.workbook)
+        const t4 = performance.now()
         parse.push(t1 - t0)
-        load.push(t3 - t2)
+        reconcile.push(t3 - t2)
+        load.push(t4 - t3)
+        live = result.report.live
+        tooLarge = result.report.tooLarge
       }
-      const total = parse.map((p, i) => p + load[i])
+      const total = parse.map((p, i) => p + reconcile[i] + load[i])
+      const line = (name: string, xs: number[]) => `  ${name.padEnd(9)} min=${ms(Math.min(...xs))} median=${ms(median(xs))} runs=${xs.map(ms)}\n`
       const report =
-        `[perf BEFORE] ${label} formulas=${formulas} cells=${cells} bytes=${buffer.length}\n` +
-        `  parse   min=${ms(Math.min(...parse))} median=${ms(median(parse))} runs=${parse.map(ms)}\n` +
-        `  load    min=${ms(Math.min(...load))} median=${ms(median(load))} runs=${load.map(ms)}\n` +
-        `  total   min=${ms(Math.min(...total))} median=${ms(median(total))}\n`
-      console.log(report)
+        `[perf AFTER] ${label} formulas=${formulas} live=${live} tooLarge=${tooLarge ?? 0} cells=${cells} bytes=${buffer.length}\n` +
+        line('parse', parse) + line('reconcile', reconcile) + line('load', load) +
+        `  total     min=${ms(Math.min(...total))} median=${ms(median(total))}\n`
+      console.info(report)
       if (process.env.PERF_OUT) appendFileSync(process.env.PERF_OUT, report)
-      expect(formulas).toBeGreaterThan(0)
-    }, 600_000)
+      if (formulas > RECONCILE_FORMULA_CAP) expect(tooLarge).toBe(formulas)
+      else expect(live).toBe(formulas)
+    }, 1_800_000)
   }
 })

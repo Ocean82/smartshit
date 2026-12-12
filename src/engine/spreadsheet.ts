@@ -11,6 +11,7 @@ import { expandNamedRangesInFormula } from '@/lib/namedRanges';
 import { colToLetter, letterToCol, tryCellToRef, cellToRef, refToCell } from '@/lib/cellRef';
 import { dateToSerial } from '@/lib/dateSerial';
 import { registerEngineOverrides } from './gapFunctions';
+import { reconcileImportedFormulas, type ImportReconcileResult } from './importReconcile';
 export { colToLetter, letterToCol, tryCellToRef, cellToRef, refToCell };
 
 export function computedValueToString(val: unknown): string {
@@ -319,6 +320,37 @@ export class SpreadsheetEngine {
     return trimmed;
   }
 
+  /** Import-time: matched formulas go live (value null), the rest keep Excel's value. Returns a copy; leaves the engine holding a probe load, so load the result next. */
+  reconcileImportedFormulas(workbook: WorkbookData, cap?: number): ImportReconcileResult {
+    return reconcileImportedFormulas(this, workbook, cap);
+  }
+  /**
+   * Recalculate every formula once, then read each requested cell's result. Much faster than
+   * getCellValue per cell, which evaluates on every call (~2 ms each on 7.5k formulas).
+   */
+  evaluateCells(cells: ReadonlyArray<{ sheetId: string; row: number; col: number }>): unknown[] {
+    try {
+      this.wb.evaluateAll();
+    } catch (e) {
+      console.error('Error evaluating workbook:', e);
+    }
+    const sheets = new Map<string, ReturnType<WorkbookApi['sheet']> | null>();
+    const out = cells.map(({ sheetId, row, col }) => {
+      let sheet = sheets.get(sheetId);
+      if (sheet === undefined) {
+        const name = this.sheetMapping.get(sheetId);
+        sheet = name ? this.wb.sheet(name) : null;
+        sheets.set(sheetId, sheet);
+      }
+      try {
+        return sheet ? sheet.getValue(row + 1, col + 1) : null;
+      } catch {
+        return null;
+      }
+    });
+    for (const sheet of sheets.values()) sheet?.free();
+    return out;
+  }
   isAIFormula(formula: string): boolean {
     return /^=(AI\.|ONNX\.)[A-Z0-9_-]+\(/i.test(formula);
   }

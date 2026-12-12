@@ -6,6 +6,7 @@ import {
   SpreadsheetEngine,
   createEmptyWorkbook,
 } from '@/engine/spreadsheet'
+import { describeImportReport } from '@/engine/importReconcile'
 import { loadPersistedState, clearPersistedState } from '@/lib/persistence'
 import { clearUserApiKey } from '@/lib/userApiKey'
 import { USER_ID_KEY, LAST_CLOUD_USER_KEY, IMPORT_SHARED_KEY } from '@/lib/authKeys'
@@ -348,7 +349,16 @@ export const useStore = create<AppState>()(
       // Default replaces the open file's content (it is a new local workbook, not the
       // file's cloud workbook, so the cloud binding is cleared). With `asNewFile` the
       // workbook opens as its own file and nothing existing is touched.
-      importWorkbook: (workbook: WorkbookData, meta?: { fileName?: string; warnings?: string[]; asNewFile?: boolean }) => {
+      importWorkbook: (imported: WorkbookData, meta?: { fileName?: string; warnings?: string[]; asNewFile?: boolean }) => {
+        // Decide once, at import, which formulas run live (matched Excel) and which keep Excel's
+        // saved value. Both branches below reload the engine, so the probe load is discarded.
+        let workbook = imported
+        if (imported.sheets.some((sh) => Object.values(sh.cells).some((c) => c.formula && !engine.isAIFormula(c.formula)))) {
+          const result = engine.reconcileImportedFormulas(imported)
+          workbook = result.workbook
+          const notes = describeImportReport(result.report)
+          if (notes.length) meta = { ...meta, warnings: [...(meta?.warnings ?? []), ...notes] }
+        }
         if (meta?.asNewFile) {
           const base = (meta.fileName ?? workbook.name).replace(/\.(xlsx|xls|csv)$/i, '').trim()
           openAsNewFile(workbook, base || 'Imported workbook')
