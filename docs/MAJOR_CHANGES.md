@@ -136,7 +136,7 @@ ollama create smartshit -f server/Modelfile.spreadsheet-rl
 
 **Known limitations:**
 - `cellStyles: true` doesn't reliably populate `.s` on all cell objects in the community edition. Borders and fonts may not import from all xlsx files.
-- The app's formula engine (`@ocean8219/formualizer`) doesn't implement all Excel functions. Cells with unsupported functions display the Excel-computed value (static) rather than live-recalculating.
+- The app's formula engine (`@ocean8219/formualizer`) doesn't implement all Excel functions. Imported formulas are checked against Excel's saved result once, at import. Matches recalculate live. Formulas with unsupported or volatile functions, a different result, or links to other workbooks keep Excel's saved value (static), and the Auditor lists them (`saved-value-formula`, `external-workbook-link`).
 
 ---
 

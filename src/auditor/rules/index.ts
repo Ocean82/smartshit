@@ -25,6 +25,8 @@ import { duplicateLookupKeysRule } from './duplicateLookupKeys'
 import { percentDecimalMixRule } from './percentDecimalMix'
 import { orphanedInputsRule } from './orphanedInputs'
 import { emptyCellReferenceRule } from './emptyCellReference'
+import { externalWorkbookLinksRule } from './externalWorkbookLinks'
+import { savedValueFormulasRule } from './savedValueFormulas'
 
 export const ALL_RULES: AuditRule[] = [
   // Critical
@@ -47,10 +49,12 @@ export const ALL_RULES: AuditRule[] = [
   duplicateLookupKeysRule,
   percentDecimalMixRule,
   emptyCellReferenceRule,
+  externalWorkbookLinksRule,
   // Low
   magnitudeOutliersRule,
   // Info
   volatileFunctionsRule,
   duplicateFormulasRule,
   orphanedInputsRule,
+  savedValueFormulasRule,
 ]

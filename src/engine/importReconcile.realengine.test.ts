@@ -5,6 +5,8 @@ import { SpreadsheetEngine } from '@/engine/spreadsheet'
 import { importWorkbookFromFileWithMeta } from '@/io/xlsx'
 import { describeImportReport } from './importReconcile'
 import type { WorkbookData } from '@/types'
+import { runAudit } from '@/auditor'
+import { refToCell } from '@/engine/spreadsheet'
 
 beforeAll(async () => {
   await initializeWasm()
@@ -85,6 +87,16 @@ describe('reconcileImportedFormulas (real engine)', () => {
     expect(describeImportReport(report).join(' ')).toContain('2 formulas link to other workbooks (Budget2025.xlsx)')
   })
 
+  it('(c) runAudit reports the external link and no missing sheet', async () => {
+    const wb = await importFixture('external-link.xlsx')
+    const { workbook } = new SpreadsheetEngine().reconcileImportedFormulas(wb)
+    const sheet = sheetOf(workbook)
+    const result = runAudit(sheet, (r, c) => String(sheet.cells[refToCell(r, c)]?.value ?? ''), [], {}, { workbook })
+    const ext = result.findings.filter((f) => f.ruleId === 'external-workbook-link')
+    expect(ext).toHaveLength(1)
+    expect(ext[0].message).toContain('Budget2025.xlsx')
+    expect(result.findings.some((f) => f.ruleId === 'missing-sheet-reference')).toBe(false)
+  })
   it('does not mutate its input', async () => {
     const wb = deepFreeze(await importFixture('cached-mismatch.xlsx'))
     const before = JSON.stringify(wb)

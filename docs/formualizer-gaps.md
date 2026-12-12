@@ -37,6 +37,8 @@ These are open issues on GitHub that directly impact SmartSht's uploaded workshe
 | [#283](https://github.com/psu3d0/formualizer/issues/283) — VLOOKUP/HLOOKUP approximate mode has no sortedness guard | Approximate lookups return `#N/A` on unsorted data even when the key exists; exact match (`FALSE`) is correct |
 | [#295](https://github.com/psu3d0/formualizer/issues/295) — wildcard matchers ignore ~ escapes, leak SQL LIKE metacharacters | `*` and `?` work; `~` escapes are dropped and `_` / `%` act as wildcards |
 
+**External workbook references (2026-12-12):** the engine cannot read other workbooks. Import now detects `[Book.xlsx]Sheet!A1` links, keeps Excel's saved value for those formulas, and reports them with the `external-workbook-link` auditor rule instead of `missing-sheet-reference`.
+
 **Verified against 0.9.3 (2026-11-15)** — characterisation tests in
 `src/engine/knownGaps.realengine.test.ts`. The import card (`#182`,
 `src/lib/engineKnownIssues.ts`) warns only for the three patterns that actually

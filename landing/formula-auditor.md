@@ -86,7 +86,7 @@ An AI question is separate from the scan. The auditor stays local. A question se
 
 ## What a scan does not do
 
-It does not prove the business logic is right. A budget can add up and still use the wrong rent. It checks the sheet smartsht can see, so macros and add-ins are not run. Imported .xlsx formulas keep their saved values until you edit the cell.
+It does not prove the business logic is right. A budget can add up and still use the wrong rent. It checks the sheet smartsht can see, so macros and add-ins are not run. Imported formulas recalculate live when they match Excel's saved result. Formulas that use unsupported or volatile functions, differ from Excel's result, or link to other workbooks keep Excel's saved value, and smartsh!t tells you which.
 
 [Check a spreadsheet free](https://smartsht.com/app?audit=1)
 

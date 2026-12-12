@@ -1,8 +1,9 @@
 /**
  * Rule: Missing Sheet References
  * Detects formulas that point at a sheet the workbook does not have, for
- * example after the sheet was renamed or deleted. Imported formulas keep their
- * saved values until edited, so the sheet can look fine while the link is dead.
+ * example after the sheet was renamed or deleted. A formula that kept Excel's saved
+ * value can look fine while the link is dead.
+ * Formulas that read from another workbook are skipped: `external-workbook-link` owns them.
  *
  * Runs only with workbook context; without the sheet list it cannot tell a
  * missing sheet from a sheet it was not told about.
@@ -10,7 +11,7 @@
 
 import type { AuditRule, AuditFinding, AuditContext } from '../types'
 import { findingId } from '../utils'
-import { extractFormulaRefs } from '@/lib/formulaRefs'
+import { extractFormulaRefs, externalWorkbookRefs } from '@/lib/formulaRefs'
 
 export const missingSheetReferencesRule: AuditRule = {
   id: 'missing-sheet-reference',
@@ -24,7 +25,7 @@ export const missingSheetReferencesRule: AuditRule = {
     const findings: AuditFinding[] = []
 
     for (const cell of ctx.formulaCells) {
-      if (!cell.formula) continue
+      if (!cell.formula || externalWorkbookRefs(cell.formula).length > 0) continue
       const missing = new Set<string>()
       for (const ref of extractFormulaRefs(cell.formula)) {
         if (ref.sheet !== null && !known.has(ref.sheet.toLowerCase())) missing.add(ref.sheet)

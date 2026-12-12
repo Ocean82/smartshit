@@ -35,6 +35,13 @@ describe('missing-sheet-reference rule', () => {
   })
 })
 
+describe('missing-sheet-reference rule and external links', () => {
+  it('skips formulas that read from another workbook', () => {
+    const r = auditInWorkbook({ A1: { value: 1, formula: '=[Book2.xlsx]Sheet1!A1' }, A2: { value: 1, formula: '=[1]Sheet1!A1' } }, { Beta: {} })
+    expect(ids(r, 'missing-sheet-reference')).toEqual([])
+  })
+})
+
 describe('circular-refs across sheets', () => {
   it('detects a cycle that passes through another sheet', () => {
     const r = auditInWorkbook(

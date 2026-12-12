@@ -299,7 +299,7 @@ Platform:
 
 ## Later / larger
 
-- [ ] Imported formulas never recalculate — load live where they match Excel's value (L).
+- [x] (done 2026-12-12) Imported formulas never recalculate — load live where they match Excel's value (L).
 - [ ] Section detection and outline panel (M–L), then smart search on top of it (M–L).
 - [ ] More intent-engine goals: conditions, count, average, lookup (M–L).
 - [ ] AI formula args with named ranges and other sheets (S–M).
