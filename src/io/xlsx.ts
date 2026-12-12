@@ -13,6 +13,7 @@ import { mapExcelVerticalAlign } from '@/io/xlsxFormat'
 import { normalizeCsvDates } from '@/io/csvDates'
 import { parseMergeRange } from '@/lib/merge'
 import { findHeaderRow } from '@/lib/sheetSort'
+import { externalWorkbookRefs } from '@/lib/formulaRefs'
 
 export interface WorkbookImportMeta {
   appliedMaxRows: number
@@ -254,9 +255,44 @@ function stripUnsafeKeys<T extends object>(value: T): T {
   return value
 }
 
+/**
+ * File names of linked workbooks by link number, read from xl/externalLinks/_rels/externalLinkN.xml.rels.
+ * SheetJS does not parse external links, so formulas arrive as `[1]Sheet1!A1` with the index only.
+ */
+function readExternalLinkNames(book: XLSX.WorkBook): Map<string, string> {
+  const names = new Map<string, string>()
+  const files = (book as unknown as { files?: Record<string, { content?: unknown } | undefined> }).files
+  if (!files) return names
+  for (const [path, entry] of Object.entries(files)) {
+    const m = /^\/?xl\/externalLinks\/_rels\/externalLink(\d+)\.xml\.rels$/.exec(path)
+    const content = entry?.content
+    if (!m || content == null) continue
+    const xml = typeof content === 'string' ? content : new TextDecoder().decode(content as Uint8Array)
+    const target = /<Relationship\b[^>]*\bTarget="([^"]*)"/.exec(xml)?.[1]
+    const base = target?.split(/[\\/]/).pop()
+    if (!base) continue
+    try {
+      names.set(m[1], decodeURIComponent(base))
+    } catch {
+      names.set(m[1], base)
+    }
+  }
+  return names
+}
+
+/** Replace `[N]` link indexes with `[File.xlsx]`, as Excel shows them; string literals are left alone. */
+function nameExternalLinks(formula: string, names: Map<string, string>): string {
+  if (names.size === 0 || !externalWorkbookRefs(formula).length) return formula
+  return formula
+    .split(/("(?:[^"]|"")*")/)
+    .map((part, i) => (i % 2 ? part : part.replace(/(?<![A-Za-z0-9_.\]])\[(\d+)\](?=[A-Za-z0-9_'!])/g, (all, n: string) => (names.has(n) ? `[${names.get(n)}]` : all))))
+    .join('')
+}
+
 export async function importWorkbookFromFileWithMeta(file: File): Promise<WorkbookImportResult> {
   const buffer = await file.arrayBuffer()
-  const book = XLSX.read(buffer, { type: 'array', cellStyles: true, cellFormula: true })
+  const book = XLSX.read(buffer, { type: 'array', cellStyles: true, cellFormula: true, bookFiles: true })
+  const externalLinkNames = readExternalLinkNames(book)
 
   // Harden the parsed structures before we iterate over them (see above).
   stripUnsafeKeys(book.Sheets)
@@ -273,7 +309,6 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
   const maxCols = AI_ANALYSIS_CONFIG.maxImportCols
 
   const sheetLimitHits: WorkbookImportMeta['sheetLimitHits'] = []
-  let formulaCellsWithCachedValue = 0
   let formulaCellsWithoutCachedValue = 0
   let styleObjectsSeen = 0
   let visualStylesApplied = 0
@@ -308,14 +343,10 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
 
           // Extract formula — preserve Excel's computed value as fallback
           if (rawCell.f) {
-            const formula = '=' + rawCell.f
-            // rawCell.v holds the value Excel computed before saving
-            const computedValue = rawCell.v ?? null
-            if (computedValue !== null && computedValue !== undefined) {
-              formulaCellsWithCachedValue += 1
-            } else {
-              formulaCellsWithoutCachedValue += 1
-            }
+            const formula = nameExternalLinks('=' + rawCell.f, externalLinkNames)
+            // rawCell.v holds the value Excel computed before saving. A cached error keeps its text (#DIV/0!), not SheetJS's numeric code.
+            const computedValue = (rawCell.t === 'e' && typeof rawCell.w === 'string' ? rawCell.w : rawCell.v) ?? null
+            if (computedValue === null) formulaCellsWithoutCachedValue += 1
             if (!sheet.cells[cellId]) {
               sheet.cells[cellId] = { value: computedValue, formula }
             } else {
@@ -523,11 +554,6 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
     `Imported sheet "${hit.sheetName}" with limits ${hit.importedRows}/${hit.originalRows} rows and ${hit.importedCols}/${hit.originalCols} columns.`
   ))
 
-  if (formulaCellsWithCachedValue > 0) {
-    warnings.push(
-      `${formulaCellsWithCachedValue} formula${formulaCellsWithCachedValue === 1 ? '' : 's'} imported with Excel's saved values — they will not live-recalculate until you edit them.`,
-    )
-  }
   if (formulaCellsWithoutCachedValue > 0) {
     warnings.push(
       `${formulaCellsWithoutCachedValue} formula${formulaCellsWithoutCachedValue === 1 ? '' : 's'} had no Excel cached value; live evaluation may differ from Excel.`,

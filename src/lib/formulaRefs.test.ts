@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectSheetFormulaRefs, extractFormulaRefs, findDependents, listPrecedents } from './formulaRefs'
+import { collectSheetFormulaRefs, extractFormulaRefs, externalWorkbookRefs, findDependents, listPrecedents } from './formulaRefs'
 
 const short = (f: string) =>
   extractFormulaRefs(f).map((r) => `${r.sheet ?? ''}!${r.startRow},${r.startCol}:${r.endRow},${r.endCol}`)
@@ -50,5 +50,19 @@ describe('listPrecedents', () => {
   it('expands same-sheet ranges up to the limit', () => {
     expect(listPrecedents('=A1+Other!B1+SUM(C1:C3)', 'S', 20)).toEqual(['A1', 'C1', 'C2', 'C3'])
     expect(listPrecedents('=SUM(A:A)', 'S', 3)).toEqual(['A1', 'A2', 'A3'])
+  })
+})
+
+describe('externalWorkbookRefs', () => {
+  it('finds file names and link indexes, unique and in order', () => {
+    expect(externalWorkbookRefs('=[Book2.xlsx]Sheet1!A1+[Book2.xlsx]Sheet1!A2')).toEqual(['Book2.xlsx'])
+    expect(externalWorkbookRefs("='C:\\dir\\[Book2.xlsx]Sheet 1'!A1+'[Other.xlsx]Data'!B2")).toEqual(['Book2.xlsx', 'Other.xlsx'])
+    expect(externalWorkbookRefs('=SUM([1]Sheet1!A1:A3)+[2]Sheet1!B1')).toEqual(['1', '2'])
+  })
+
+  it('ignores table refs, string literals, and plain formulas', () => {
+    expect(externalWorkbookRefs('=SUM(Table1[Amount])+Table1[[#Headers],[Amount]]')).toEqual([])
+    expect(externalWorkbookRefs('="[Book2.xlsx]Sheet1!A1"&A1')).toEqual([])
+    expect(externalWorkbookRefs('=SUM(A1:A3)+Sheet2!B1')).toEqual([])
   })
 })

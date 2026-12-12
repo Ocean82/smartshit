@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
 import * as XLSX from 'xlsx'
 import { importWorkbookFromFileWithMeta, buildXlsxWorkbook } from './xlsx'
 import { createEmptyWorkbook } from '@/engine/spreadsheet'
@@ -89,7 +90,7 @@ describe('workbook import', () => {
     expect(Array.isArray(meta.warnings)).toBe(true)
   })
 
-  it('warns when formulas are imported with Excel cached values (not live-eval)', async () => {
+  it('keeps Excel cached values on formulas without the old not-live warning', async () => {
     const book = XLSX.utils.book_new()
     const ws = XLSX.utils.aoa_to_sheet([
       ['Item', 'Amount'],
@@ -104,7 +105,24 @@ describe('workbook import', () => {
 
     const { workbook, meta } = await importWorkbookFromFileWithMeta(fakeFile('formulas.xlsx', buffer))
     expect(workbook.sheets[0].cells.B4?.formula).toMatch(/SUM/i)
-    expect(meta.warnings.some((w) => /live-recalculate|cached|saved values/i.test(w))).toBe(true)
+    expect(workbook.sheets[0].cells.B4?.value).toBe(150)
+    expect(meta.warnings.some((w) => /live-recalculate|saved values/i.test(w))).toBe(false)
+  })
+
+  it('names the linked workbook in external-link formulas', async () => {
+    const bytes = readFileSync(new URL('./fixtures/external-link.xlsx', import.meta.url))
+    const file = fakeFile('external-link.xlsx', bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)
+    const { workbook } = await importWorkbookFromFileWithMeta(file)
+    const cells = workbook.sheets[0].cells
+    expect(cells.C1).toEqual({ value: 100, formula: '=[Budget2025.xlsx]Sheet1!A1' })
+    expect(cells.C2?.formula).toBe('=SUM([Budget2025.xlsx]Sheet1!A1:A3)+B1')
+  })
+
+  it('stores the error text for a cached error formula', async () => {
+    const bytes = readFileSync(new URL('./fixtures/cached-mismatch.xlsx', import.meta.url))
+    const file = fakeFile('cached-mismatch.xlsx', bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)
+    const { workbook } = await importWorkbookFromFileWithMeta(file)
+    expect(workbook.sheets[0].cells.D1).toEqual({ value: '#DIV/0!', formula: '=1/0' })
   })
 
   it('does not warn about styles on a plain unstyled workbook', async () => {

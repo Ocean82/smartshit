@@ -130,3 +130,17 @@ export function listPrecedents(formula: string, sheetName: string, limit: number
   }
   return [...out]
 }
+
+/**
+ * External workbook references in a formula, as the text inside the brackets: a file name
+ * (`[Book2.xlsx]Sheet1!A1`, `'C:\dir\[Book2.xlsx]Sheet1'!A1`) or an index (`[1]Sheet1!A1`).
+ * Unique, in order of appearance. Table refs such as `Table1[Col]` have a name before the
+ * bracket and are not matched.
+ */
+export function externalWorkbookRefs(formula: string): string[] {
+  const out = new Set<string>()
+  for (const m of formula.replace(/"(?:[^"]|"")*"/g, '""').matchAll(/(?<![A-Za-z0-9_.\]])\[([^\][]+)\](?=[A-Za-z0-9_'!])/g)) {
+    out.add(m[1])
+  }
+  return [...out]
+}
