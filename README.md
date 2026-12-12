@@ -103,7 +103,7 @@ Open **http://localhost:5173**
 3. Check the auditor findings
 4. Ask: "Explain this spreadsheet" or "What's my biggest expense?"
 
-Imported formulas recalculate live when they match Excel's saved result. Formulas that use unsupported or volatile functions, differ from Excel's result, or link to other workbooks keep Excel's saved value, and smartsh!t tells you which.
+Imported formulas recalculate live when they match Excel's saved result (files with more than 50,000 formulas keep Excel's saved values). Formulas that use unsupported or volatile functions, differ from Excel's result, or link to other workbooks keep Excel's saved value, and smartsh!t tells you which.
 
 ---
 

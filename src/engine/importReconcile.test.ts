@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { valuesMatch, describeImportReport, type ImportReconcileReport } from './importReconcile'
+import { valuesMatch, describeImportReport, reconcileImportedFormulas, type ImportReconcileReport, type ReconcileEngine } from './importReconcile'
+import { createEmptyWorkbook } from '@/engine/spreadsheet'
 
 const report = (over: Omit<Partial<ImportReconcileReport>, 'kept'> & { kept?: Partial<ImportReconcileReport['kept']> } = {}): ImportReconcileReport => ({
   live: 0,
@@ -70,5 +71,28 @@ describe('describeImportReport above the formula cap', () => {
     expect(describeImportReport(report({ tooLarge: 60000 }))).toEqual([
       "60000 formulas kept Excel's saved values because the file is large; edit a cell to make it live.",
     ])
+  })
+})
+
+describe('reconcileImportedFormulas and AI formulas', () => {
+  it('leaves AI formula cells untouched and never sends them to the engine', () => {
+    const workbook = createEmptyWorkbook('ai')
+    const sheet = workbook.sheets[0]
+    sheet.cells.A1 = { value: 'Positive', formula: '=AI.SENTIMENT("great product")' }
+    const before = structuredClone(sheet.cells.A1)
+    const evaluated: unknown[] = []
+    const engine: ReconcileEngine = {
+      loadWorkbook: () => {},
+      evaluateCells: (cells) => { evaluated.push(...cells); return cells.map(() => null) },
+      setCellValue: () => {},
+      isAIFormula: (f) => /^=\s*AI\./i.test(f),
+    }
+
+    const { workbook: out, report } = reconcileImportedFormulas(engine, workbook)
+
+    expect(out.sheets[0].cells.A1).toEqual(before)
+    expect(evaluated).toEqual([])
+    expect(report.live).toBe(0)
+    expect(Object.values(report.kept).every((n) => n === 0)).toBe(true)
   })
 })
