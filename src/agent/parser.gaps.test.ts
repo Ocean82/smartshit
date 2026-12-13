@@ -100,6 +100,9 @@ describe('reported agent gap regressions', () => {
       range: 'D',
       condition: { operator: 'lt', value: 500 },
     })
+    // No colour named: soft-red default, aligned with Tier-2's
+    // highlight_threshold for the same intent (was yellow #FFF9C4 here).
+    expect(expenses.calls[0].params.bgColor).toBe('#FEE2E2')
   })
 
   it('routes natural count questions to a read-only count tool', () => {

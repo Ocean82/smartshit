@@ -314,4 +314,51 @@ describe('resolveCapabilityParams', () => {
     expect(resolveCapabilityParams(cap, 'order by date', ctx, columns))
       .toHaveProperty('clarification')
   })
+
+  // ─── Related-component audit (docs/capabilities-audit-2026-12-13.md R1) ───
+
+  it('resolves bare filter predicates and the filter chip label', () => {
+    const statusSheet = {
+      id: 's1', name: 'Sheet1',
+      cells: {
+        A1: { value: 'Status' }, B1: { value: 'Amount' },
+        A2: { value: 'Paid' }, B2: { value: 10 },
+        A3: { value: 'Unpaid' }, B3: { value: 20 },
+        A4: { value: 'Paid' }, B4: { value: 30 },
+      },
+    } as unknown as SheetData
+    const statusCtx = {
+      message: '',
+      sheet: statusSheet,
+      workbook: { sheets: [statusSheet] },
+      selection: null,
+      getComputedValue: (r: number, c: number) => {
+        const ref = `${r},${c}`
+        const byRef: Record<string, string> = {
+          '0,0': 'Status', '0,1': 'Amount',
+          '1,0': 'Paid', '1,1': '10',
+          '2,0': 'Unpaid', '2,1': '20',
+          '3,0': 'Paid', '3,1': '30',
+        }
+        return byRef[ref] ?? ''
+      },
+    } as unknown as PipelineContext
+    const statusColumns: ColumnProfile[] = [
+      { name: 'Status', column: 'A', dtype: 'text', role: 'label', nonNullCount: 3, nullCount: 0, uniqueCount: 2, sampleValues: ['Paid'] },
+      { name: 'Amount', column: 'B', dtype: 'number', role: 'amount', nonNullCount: 3, nullCount: 0, uniqueCount: 3, sampleValues: [10] },
+    ]
+    const cap = getCapability('filter_rows')!
+    // Bare predicate — the natural reply to the clarification question,
+    // which used to re-clarify in a loop.
+    expect(resolveCapabilityParams(cap, 'Status is Paid', statusCtx, statusColumns))
+      .toMatchObject({ tool: 'filter', params: { column: 'Status', condition: 'equals', value: 'Paid' } })
+    expect(resolveCapabilityParams(cap, 'Amount > 15', statusCtx, statusColumns))
+      .toMatchObject({ tool: 'filter', params: { column: 'Amount', condition: 'gt', value: '15' } })
+    // Chip label (examples[0]) resolves by locating the value in the data.
+    expect(resolveCapabilityParams(cap, 'Show only Paid', statusCtx, statusColumns))
+      .toMatchObject({ tool: 'filter', params: { column: 'A', condition: 'equals', value: 'Paid' } })
+    // A bare value found in no column still clarifies.
+    expect(resolveCapabilityParams(cap, 'Show only Missing', statusCtx, statusColumns))
+      .toHaveProperty('clarification')
+  })
 })

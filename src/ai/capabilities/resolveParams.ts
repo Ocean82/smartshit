@@ -9,6 +9,8 @@ import { parseFilterPhrase, parseNumberFormatPhrase } from '@shared/spreadsheetP
 import type { ColumnProfile } from '@/ai/types'
 import type { PipelineContext } from '@/ai/pipeline/types'
 import { findHeaderRow } from '@/lib/sheetSort'
+import { letterToCol } from '@/lib/cellRef'
+import { cellToRef } from '@/engine/spreadsheet'
 
 export interface ResolvedCapabilityCall {
   tool: string
@@ -28,6 +30,37 @@ function amountColumn(columns: ColumnProfile[] | undefined): string | undefined 
   const numeric = (columns ?? []).filter((c) => c.dtype === 'number' && c.role !== 'id' && c.nonNullCount > 0)
   if (numeric.length === 1) return numeric[0].column
   return undefined
+}
+
+/**
+ * The unique column whose data cells contain `value` exactly (trimmed,
+ * case-insensitive), or undefined when zero or several columns match.
+ * Used for bare-value filters ("show only Paid") so the column is found
+ * from the data instead of guessed. Header row is excluded.
+ */
+function findColumnContainingExactValue(
+  context: PipelineContext,
+  columns: ColumnProfile[] | undefined,
+  value: string,
+): string | undefined {
+  const wanted = value.trim().toLowerCase()
+  if (!wanted) return undefined
+  const headerRow = findHeaderRow(context.sheet)
+  const matches = new Set<string>()
+  for (const col of columns ?? []) {
+    if (col.nonNullCount <= 0) continue
+    const colIdx = letterToCol(col.column)
+    for (const cellId of Object.keys(context.sheet.cells)) {
+      const ref = cellToRef(cellId)
+      if (ref.col !== colIdx || ref.row <= headerRow) continue
+      if (context.getComputedValue(ref.row, ref.col).trim().toLowerCase() === wanted) {
+        matches.add(col.column)
+        break
+      }
+    }
+    if (matches.size > 1) return undefined
+  }
+  return matches.size === 1 ? [...matches][0] : undefined
 }
 
 function describeColumns(columns: ColumnProfile[] | undefined): string {
@@ -235,7 +268,29 @@ export function resolveCapabilityParams(
     }
 
     case 'filter_predicate': {
-      const parsed = parseFilterPhrase(message)
+      // Fallbacks, in order, for phrasings parseFilterPhrase rejects:
+      // 1. Bare predicate ("Status is Paid", "Amount > 15") — the natural
+      //    reply to this case's own clarification below, which used to
+      //    re-enter here, fail again, and clarify in a loop. Lend the
+      //    shared parser the verb it requires instead of duplicating it.
+      // 2. Bare value ("show only Paid", also the filter_rows chip label
+      //    from examples[0]): locate the unique column containing that
+      //    exact value in the data.
+      let parsed = parseFilterPhrase(message)
+      if (!parsed) {
+        const bare = message
+          .replace(/^\s*(?:please\s+)?(?:filter|show\s+only|only\s+show|hide\s+everything|just\s+show)\s+/i, '')
+          .trim()
+        parsed = parseFilterPhrase(`filter where ${bare}`)
+      }
+      if (!parsed) {
+        const bareValue = message.match(/^\s*(?:please\s+)?(?:show\s+only|only\s+show|just\s+show)\s+(.+?)\s*$/i)?.[1]
+          ?.replace(/^["']|["']$/g, '').trim()
+        if (bareValue) {
+          const column = findColumnContainingExactValue(context, columns, bareValue)
+          if (column) parsed = { column, condition: 'equals', value: bareValue }
+        }
+      }
       if (!parsed) {
         return {
           clarification: `What column and condition should I filter on?${describeColumns(columns)}`,

@@ -975,7 +975,10 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
         allowNumericFallback: false,
       })
     const colorWord = lower.slice((comparativeHighlight.index ?? 0) + comparativeHighlight[0].length).match(COLOR_WORD_RE)?.[1]
-    const bgColor = (colorWord && HIGHLIGHT_BG_HEX[colorWord]) || '#FFF9C4'
+    // Default soft-red, matching Tier-2's highlight_threshold (same intent,
+    // different phrasing used to land yellow here vs red there). The
+    // contains/equals highlight branches below keep their yellow default.
+    const bgColor = (colorWord && HIGHLIGHT_BG_HEX[colorWord]) || HIGHLIGHT_BG_HEX.red
     calls.push({
       tool: 'format_cells',
       params: { range, condition: { operator, value }, bgColor },

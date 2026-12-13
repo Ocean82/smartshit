@@ -81,6 +81,21 @@ describe('parseFilterPhrase', () => {
     expect(parseFilterPhrase('filter it')).toBeNull()
     expect(parseFilterPhrase('filter the data')).toBeNull()
   })
+
+  it('does not slice word operators out of a bare value (Missing -> M/is/sing)', () => {
+    expect(parseFilterPhrase('show only Missing')).toBeNull()
+    expect(parseFilterPhrase('filter where Status is Paid')).toEqual({
+      column: 'Status',
+      condition: 'equals',
+      value: 'Paid',
+    })
+    // Symbol operators without surrounding spaces still parse.
+    expect(parseFilterPhrase('filter Amount>100')).toEqual({
+      column: 'Amount',
+      condition: 'gt',
+      value: '100',
+    })
+  })
 })
 
 describe('parseMultiSortPhrase', () => {

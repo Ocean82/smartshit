@@ -151,8 +151,11 @@ export function parseFilterPhrase(text: string): FilterPhrase | null {
     return null
   }
 
+  // Word operators require word boundaries on both sides: without them the
+  // lazy column capture slices inside a word ("show only Missing" matched
+  // column "M", op "is", value "sing"). Symbol operators need no boundary.
   const whereMatch = trimmed.match(
-    /\b(?:filter|show\s+only|only\s+show)\s+(?:(?:rows?|entries|items|records)\s+)?(?:where\s+|by\s+)?(?:column\s+)?["']?([a-z0-9_ ]+?)["']?\s*(=|equals?|eq|is|contains|containing|>=|<=|>|<|greater\s+than|less\s+than|more\s+than|at\s+least|at\s+most)\s*["']?(.+?)["']?\s*$/i,
+    /\b(?:filter|show\s+only|only\s+show)\s+(?:(?:rows?|entries|items|records)\s+)?(?:where\s+|by\s+)?(?:column\s+)?["']?([a-z0-9_ ]+?)["']?\s*(?:\b(equals?|eq|is|contains|containing|greater\s+than|less\s+than|more\s+than|at\s+least|at\s+most)\b|(>=|<=|=|>|<))\s*["']?(.+?)["']?\s*$/i,
   )
   if (!whereMatch) return null
 
@@ -164,8 +167,8 @@ export function parseFilterPhrase(text: string): FilterPhrase | null {
   }
 
   const column = normalizeColumnRef(whereMatch[1])
-  const condition = resolveFilterOp(whereMatch[2])
-  const value = whereMatch[3].trim().replace(/^["']|["']$/g, '')
+  const condition = resolveFilterOp(whereMatch[2] ?? whereMatch[3])
+  const value = whereMatch[4].trim().replace(/^["']|["']$/g, '')
   if (!column || !condition || !value) return null
   if (/^(rows?|entries|items|records|data|sheet|the)$/i.test(column)) return null
   // A captured column that still carries a clause keyword as a whole word

@@ -229,3 +229,87 @@ percent fallback, explicit-column sort, alphabetical clarify).
   `src/ai/capabilities/resolveParams.ts`,
   `src/ai/capabilities/__tests__/capabilities.test.ts`, `scripts/deploy.sh`,
   this doc. (Vector bin regenerated locally; gitignored build artifact.)
+
+---
+
+## 8. Re-audit (same day) — related components: router, embeddings, chips, shared phrases
+
+Scope widened to the components the folder depends on:
+`semanticCapabilityRouter.ts`, `capabilityEmbeddings.ts`/`nlpEngine`,
+`clarifyChips` consumers (`chatSlice` send path, `ChatPanel`,
+`intentClassifier` mode-pick), the goals path, and
+`shared/spreadsheetPhrases.ts`. F1–F4 above were not redone; baseline was
+58 passed (capabilities + router + intentClassifier suites) at HEAD
+`b756f7b`. All findings below were reproduced by execution first.
+
+### ✅ DONE R1 — Filter resolution loop: bare predicates and the chip label never resolved
+
+Probes: `Status is Paid` → clarification; `Show only Paid` (the
+`filter_rows` chip label, `examples[0]`) → clarification; `Amount > 15` →
+clarification. The clarification reply ("Status is Paid") re-enters Tier-2,
+scores `filter_rows`, and `parseFilterPhrase` rejects it again for lacking a
+filter verb — an infinite clarify loop. Fix (`resolveParams.ts`,
+`filter_predicate`): (1) bare predicates are parsed by lending the shared
+parser the verb (`filter where <bare>`), reusing its exact semantics;
+(2) bare values (`show only Paid`) locate the unique column containing that
+exact value (header row excluded, zero/multiple matches → clarify).
+Sweep result after fix: **all 11 tool-capability chip labels
+(`examples[0]`) resolve to a tool call** (probe-verified, then deleted).
+
+### ✅ DONE R2 — `parseFilterPhrase` sliced word operators out of bare values
+
+Found via R1's test: `show only Missing` parsed as column `M`, op `is`,
+value `sing` — the lazy column capture had no word-boundary requirement
+around word operators. Affects Tier-1 and server templates equally (shared
+parser). Fix (`shared/spreadsheetPhrases.ts`): word operators require `\b`
+on both sides; symbol operators (`>=`, `>`, `=`, …) unchanged and still
+work without spaces (`Amount>100` tested). Regression tests in
+`shared/spreadsheetPhrases.test.ts` + capabilities suite.
+
+### ✅ DONE R3 — Tier-1 vs Tier-2 threshold highlights defaulted to different colours
+
+Probe: `highlight amounts over 500` (Tier-1 parser) → yellow `#FFF9C4`;
+`flag amounts over 500` (Tier-2 `highlight_threshold`, Tier-1 has no "flag"
+verb) → soft red `#FEE2E2`. Same intent, colour decided by phrasing accident.
+Fix (`src/agent/parser.ts` comparative-highlight branch): default is now
+`HIGHLIGHT_BG_HEX.red`, matching Tier-2 threshold/negatives alert styling.
+The contains/equals branches keep their yellow default (different intent);
+pinned by `parser.gaps.test.ts`.
+
+### Verified-safe this round (probed, no change)
+
+- **Recipe chips in ambiguity clarifies are not dead ends in production.**
+  Stage-level probe: a `professionalize_sheet` pick returns `null` from
+  Tier-2 (`pass_safety`) — but the pick re-enters the *full* pipeline where
+  AgentParser runs **before** Tier-2 (`chatService.buildStages`) and claims
+  the label phrasing (`make this look professional` → makeover macro;
+  `style the header row` / `add a totals row` / `polish this table` →
+  style recipes). The earlier "dead-end" concern does not survive the
+  stage-order evidence; removing recipes from scoring would be worse (F4
+  verified-safe note stands).
+- **Embedding normalization:** worker L2-normalizes (`nlp.worker.ts:132`);
+  `cosineSimilarity` dot-product assumption in `capabilityEmbeddings` holds.
+- **Ambiguous amount columns clarify** rather than guess (Budget+Actual,
+  "put biggest first" → clarification with column list). Probe-verified.
+- **Chip encoding round-trip** in `chatSlice.sendMessage` (skip → mode-pick →
+  capability-pick, NL-only bubble) and `ChatPanel` label stripping: no
+  defect found; prefixes survive `trim()` (U+200B is not JS whitespace).
+
+### Still open (unchanged from §5, not redone)
+
+- F6 trend/MoM, F7 duplicate/empty/error highlight operators, F8
+  selection-aware Tier-2 params, F9 server re-classification. R1's bare-value
+  scan is the first selection-adjacent param resolution (data-driven column
+  lookup); a general selection-aware pass still belongs with ROADMAP 1.2.
+
+### Verification (re-audit)
+
+- capabilities + router + intentClassifier baseline 58 passed; post-fix
+  capabilities/parser-gaps/spreadsheetPhrases/actTemplates 100 passed;
+  **full client suite → 3621 passed**; `tsc --noEmit` clean; ESLint clean on
+  touched files; chip-label sweep probe all-resolve (probe deleted).
+- Files changed: `src/ai/capabilities/resolveParams.ts`,
+  `src/ai/capabilities/__tests__/capabilities.test.ts`,
+  `shared/spreadsheetPhrases.ts`, `shared/spreadsheetPhrases.test.ts`,
+  `src/agent/parser.ts` (one-line colour default), `src/agent/parser.gaps.test.ts`,
+  this doc (§8). No catalog/example changes → no vector regeneration needed.
