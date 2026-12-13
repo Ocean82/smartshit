@@ -2,7 +2,8 @@ import type { SheetInsights } from '@/ai/sheetInsights'
 import type { BudgetAnalysis, SheetProfile, ToolResult } from '@/ai/types'
 
 function formatCurrency(value: number): string {
-  return `$${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+  const formatted = Math.abs(value).toLocaleString(undefined, { maximumFractionDigits: 2 })
+  return value < 0 ? `-$${formatted}` : `$${formatted}`
 }
 
 export function analyzeBudget(
@@ -27,8 +28,14 @@ export function analyzeBudget(
   const assumptions: string[] = []
 
   if (monthlyIncome && monthlyIncome > 0) {
-    const expenses = monthlyExpenses ?? 0
-    savingsRate = ((monthlyIncome - expenses) / monthlyIncome) * 100
+    // A savings rate against unknown expenses is meaningless (it read 100%
+    // when no expense total was detected). Only compute it with both sides;
+    // the 50/30/20 guide is income-based, so it stands on income alone.
+    if (monthlyExpenses !== undefined) {
+      savingsRate = ((monthlyIncome - monthlyExpenses) / monthlyIncome) * 100
+    } else {
+      assumptions.push('No clear expense total detected; savings rate not calculated.')
+    }
     recommendation503020 = {
       needs: monthlyIncome * 0.5,
       wants: monthlyIncome * 0.3,
@@ -70,10 +77,13 @@ export function savingsRecommendation(
   monthlyIncome: number,
   insights: SheetInsights,
 ): ToolResult {
+  const expensesKnown = insights.totalExpenses !== undefined
   const expenses = insights.totalExpenses ?? 0
   const leftover = monthlyIncome - expenses
   const targetSavings = monthlyIncome * 0.2
-  const gap = targetSavings - Math.max(leftover, 0)
+  // Shortfall to the target, including when spending already exceeds income
+  // (leftover < 0): cutting only targetSavings then would merely break even.
+  const gap = targetSavings - leftover
   const split = {
     needs: monthlyIncome * 0.5,
     wants: monthlyIncome * 0.3,
@@ -82,9 +92,13 @@ export function savingsRecommendation(
 
   const splitLine = `50/30/20 guide: Needs ${formatCurrency(split.needs)}, Wants ${formatCurrency(split.wants)}, Savings ${formatCurrency(split.savings)}.`
 
-  const message = leftover >= targetSavings
-    ? `On ${formatCurrency(monthlyIncome)}/month with ${formatCurrency(expenses)} expenses, you have ${formatCurrency(leftover)} left — you're meeting the 20% savings target (${formatCurrency(targetSavings)}). ${splitLine}`
-    : `On ${formatCurrency(monthlyIncome)}/month with ${formatCurrency(expenses)} expenses, aim to save ${formatCurrency(targetSavings)}/month (20%). Reduce spending by about ${formatCurrency(gap)}. ${splitLine}`
+  // With no detected expense total, leftover is fiction — do not claim the
+  // target is met. State the target and that spending could not be read.
+  const message = !expensesKnown
+    ? `On ${formatCurrency(monthlyIncome)}/month, aim to save ${formatCurrency(targetSavings)}/month (20%). I could not detect a total expenses figure in this sheet, so I cannot tell how close you are. ${splitLine}`
+    : leftover >= targetSavings
+      ? `On ${formatCurrency(monthlyIncome)}/month with ${formatCurrency(expenses)} expenses, you have ${formatCurrency(leftover)} left — you're meeting the 20% savings target (${formatCurrency(targetSavings)}). ${splitLine}`
+      : `On ${formatCurrency(monthlyIncome)}/month with ${formatCurrency(expenses)} expenses, aim to save ${formatCurrency(targetSavings)}/month (20%). Reduce spending by about ${formatCurrency(gap)}. ${splitLine}`
 
   return {
     success: true,
@@ -96,7 +110,9 @@ export function savingsRecommendation(
 }
 
 export function budgetAnalysisToToolResult(analysis: BudgetAnalysis): ToolResult {
-  const topSuggestions = analysis.overspendingCategories
+  // Copy before sorting: .sort() mutates, and the caller's analysis object
+  // (e.g. held in a test or reused for localAnalysis) must keep its order.
+  const topSuggestions = [...analysis.overspendingCategories]
     .sort((a, b) => b.amount - a.amount)
     .slice(0, 3)
 

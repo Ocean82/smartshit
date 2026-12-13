@@ -30,9 +30,24 @@ export function generateReport(
     suggestions.push('Spending exceeds income — identify top 3 expenses to reduce.')
     sections.push('- Spending exceeds income — identify top 3 expenses to reduce.')
   }
+  if (insights.outliers?.length) {
+    suggestions.push('Review the unusual values listed above — check for typos or missing decimals.')
+    sections.push('- Review the unusual values listed above — check for typos or missing decimals.')
+  }
   if (suggestions.length === 0) {
-    sections.push('- Data looks balanced. Consider setting a monthly savings target.')
-    suggestions.push('Set a monthly savings target.')
+    // "Balanced" needs evidence: a generic sheet with no detected income,
+    // expense, or budget totals must not be told its data looks balanced.
+    const hasFinancialEvidence = insights.netCashflow !== undefined
+      || insights.totalIncome !== undefined
+      || insights.totalExpenses !== undefined
+      || insights.topExpenses?.length
+    if (hasFinancialEvidence) {
+      sections.push('- Data looks balanced. Consider setting a monthly savings target.')
+      suggestions.push('Set a monthly savings target.')
+    } else {
+      sections.push('- No income, expense, or budget totals detected — add those columns if you want a balance check.')
+      suggestions.push('Add income and expense totals so I can check your balance.')
+    }
   }
 
   return {

@@ -225,4 +225,93 @@ describe('resolveCapabilityParams', () => {
     const result = resolveCapabilityParams(cap, 'put biggest first', ctx, [])
     expect(result).toHaveProperty('clarification')
   })
+
+  // ─── Audit fixes (docs/capabilities-audit-2026-12-13.md) ──────────────────
+
+  it('exposes totals_by_month as a by_month goal capability', () => {
+    // GOAL_REGISTRY already had by_month and claimGoal handled it, but the
+    // catalog only exposed totals_by_category — paraphrases that missed the
+    // GoalRouter regex fell through to the LLM.
+    expect(getCapability('totals_by_month')).toMatchObject({
+      kind: 'goal',
+      goalId: 'by_month',
+      paramStrategy: 'goal_by_month',
+    })
+  })
+
+  it('goal capabilities resolve to a named clarification, not a generic cannot-map', () => {
+    // Goals are router-owned (claimGoal intercepts kind:'goal'); a direct
+    // resolveCapabilityParams call must say so instead of the old
+    // "I understood the request but cannot map it to a tool yet."
+    const cap = getCapability('totals_by_month')!
+    const result = resolveCapabilityParams(cap, 'totals per month', ctx, columns)
+    expect(result).toHaveProperty('clarification', expect.stringContaining('by_month'))
+  })
+
+  it('resolves highlight_threshold to a gt condition with a named colour', () => {
+    const cap = getCapability('highlight_threshold')!
+    const result = resolveCapabilityParams(cap, 'flag expenses above $500 in red', ctx, columns)
+    expect(result).toMatchObject({
+      tool: 'format_cells',
+      params: { condition: { operator: 'gt', value: 500 }, bgColor: '#FEE2E2' },
+    })
+  })
+
+  it('resolves highlight_threshold under/at-least phrasing', () => {
+    const cap = getCapability('highlight_threshold')!
+    expect(resolveCapabilityParams(cap, 'mark values under 10', ctx, columns))
+      .toMatchObject({ params: { condition: { operator: 'lt', value: 10 } } })
+    expect(resolveCapabilityParams(cap, 'highlight amounts of at least 250', ctx, columns))
+      .toMatchObject({ params: { condition: { operator: 'gte', value: 250 } } })
+    expect(resolveCapabilityParams(cap, 'highlight amounts >= 1,000', ctx, columns))
+      .toMatchObject({ params: { condition: { operator: 'gte', value: 1000 } } })
+  })
+
+  it('clarifies highlight_threshold when no threshold number is given', () => {
+    const cap = getCapability('highlight_threshold')!
+    const result = resolveCapabilityParams(cap, 'flag the big expenses', ctx, columns)
+    expect(result).toHaveProperty('clarification')
+  })
+
+  it('honours a named colour for highlight_contains and highlight_negatives', () => {
+    // Both used to ignore the colour word (hardcoded yellow / staticParams red).
+    const contains = getCapability('highlight_contains')!
+    expect(resolveCapabilityParams(contains, 'highlight cells containing rent in red', ctx, columns))
+      .toMatchObject({ params: { condition: { operator: 'contains', value: 'rent' }, bgColor: '#FEE2E2' } })
+    const negatives = getCapability('highlight_negatives')!
+    expect(resolveCapabilityParams(negatives, 'highlight negatives in blue', ctx, columns))
+      .toMatchObject({ params: { condition: { operator: 'negative' }, bgColor: '#DBEAFE' } })
+    // No colour named -> previous defaults unchanged.
+    expect(resolveCapabilityParams(contains, 'highlight cells containing rent', ctx, columns))
+      .toMatchObject({ params: { bgColor: '#FFF9C4' } })
+    expect(resolveCapabilityParams(negatives, 'highlight negatives', ctx, columns))
+      .toMatchObject({ params: { condition: { operator: 'negative' }, bgColor: '#FEE2E2' } })
+  })
+
+  it('falls back to the amount column for format_percent like currency does', () => {
+    const cap = getCapability('format_percent')!
+    const result = resolveCapabilityParams(cap, 'show these as percentages', ctx, columns)
+    expect(result).toMatchObject({
+      tool: 'format_cells',
+      params: { numberFormat: 'percent', range: 'B' },
+    })
+  })
+
+  it('sorts the explicitly named column instead of guessing the amount column', () => {
+    const cap = getCapability('sort_column')!
+    // Alphabetical ask naming the Category header -> column A ascending
+    // (previously amount column B descending — the wrong data entirely).
+    expect(resolveCapabilityParams(cap, 'arrange alphabetically by Category', ctx, columns))
+      .toMatchObject({ tool: 'sort_sheet', params: { column: 'A', direction: 'asc' } })
+    expect(resolveCapabilityParams(cap, 'sort by column A', ctx, columns))
+      .toMatchObject({ tool: 'sort_sheet', params: { column: 'A' } })
+  })
+
+  it('clarifies alphabetical/by-date sorts with no named column', () => {
+    const cap = getCapability('sort_column')!
+    expect(resolveCapabilityParams(cap, 'arrange alphabetically', ctx, columns))
+      .toHaveProperty('clarification')
+    expect(resolveCapabilityParams(cap, 'order by date', ctx, columns))
+      .toHaveProperty('clarification')
+  })
 })

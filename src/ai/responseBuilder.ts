@@ -8,7 +8,7 @@ import { buildActionPreview } from '@/lib/previewBuilders'
 import { resolveDeleteRow } from '@/lib/deleteRowPreview'
 
 function formatMoney(n: number): string {
-  return `$${n.toFixed(2)}`
+  return n < 0 ? `-$${Math.abs(n).toFixed(2)}` : `$${n.toFixed(2)}`
 }
 
 /** A plain number: "1,250", "7.5", "88,123". For hours, counts, scores and anything not money. */

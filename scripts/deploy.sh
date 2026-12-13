@@ -236,12 +236,16 @@ fi
 
 # Always attempt precompute when the server MiniLM weights are present: the
 # script reads server/models/minilm/model.onnx and writes
-# public/models/minilm/intent-vectors.bin. It self-skips (cheap header read) if
-# the binary already matches the current phrase set, and regenerates when
-# shared/intentPhrases.js has changed. Gating on output absence alone would
-# ship stale vectors after a phrase edit.
-if [ "$DEPLOY_SERVER" = true ] && [ -f server/models/minilm/model.onnx ]; then
-  log "Ensuring intent vectors are current (from server MiniLM → public/models/minilm/intent-vectors.bin)..."
+# public/models/minilm/intent-vectors.bin + capability-vectors.bin. It
+# self-skips (cheap header read) if the binaries already match the current
+# phrase sets, and regenerates when shared/intentPhrases.js or
+# shared/capabilities.js has changed. Gating on output absence alone would
+# ship stale vectors after a phrase edit. Runs for frontend deploys too:
+# the vectors are frontend assets, so gating on DEPLOY_SERVER alone shipped
+# a stale capability-vectors.bin on --frontend deploys (the runtime hash
+# guard kept it correct via bootstrap, just slow). Non-fatal on failure.
+if { [ "$DEPLOY_SERVER" = true ] || [ "$DEPLOY_FRONTEND" = true ]; } && [ -f server/models/minilm/model.onnx ]; then
+  log "Ensuring intent + capability vectors are current (from server MiniLM → public/models/minilm/*-vectors.bin)..."
   run_model_step npm run model:precompute
 fi
 

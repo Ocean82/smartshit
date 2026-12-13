@@ -10,17 +10,30 @@ export interface CleaningPreview {
 }
 
 export interface CleaningApplyResult {
-  cellUpdates: Record<string, { value: string | number | boolean | null }>
+  cellUpdates: Record<string, { value: string | number | boolean | null; formula?: string }>
   rowsToDelete: number[]
 }
 
 function rowSignature(sheet: SheetData, row: number, maxCol: number): string {
   const parts: string[] = []
   for (let c = 0; c <= maxCol; c++) {
-    const val = sheet.cells[refToCell(row, c)]?.value
-    parts.push(String(val ?? '').trim().toLowerCase())
+    const cell = sheet.cells[refToCell(row, c)]
+    // Formula cells store value:null with the formula text alongside, so a
+    // value-only signature calls rows that differ ONLY by formula duplicates
+    // (=SUM(C2:C3) vs =SUM(C3:C9)) — and Apply then deletes real data. The
+    // formula is part of the row's identity. Parts are compared after
+    // trimming but case-sensitively: deletion is destructive, so "Alice" and
+    // "alice" are not silently treated as the same row. JSON encoding avoids
+    // separator collisions (["a|b","c"] vs ["a","b|c"]).
+    if (cell?.formula) parts.push(`f:${cell.formula}`)
+    else parts.push(String(cell?.value ?? '').trim())
   }
-  return parts.join('|')
+  return JSON.stringify(parts)
+}
+
+function signatureIsEmpty(signature: string): boolean {
+  const parts = JSON.parse(signature) as string[]
+  return parts.every((p) => p === '')
 }
 
 export function previewCleaning(sheet: SheetData): CleaningPreview {
@@ -32,16 +45,24 @@ export function previewCleaning(sheet: SheetData): CleaningPreview {
     maxCol = Math.max(maxCol, col)
   }
 
-  const changes: CleaningPreview['changes'] = []
+  // One change per cell, keyed by cellId: a header cell needing both a trim
+  // and an internal-whitespace collapse used to appear TWICE in `changes`
+  // (double-counted in the preview and the Apply change estimate), even
+  // though the final applied value was the fully-normalized one.
+  const changesByCell = new Map<string, CleaningPreview['changes'][number]>()
   const normalizedHeaders: CleaningPreview['normalizedHeaders'] = []
   let trimmedCells = 0
 
   for (const [cellId, cell] of Object.entries(sheet.cells)) {
+    // Never rewrite a formula cell's stored value as a cleaning change:
+    // bulkSetCells assigns formula from the update, so a value-only update
+    // on a formula cell would wipe its formula.
+    if (cell.formula) continue
     if (typeof cell.value === 'string') {
       const trimmed = cell.value.trim()
       if (trimmed !== cell.value) {
         trimmedCells++
-        changes.push({ cell: cellId, oldValue: cell.value, newValue: trimmed })
+        changesByCell.set(cellId, { cell: cellId, oldValue: cell.value, newValue: trimmed })
       }
     }
   }
@@ -49,11 +70,13 @@ export function previewCleaning(sheet: SheetData): CleaningPreview {
   for (let c = 0; c <= maxCol; c++) {
     const cellId = refToCell(0, c)
     const cell = sheet.cells[cellId]
+    if (cell?.formula) continue
     if (typeof cell?.value === 'string') {
       const normalized = cell.value.trim().replace(/\s+/g, ' ')
       if (normalized !== cell.value) {
         normalizedHeaders.push({ cell: cellId, oldValue: String(cell.value), newValue: normalized })
-        changes.push({ cell: cellId, oldValue: cell.value, newValue: normalized })
+        // Overwrites any trim-only change for this cell (Map keeps position).
+        changesByCell.set(cellId, { cell: cellId, oldValue: cell.value, newValue: normalized })
       }
     }
   }
@@ -62,21 +85,27 @@ export function previewCleaning(sheet: SheetData): CleaningPreview {
   const duplicateRows: number[] = []
   for (let r = 1; r <= maxRow; r++) {
     const sig = rowSignature(sheet, r, maxCol)
-    if (!sig.replace(/\|/g, '')) continue
+    if (signatureIsEmpty(sig)) continue
     if (seen.has(sig)) duplicateRows.push(r)
     else seen.set(sig, r)
   }
 
-  return { trimmedCells, duplicateRows, normalizedHeaders, changes }
+  return { trimmedCells, duplicateRows, normalizedHeaders, changes: [...changesByCell.values()] }
 }
 
 export function applyCleaningChanges(
   sheet: SheetData,
   preview: CleaningPreview,
 ): CleaningApplyResult {
-  const updates: Record<string, { value: string | number | boolean | null }> = {}
+  const updates: CleaningApplyResult['cellUpdates'] = {}
   for (const change of preview.changes) {
-    updates[change.cell] = { value: change.newValue }
+    // Preserve any existing formula: previewCleaning never emits changes for
+    // formula cells today, but a value-only update through bulkSetCells
+    // would otherwise clear `formula` on the cell.
+    const formula = sheet.cells[change.cell]?.formula
+    updates[change.cell] = formula
+      ? { value: change.newValue, formula }
+      : { value: change.newValue }
   }
   return {
     cellUpdates: updates,

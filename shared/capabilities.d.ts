@@ -7,7 +7,6 @@ export type CapabilityKind = 'tool' | 'goal' | 'recipe'
 export type ParamStrategy =
   | 'none'
   | 'amount_column_sort'
-  | 'amount_column_desc'
   | 'header_row_bold'
   | 'currency_selection'
   | 'percent_selection'
@@ -15,7 +14,9 @@ export type ParamStrategy =
   | 'numeric_format'
   | 'filter_predicate'
   | 'negatives'
+  | 'threshold_highlight'
   | 'goal_by_category'
+  | 'goal_by_month'
 
 export interface CapabilityDef {
   id: string

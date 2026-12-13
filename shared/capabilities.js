@@ -13,7 +13,7 @@
  */
 
 /**
- * @typedef {'none' | 'amount_column_sort' | 'amount_column_desc' | 'header_row_bold' | 'currency_selection' | 'percent_selection' | 'contains_value' | 'numeric_format' | 'filter_predicate' | 'negatives' | 'goal_by_category'} ParamStrategy
+ * @typedef {'none' | 'amount_column_sort' | 'header_row_bold' | 'currency_selection' | 'percent_selection' | 'contains_value' | 'numeric_format' | 'filter_predicate' | 'negatives' | 'threshold_highlight' | 'goal_by_category' | 'goal_by_month'} ParamStrategy
  */
 
 /**
@@ -286,6 +286,51 @@ export const CAPABILITIES = [
     ],
     goalId: 'by_category',
     paramStrategy: 'goal_by_category',
+  },
+  {
+    id: 'totals_by_month',
+    kind: 'goal',
+    // Paraphrase fallback for the by_month goal (GOAL_REGISTRY in
+    // src/ai/goals/registry.ts). The GoalRouter regex owns exact phrases
+    // ("totals by month", "monthly spending"); this entry lets Tier-2 claim
+    // softer paraphrases ("totals per month", "spending each month") and
+    // route them through claimGoal -> matchGoal/executeGoal, same as
+    // totals_by_category. Examples deliberately avoid "trend": the by_month
+    // executor buckets sums per month, it does not compute month-over-month
+    // change (BACKLOG §7 trend item stays open).
+    description: 'Show totals grouped by month (chart or summary).',
+    examples: [
+      'show totals by month',
+      'totals per month',
+      'monthly spending breakdown',
+      'spending by month',
+      'show my spending each month',
+      'break spending down by month',
+    ],
+    goalId: 'by_month',
+    paramStrategy: 'goal_by_month',
+  },
+  {
+    id: 'highlight_threshold',
+    kind: 'tool',
+    // Value-safe: format_cells with a gt/gte/lt/lte condition, which the
+    // executor already supports (src/lib/formatCellsTool.ts validOps).
+    // Resolved params come from resolveParams 'threshold_highlight', which
+    // clarifies instead of guessing when no threshold number is present.
+    // Examples use highlight/flag/mark verbs to stay distinct from
+    // filter_rows ("show only over 500" hides rows; this recolours cells).
+    description: 'Highlight numeric cells over or under a threshold amount.',
+    examples: [
+      'highlight amounts over 500',
+      'flag expenses above $500',
+      'mark values under 10',
+      'highlight anything over 1000 in red',
+      'color amounts greater than 250',
+      'highlight spending below 50',
+    ],
+    tool: 'format_cells',
+    requiresParams: ['condition'],
+    paramStrategy: 'threshold_highlight',
   },
 ]
 
