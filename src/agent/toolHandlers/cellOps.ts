@@ -5,7 +5,7 @@ import { refToCell, cellToRef } from '@/engine/spreadsheet'
 import { findLastDataRow } from '@/lib/sheetSort'
 import { resolveDeleteRow } from '@/lib/deleteRowPreview'
 import type { ToolHandler, BulkUpdates } from './types'
-import { applyBulkTyped, requireCellRef } from './types'
+import { applyBulkTyped, formulaHasBalancedParens, requireCellRef } from './types'
 import { resolveAiValue } from '@/lib/parseTypedValue'
 
 export const handleSetCell: ToolHandler = (params, ctx, sheet) => {
@@ -13,6 +13,11 @@ export const handleSetCell: ToolHandler = (params, ctx, sheet) => {
   if ('error' in cell) return cell.error
 
   const raw = params.value
+  const value = String(raw ?? '')
+  // Validate before pushHistory so a rejected formula leaves no undo entry.
+  if (value.startsWith('=') && !formulaHasBalancedParens(value)) {
+    return { success: false, message: `Formula "${value}" has unbalanced parentheses`, modified: 0 }
+  }
   ctx.pushHistory(`Set ${cell.ref}`)
 
   if (typeof raw === 'number' || typeof raw === 'boolean') {
@@ -20,7 +25,6 @@ export const handleSetCell: ToolHandler = (params, ctx, sheet) => {
     return { success: true, message: `Set ${cell.ref} to "${raw}"`, modified: 1 }
   }
 
-  const value = String(raw ?? '')
   if (value.startsWith('=')) {
     ctx.setCellValue(cell.ref, null, value)
   } else {
@@ -42,7 +46,6 @@ export const handleSetRange: ToolHandler = (params, ctx, sheet) => {
   }
 
   const ref = cellToRef(start.ref)
-  ctx.pushHistory('Set range')
 
   const updates: BulkUpdates = {}
   for (let r = 0; r < values.length; r++) {
@@ -59,6 +62,13 @@ export const handleSetRange: ToolHandler = (params, ctx, sheet) => {
     }
   }
 
+  // Fail before pushing history: an empty/non-array payload used to report
+  // success ("Filled 0 cells") and leave a no-op undo entry.
+  if (Object.keys(updates).length === 0) {
+    return { success: false, message: 'set_range values contained no rows to write', modified: 0 }
+  }
+
+  ctx.pushHistory('Set range')
   const count = applyBulkTyped(ctx, sheet, updates)
   return { success: true, message: `Filled ${count} cells`, modified: count }
 }
@@ -69,9 +79,25 @@ export const handleAddRow: ToolHandler = (params, ctx, sheet) => {
     return { success: false, message: 'add_row requires a non-empty "values" array', modified: 0 }
   }
 
-  const lastRow = findLastDataRow(sheet)
-  const targetRow = (params.afterRow as number | undefined) ?? lastRow + 1
+  // Registry contract: afterRow is 0-indexed and means "insert AFTER this
+  // row". The old handler wrote AT afterRow, overwriting that row's cells
+  // instead of inserting. Insert first (shifting rows below down), then
+  // write into the newly inserted row.
+  const afterRow = params.afterRow
+  if (
+    afterRow !== undefined
+    && !(typeof afterRow === 'number' && Number.isInteger(afterRow) && afterRow >= 0)
+  ) {
+    return { success: false, message: 'add_row "afterRow" must be a non-negative integer row index', modified: 0 }
+  }
   ctx.pushHistory('Add row')
+  let targetRow: number
+  if (afterRow === undefined) {
+    targetRow = findLastDataRow(sheet) + 1
+  } else {
+    ctx.insertRow(afterRow)
+    targetRow = afterRow + 1
+  }
 
   const updates: BulkUpdates = {}
   for (let c = 0; c < values.length; c++) {

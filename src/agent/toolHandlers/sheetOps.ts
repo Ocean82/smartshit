@@ -30,7 +30,7 @@ export const handleSortSheet: ToolHandler = (params, ctx, sheet) => {
   const col = requireColumn(params.column, sheet, ctx, 'sort_sheet')
   if ('error' in col) return col.error
 
-  const direction = ((params.direction as string) || 'asc') === 'desc' ? 'desc' : 'asc'
+  const direction = String(params.direction ?? 'asc').toLowerCase() === 'desc' ? 'desc' : 'asc'
   ctx.pushHistory(`Sort by column ${col.label}`)
 
   const patch = computeSortedCellUpdates(sheet, col.index, direction, ctx.getComputedValue)
@@ -51,7 +51,7 @@ export const handleMultiSort: ToolHandler = (params, ctx, sheet) => {
     if (column == null) return []
     return [{
       column,
-      direction: (rule.direction === 'desc' ? 'desc' : 'asc') as 'asc' | 'desc',
+      direction: (String(rule.direction ?? '').toLowerCase() === 'desc' ? 'desc' : 'asc') as 'asc' | 'desc',
     }]
   })
 

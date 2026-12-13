@@ -12,12 +12,17 @@ interface Harness {
   ctx: ExecutionContext
   writes: Array<{ cell: string; value: unknown; formula?: string }>
   deletions: number[]
+  insertions: number[]
+  filters: unknown[]
   exports: string[]
   validations: Array<{ cell: string; validation: unknown }>
   bulkCalls: () => number
 }
 
-function harness(cells: SheetData['cells'] = {}): Harness {
+function harness(
+  cells: SheetData['cells'] = {},
+  opts: { computed?: Record<string, string>; sheets?: SheetData[] } = {},
+): Harness {
   const sheet = {
     id: 's1',
     name: 'Sheet 1',
@@ -29,14 +34,19 @@ function harness(cells: SheetData['cells'] = {}): Harness {
 
   const writes: Harness['writes'] = []
   const deletions: number[] = []
+  const insertions: number[] = []
+  const filters: unknown[] = []
   const exports: string[] = []
   const validations: Harness['validations'] = []
   let bulkCalls = 0
 
   const ctx = {
     getActiveSheet: () => sheet,
-    getComputedValue: (row: number, col: number) => {
-      const value = sheet.cells[refToCell(row, col)]?.value
+    getComputedValue: (row: number, col: number, sheetId?: string) => {
+      const key = `${sheetId ?? sheet.id}:${refToCell(row, col)}`
+      if (opts.computed && key in opts.computed) return opts.computed[key]
+      const target = (opts.sheets ?? [sheet]).find((s) => s.id === (sheetId ?? sheet.id)) ?? sheet
+      const value = target.cells[refToCell(row, col)]?.value
       return value == null ? '' : String(value)
     },
     setCellValue: (cell, value, formula) => writes.push({ cell, value, formula }),
@@ -48,18 +58,18 @@ function harness(cells: SheetData['cells'] = {}): Harness {
     },
     setCellFormat: () => {},
     applySortPatch: () => {},
-    setFilters: () => {},
+    setFilters: (f) => filters.push(f),
     deleteRow: (row) => deletions.push(row),
-    insertRow: () => {},
+    insertRow: (row) => insertions.push(row),
     addSheet: () => {},
     renameSheet: () => ({ ok: true }),
     pushHistory: () => {},
     exportData: (format) => exports.push(format),
     setCellValidation: (cell, validation) => validations.push({ cell, validation }),
-    getSheets: () => [],
+    getSheets: () => opts.sheets ?? [sheet],
   } as ExecutionContext
 
-  return { ctx, writes, deletions, exports, validations, bulkCalls: () => bulkCalls }
+  return { ctx, writes, deletions, insertions, filters, exports, validations, bulkCalls: () => bulkCalls }
 }
 
 const run = (h: Harness, tool: string, params: Record<string, unknown>) =>
@@ -423,5 +433,153 @@ describe('unknown tools', () => {
     const result = run(h, 'no_such_tool', {})
     expect(result.success).toBe(false)
     expect(result.message).toContain('Unknown tool')
+  })
+})
+
+// ─── Audit fixes (docs/agent-audit-2026-12-13.md) ───────────────────────────
+
+describe('audit fixes: cell/column handlers', () => {
+  it('add_row with afterRow inserts instead of overwriting that row', () => {
+    const h = harness({ A1: { value: 'h' }, A2: { value: 'r2' }, A3: { value: 'r3' } })
+    const result = run(h, 'add_row', { values: ['NEW'], afterRow: 1 })
+    expect(result.success).toBe(true)
+    expect(h.insertions).toEqual([1])
+    // Written into the inserted row (sheet row 3), not over existing A2.
+    expect(h.writes).toEqual([{ cell: 'A3', value: 'NEW', formula: undefined }])
+    expect(result.message).toContain('row 3')
+  })
+
+  it('add_row rejects a non-integer or negative afterRow', () => {
+    const h = harness({ A1: { value: 'h' } })
+    expect(run(h, 'add_row', { values: ['x'], afterRow: -1 }).success).toBe(false)
+    expect(run(h, 'add_row', { values: ['x'], afterRow: 1.5 }).success).toBe(false)
+    expect(h.writes).toEqual([])
+    expect(h.insertions).toEqual([])
+  })
+
+  it('set_range with no writable rows fails instead of reporting Filled 0', () => {
+    const h = harness({ A1: { value: 'h' } })
+    const result = run(h, 'set_range', { startCell: 'A1', values: [] })
+    expect(result.success).toBe(false)
+    expect(result.message).toMatch(/no rows/i)
+  })
+
+  it('modify_column skips formula + summary cells and reads percents as fractions', () => {
+    const h = harness({
+      A1: { value: 'Item' }, B1: { value: 'Rate' },
+      A2: { value: 'x' }, B2: { value: 0.12, format: { numberFormat: 'percent' } },
+      A3: { value: 'y' }, B3: { value: 50 },
+      A4: { value: 'Total' }, B4: { value: null, formula: '=SUM(B2:B3)' },
+    }, { computed: { 's1:B2': '12%', 's1:B3': '50', 's1:B4': '62' } })
+    const result = run(h, 'modify_column', { column: 'B', operation: 'multiply', factor: 2 })
+    expect(result.success).toBe(true)
+    // 12% doubled is the value 0.24 (percent format renders 24%), not 24.
+    expect(h.writes).toContainEqual({ cell: 'B2', value: 0.24, formula: undefined })
+    expect(h.writes).toContainEqual({ cell: 'B3', value: 100, formula: undefined })
+    // The SUM total cell is never overwritten with a static number.
+    expect(h.writes.map((w) => w.cell)).not.toContain('B4')
+    expect(result.modified).toBe(2)
+  })
+
+  it('sort_sheet accepts uppercase DESC', () => {
+    const h = harness({ A1: { value: 'Amt' }, A2: { value: 2 }, A3: { value: 1 } })
+    const result = run(h, 'sort_sheet', { column: 'A', direction: 'DESC' })
+    expect(result.success).toBe(true)
+    expect(result.message).toContain('(desc)')
+  })
+})
+
+describe('audit fixes: filter / checkbox / validation params', () => {
+  it('filter passes value2 through for between', () => {
+    const h = harness({ A1: { value: 'Amt' }, A2: { value: 5 } })
+    const result = run(h, 'filter', { column: 'A', condition: 'between', value: '1', value2: '10' })
+    expect(result.success).toBe(true)
+    expect(h.filters).toEqual([[{ column: 0, condition: 'between', value: '1', value2: '10' }]])
+  })
+
+  it('filter rejects unknown conditions and missing bounds instead of succeeding silently', () => {
+    const h = harness({ A1: { value: 'Amt' }, A2: { value: 5 } })
+    expect(run(h, 'filter', { column: 'A', condition: 'greaterThan', value: '1' }).success).toBe(false)
+    expect(run(h, 'filter', { column: 'A', condition: 'between', value: '1' }).success).toBe(false)
+    expect(h.filters).toEqual([])
+  })
+
+  it('set_checkbox validates refs and accepts reversed ranges', () => {
+    const h = harness({ A1: { value: 'h' } })
+    expect(run(h, 'set_checkbox', { cell: 'banana' }).success).toBe(false)
+    expect(h.writes).toEqual([])
+    const reversed = run(h, 'set_checkbox', { cell: 'C3:C2', checked: true })
+    expect(reversed.success).toBe(true)
+    expect(reversed.modified).toBe(2)
+    expect(h.writes.map((w) => w.cell)).toEqual(['C2', 'C3'])
+  })
+})
+
+describe('audit fixes: query + join + preference dispatch', () => {
+  it('find_max/find_min format negative currency with the sign first', () => {
+    const h = harness({
+      A1: { value: 'Item' }, B1: { value: 'Amount' },
+      A2: { value: 'x' }, B2: { value: -10 },
+      A3: { value: 'y' }, B3: { value: -50 },
+    })
+    expect(run(h, 'find_max', { column: 'B' }).message).toContain('-$10')
+    expect(run(h, 'find_min', { column: 'B' }).message).toContain('-$50')
+  })
+
+  it('formula_analyzer explains the formula, not just echoes it', () => {
+    const h = harness({
+      A1: { value: 'Item' }, B1: { value: 'Amt' }, C1: { value: 'Calc' },
+      C2: { value: null, formula: '=SUM(B2:B5)' },
+    })
+    const result = run(h, 'formula_analyzer', { cell: 'C2' })
+    expect(result.success).toBe(true)
+    expect(result.message).toContain('Formula in C2: =SUM(B2:B5)')
+    expect(result.message.toLowerCase()).toContain('sum')
+    expect(result.message).not.toBe('Formula in C2: =SUM(B2:B5)')
+  })
+
+  it('multi_sheet_join validates columnsToCopy before writing anything', () => {
+    const target = {
+      id: 's1', name: 'Sheet 1', columnWidths: {}, rowHeights: {}, charts: [],
+      cells: { A1: { value: 'ID' }, A2: { value: 'k1' } },
+    } as SheetData
+    const source = {
+      id: 's2', name: 'Src', columnWidths: {}, rowHeights: {}, charts: [],
+      cells: { A1: { value: 'ID' }, B1: { value: 'Price' }, A2: { value: 'k1' }, B2: { value: 9 } },
+    } as SheetData
+    const h = harness(target.cells, { sheets: [target, source] })
+    // Rebuild ctx sheet binding: harness sheet is its own object; point the
+    // active sheet at the target by using target cells (same shape/ids).
+    const bad = run(h, 'multi_sheet_join', { sourceSheet: 'Src', sourceKey: 'A', targetKey: 'A', columnsToCopy: ['ZZZ'] })
+    expect(bad.success).toBe(false)
+    expect(bad.message).toMatch(/not found/i)
+    expect(h.writes).toEqual([])
+
+    const notArray = run(h, 'multi_sheet_join', { sourceSheet: 'Src', sourceKey: 'A', targetKey: 'A', columnsToCopy: 'B' })
+    expect(notArray.success).toBe(false)
+    expect(h.writes).toEqual([])
+
+    const ok = run(h, 'multi_sheet_join', { sourceSheet: 'Src', sourceKey: 'A', targetKey: 'A', columnsToCopy: ['B'] })
+    expect(ok.success).toBe(true)
+    expect(h.writes).toContainEqual({ cell: 'B1', value: 'Src B', formula: undefined })
+    expect(h.writes).toContainEqual({ cell: 'B2', value: '9', formula: undefined })
+  })
+
+  it('rejects unbalanced-paren formulas in apply_formula and set_cell', () => {
+    const h = harness({ B1: { value: 'Amt' }, B2: { value: 10 }, B3: { value: 20 } })
+    expect(run(h, 'apply_formula', { cell: 'B4', formula: '=SUM(B2:B3' }).success).toBe(false)
+    expect(run(h, 'set_cell', { cell: 'B4', value: '=SUM(' }).success).toBe(false)
+    expect(h.writes).toEqual([])
+    // Parens inside string literals do not count.
+    const ok = run(h, 'set_cell', { cell: 'B4', value: '=IF(B2=")",1,2)' })
+    expect(ok.success).toBe(true)
+  })
+
+  it('save_preference fails honestly instead of leaking Unknown tool', () => {
+    const h = harness()
+    const result = run(h, 'save_preference', { preference: 'I like blue headers' })
+    expect(result.success).toBe(false)
+    expect(result.message).toMatch(/not available yet/i)
+    expect(result.message).not.toContain('Unknown tool')
   })
 })

@@ -156,5 +156,33 @@ export function isHeaderLikeCell(value: string | number | boolean | null | undef
   return isNaN(parseFloat(text.replace(/[$,%]/g, '')))
 }
 
+/**
+ * True when a formula's parentheses balance, ignoring parens inside
+ * double-quoted string literals (with "" as Excel's escaped quote).
+ * Untrusted model/parser output like "=SUM(B2:B3" otherwise lands as an
+ * error cell while the handler reports success.
+ */
+export function formulaHasBalancedParens(formula: string): boolean {
+  let depth = 0
+  let inString = false
+  for (let i = 0; i < formula.length; i++) {
+    const ch = formula[i]
+    if (inString) {
+      if (ch === '"') {
+        if (formula[i + 1] === '"') i++ // escaped quote inside the literal
+        else inString = false
+      }
+      continue
+    }
+    if (ch === '"') inString = true
+    else if (ch === '(') depth++
+    else if (ch === ')') {
+      depth--
+      if (depth < 0) return false
+    }
+  }
+  return depth === 0 && !inString
+}
+
 /** Re-export cell utilities for handler convenience. */
 export { refToCell, cellToRef, letterToCol }

@@ -2,16 +2,22 @@
  * Miscellaneous tool handlers: filter, find_and_replace, export_data,
  * add_note, remove_note, set_checkbox, set_validation
  */
-import type { FilterConfig, DataValidation } from '@/types'
-import { refToCell, letterToCol } from '@/engine/spreadsheet'
+import type { FilterConfig, DataValidation, FilterConditionType } from '@/types'
+import { refToCell, cellToRef } from '@/engine/spreadsheet'
 import { escapeRegex } from '@/lib/formulaParse'
 import { expandRange } from '@/lib/formatCellsTool'
 import { getCellNotesService } from '@/lib/cellNotes'
 import type { ToolHandler, BulkUpdates } from './types'
-import { applyBulkTyped, resolveColumnIndex } from './types'
+import { applyBulkTyped, requireCellRef, resolveColumnIndex } from './types'
 
 /** Upper bound on dropdown options accepted from (untrusted) model output. */
 const MAX_LIST_VALUES = 500
+
+/** Conditions the filter UI understands (FilterConditionType in types/domain). */
+const FILTER_CONDITIONS = new Set<string>([
+  'equals', 'notEquals', 'contains', 'notContains', 'startsWith', 'endsWith',
+  'gt', 'gte', 'lt', 'lte', 'between', 'notBetween', 'isEmpty', 'isNotEmpty', 'wildcard',
+])
 
 export const handleFilter: ToolHandler = (params, ctx, sheet) => {
   const rawColumn = String(params.column ?? '').trim()
@@ -20,13 +26,37 @@ export const handleFilter: ToolHandler = (params, ctx, sheet) => {
     return { success: false, message: `Could not find column "${rawColumn}"`, modified: 0 }
   }
 
-  const condition = String(params.condition ?? 'equals').toLowerCase()
-  if (condition === 'not_empty') {
-    ctx.setFilters([{ column: colIdx, condition: 'isNotEmpty' }])
-  } else {
-    const mapped = condition === 'eq' ? 'equals' : condition
-    ctx.setFilters([{ column: colIdx, condition: mapped as FilterConfig['condition'], value: params.value as string | number }])
+  const rawCondition = String(params.condition ?? 'equals').trim()
+  // Case-insensitive match against the canonical condition names, plus the
+  // legacy aliases existing callers emit ('eq', 'not_empty').
+  const lowered = rawCondition.toLowerCase()
+  const canonical = [...FILTER_CONDITIONS].find((c) => c.toLowerCase() === lowered)
+  const condition = lowered === 'not_empty' ? 'isNotEmpty'
+    : lowered === 'eq' ? 'equals'
+    : canonical
+  if (!condition) {
+    return {
+      success: false,
+      message: `Unsupported filter condition "${rawCondition}". Supported: ${[...FILTER_CONDITIONS].join(', ')}`,
+      modified: 0,
+    }
   }
+
+  const needsValue = condition !== 'isEmpty' && condition !== 'isNotEmpty'
+  const needsSecond = condition === 'between' || condition === 'notBetween'
+  if (needsValue && (params.value === undefined || params.value === null || params.value === '')) {
+    return { success: false, message: `filter condition "${condition}" requires a value`, modified: 0 }
+  }
+  if (needsSecond && (params.value2 === undefined || params.value2 === null || params.value2 === '')) {
+    return { success: false, message: `filter condition "${condition}" requires a second value ("value2")`, modified: 0 }
+  }
+
+  // value2 was previously dropped, so "between 1 and 10" filtered with only
+  // a lower bound and still reported success.
+  const config: FilterConfig = { column: colIdx, condition: condition as FilterConditionType }
+  if (needsValue) config.value = params.value as string | number
+  if (needsSecond) config.value2 = params.value2 as string | number
+  ctx.setFilters([config])
   return { success: true, message: `Filtered rows by column ${rawColumn.toUpperCase()} (${condition})`, modified: 0 }
 }
 
@@ -96,20 +126,24 @@ export const handleSetCheckbox: ToolHandler = (params, ctx, _sheet) => {
   const checked = params.checked === true
   if (!cellParam) return { success: false, message: 'set_checkbox requires cell', modified: 0 }
 
-  ctx.pushHistory('Set checkbox')
   const checkboxValidation = { type: 'checkbox' as const, checkedValue: 'TRUE', uncheckedValue: 'FALSE' }
 
-  // Handle ranges like "C2:C10"
+  // Handle ranges like "C2:C10" (endpoints in either order). Cell refs are
+  // validated first — the old code wrote a garbage ref ("banana") straight
+  // into the store and reported success.
   const rangeMatch = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(cellParam)
   let count = 0
 
   if (rangeMatch) {
-    const startCol = letterToCol(rangeMatch[1])
-    const startRow = parseInt(rangeMatch[2]) - 1
-    const endCol = letterToCol(rangeMatch[3])
-    const endRow = parseInt(rangeMatch[4]) - 1
-    for (let r = startRow; r <= endRow; r++) {
-      for (let c = startCol; c <= endCol; c++) {
+    const a = requireCellRef(`${rangeMatch[1]}${rangeMatch[2]}`, 'set_checkbox')
+    if ('error' in a) return a.error
+    const b = requireCellRef(`${rangeMatch[3]}${rangeMatch[4]}`, 'set_checkbox')
+    if ('error' in b) return b.error
+    const ra = cellToRef(a.ref)
+    const rb = cellToRef(b.ref)
+    ctx.pushHistory('Set checkbox')
+    for (let r = Math.min(ra.row, rb.row); r <= Math.max(ra.row, rb.row); r++) {
+      for (let c = Math.min(ra.col, rb.col); c <= Math.max(ra.col, rb.col); c++) {
         const id = refToCell(r, c)
         ctx.setCellValue(id, checked ? 'TRUE' : 'FALSE')
         ctx.setCellValidation?.(id, checkboxValidation)
@@ -117,8 +151,11 @@ export const handleSetCheckbox: ToolHandler = (params, ctx, _sheet) => {
       }
     }
   } else {
-    ctx.setCellValue(cellParam, checked ? 'TRUE' : 'FALSE')
-    ctx.setCellValidation?.(cellParam, checkboxValidation)
+    const single = requireCellRef(cellParam, 'set_checkbox')
+    if ('error' in single) return single.error
+    ctx.pushHistory('Set checkbox')
+    ctx.setCellValue(single.ref, checked ? 'TRUE' : 'FALSE')
+    ctx.setCellValidation?.(single.ref, checkboxValidation)
     count = 1
   }
 
@@ -223,4 +260,24 @@ export const handleSetValidation: ToolHandler = (params, ctx, sheet) => {
 
   const verb = built.kind === 'clear' ? 'Cleared validation on' : 'Set validation on'
   return { success: true, message: `${verb} ${count} cell(s)`, modified: count }
+}
+
+/**
+ * save_preference is in the shared registry (hidden, mutate) and therefore in
+ * the server parse allowlist, but no preference storage exists yet — the only
+ * emitter was the deprecated brain.ts "remember that..." handler. Registering
+ * an explicit handler turns the executor's internal "Unknown tool" leak into
+ * an honest user-facing failure. Real persistence (store hook + prompt
+ * injection) is an open item in docs/agent-audit-2026-12-13.md.
+ */
+export const handleSavePreference: ToolHandler = (params) => {
+  const preference = String(params.preference ?? '').trim()
+  if (!preference) {
+    return { success: false, message: 'save_preference requires a "preference"', modified: 0 }
+  }
+  return {
+    success: false,
+    message: 'Saving preferences is not available yet — I have not saved anything.',
+    modified: 0,
+  }
 }

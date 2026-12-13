@@ -20,6 +20,7 @@ import {
   handleRemoveNote,
   handleSetCheckbox,
   handleSetValidation,
+  handleSavePreference,
 } from './miscOps'
 
 /** Registry of all tool handlers keyed by resolved tool name. */
@@ -54,6 +55,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   remove_note: handleRemoveNote,
   set_checkbox: handleSetCheckbox,
   set_validation: handleSetValidation,
+  save_preference: handleSavePreference,
 }
 
 export type { ToolHandler, ToolParams } from './types'

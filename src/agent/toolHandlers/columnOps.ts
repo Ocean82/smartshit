@@ -4,10 +4,11 @@
 import type { SheetData } from '@/types'
 import { refToCell, cellToRef, letterToCol } from '@/engine/spreadsheet'
 import { findHeaderRow } from '@/lib/sheetSort'
-import { getColumnDataRows } from '@/lib/sheetRows'
+import { getColumnDataRows, findSummaryRowIndexes } from '@/lib/sheetRows'
+import { parseNumericDisplay } from '@/lib/conditionalFormat'
 import { detectFormulaRangeGapRisk } from '@/lib/formulaGapRisk'
 import type { ToolHandler, BulkUpdates } from './types'
-import { applyBulk, requireColumn } from './types'
+import { applyBulk, formulaHasBalancedParens, requireColumn } from './types'
 import type { ExecutionContext, ExecutionResult } from '../executor'
 
 export const handleRenameHeader: ToolHandler = (params, ctx, sheet) => {
@@ -45,12 +46,22 @@ export const handleModifyColumn: ToolHandler = (params, ctx, sheet) => {
   ctx.pushHistory(`Modify column ${col.label}`)
   const updates: BulkUpdates = {}
 
+  // Summary (total) rows and formula cells are skipped: writing a static
+  // number over a SUM cell silently destroys the formula (and then the
+  // "modified" total no longer tracks its inputs). Other read paths
+  // (queryOps, goals) exclude summary rows the same way. Values are read
+  // with parseNumericDisplay so a percent cell ("12%") is 0.12, not 12 —
+  // the old parseFloat turned a doubled 12% cell into the value 24.
+  const summaryRows = findSummaryRowIndexes(sheet, ctx.getComputedValue)
+
   for (const cellId of Object.keys(sheet.cells)) {
     const ref = cellToRef(cellId)
     if (ref.col !== col.index) continue
+    if (summaryRows.has(ref.row)) continue
+    if (sheet.cells[cellId]?.formula) continue
     const computed = ctx.getComputedValue(ref.row, ref.col)
-    const num = parseFloat(computed.replace(/[$,]/g, ''))
-    if (isNaN(num)) continue
+    const num = parseNumericDisplay(computed)
+    if (!Number.isFinite(num) || computed.trim() === '') continue
 
     let newVal: number
     switch (operation) {
@@ -74,6 +85,9 @@ export const handleApplyFormula: ToolHandler = (params, ctx, sheet) => {
 
   let formula = String(params.formula ?? '=SUM')
   if (!formula.startsWith('=')) formula = `=${formula}`
+  if (!formulaHasBalancedParens(formula)) {
+    return { success: false, message: `Formula "${formula}" has unbalanced parentheses`, modified: 0 }
+  }
 
   // Bare column letter — place formula below last populated cell
   if (/^[A-Z]{1,3}$/.test(target)) {

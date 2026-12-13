@@ -3,7 +3,7 @@
  */
 import type { SheetData } from '@/types'
 import { refToCell } from '@/engine/spreadsheet'
-import { findLastDataRow, findLastDataCol } from '@/lib/sheetSort'
+import { findHeaderRow, findLastDataRow, findLastDataCol } from '@/lib/sheetSort'
 import type { ToolHandler, BulkUpdates } from './types'
 import { applyBulk, resolveColumnIndex } from './types'
 import type { ExecutionContext } from '../executor'
@@ -21,7 +21,26 @@ export const handleMultiSheetJoin: ToolHandler = (params, ctx, sheet) => {
 
   const sourceKeyIdx = resolveColumnIndex(String(params.sourceKey ?? ''), sourceSheet, ctx.getComputedValue)
   const targetKeyIdx = resolveColumnIndex(String(params.targetKey ?? ''), sheet, ctx.getComputedValue)
-  const colsToCopy = (params.columnsToCopy as string[]) || []
+
+  // Validate columnsToCopy up front. The old code cast whatever arrived:
+  // a non-array threw a raw TypeError (caught by the executor as "Could not
+  // complete"), and an unresolvable column silently wrote a header plus an
+  // `undefined` value while reporting a successful join.
+  if (!Array.isArray(params.columnsToCopy) || params.columnsToCopy.length === 0) {
+    return { success: false, message: 'multi_sheet_join requires a non-empty "columnsToCopy" array', modified: 0 }
+  }
+  const colsToCopy = params.columnsToCopy.map((c) => String(c))
+  const unresolvedCols = colsToCopy.filter((c) => {
+    const idx = resolveColumnIndex(c, sourceSheet, ctx.getComputedValue)
+    return idx === null || idx === -1
+  })
+  if (unresolvedCols.length > 0) {
+    return {
+      success: false,
+      message: `Source column(s) not found in ${sourceName}: ${unresolvedCols.join(', ')}`,
+      modified: 0,
+    }
+  }
 
   if (sourceKeyIdx === null || sourceKeyIdx === -1) {
     return { success: false, message: `Source key column "${params.sourceKey}" not found in ${sourceName}`, modified: 0 }
@@ -48,9 +67,10 @@ function buildSourceMap(
   ctx: ExecutionContext,
 ): Map<string, Record<string, string | number | boolean | null>> {
   const sourceRows = findLastDataRow(sourceSheet) + 1
+  const firstDataRow = findHeaderRow(sourceSheet) + 1
   const map = new Map<string, Record<string, string | number | boolean | null>>()
 
-  for (let r = 1; r < sourceRows; r++) {
+  for (let r = firstDataRow; r < sourceRows; r++) {
     const key = String(ctx.getComputedValue(r, sourceKeyIdx, sourceSheet.id) ?? '').trim()
     if (!key) continue
 
@@ -81,16 +101,18 @@ function applyJoinToTarget(
   const updates: BulkUpdates = {}
   let modified = 0
 
-  // Map each source column to a target column index
+  // Map each source column to a target column index. Appended headers go on
+  // the target's actual header row, not hard-coded row 0.
+  const targetHeaderRow = findHeaderRow(sheet)
   const colLetterToTargetIdx = new Map<string, number>()
   colsToCopy.forEach((letter, i) => {
     colLetterToTargetIdx.set(letter, targetColCount + i)
     // Add headers
-    const headerCellId = refToCell(0, targetColCount + i)
+    const headerCellId = refToCell(targetHeaderRow, targetColCount + i)
     updates[headerCellId] = { value: `${sourceName} ${letter}` }
   })
 
-  for (let r = 1; r < targetRows; r++) {
+  for (let r = targetHeaderRow + 1; r < targetRows; r++) {
     const key = String(ctx.getComputedValue(r, targetKeyIdx) ?? '').trim()
     if (!key) continue
 

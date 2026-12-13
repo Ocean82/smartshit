@@ -104,7 +104,7 @@ const JUDGMENT_CLAUSE_RE = /\b(?:should\s+(?:i|we)|worr(?:y|ied)\s+about|am\s+i\
  * Pronouns and vague references that should never be used as row match targets.
  * "delete that one" or "remove it" are too ambiguous for immediate mutation.
  */
-const VAGUE_MATCH_RE = /^(?:that\s+one|this\s+one|it|that|this|them|those|these|one)$/i
+const VAGUE_MATCH_RE = /^(?:that\s+one|this\s+one|it|that|this|them|those|these|one|the|a|an)$/i
 
 const NON_ROW_DELETE_RE = NON_ROW_DELETE_TARGETS.map(
   (word) => new RegExp(`\\b${word}\\b`),
@@ -549,7 +549,7 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
   }
 
   // ─── Set cell: "put X in Y" / "set Y to X" ─────────────────────────────────
-  const putIn = lower.match(/(?:put|set|write|enter)\s+(.+?)\s+(?:in|into|to|at)\s+([a-z]\d{1,3})/i)
+  const putIn = lower.match(/(?:put|set|write|enter)\s+(.+?)\s+(?:in|into|to|at)\s+([a-z]{1,3}\d{1,7})/i)
   if (putIn) {
     const value = putIn[1].replace(/^["']|["']$/g, '').trim()
     const cell = putIn[2].toUpperCase()
@@ -573,7 +573,7 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
 
   // "set A1 to 500" / "change B2 to hello" — cell first, value second.
   // (The `putIn` pattern above only covers "put <value> in <cell>".)
-  const setCellTo = message.match(/(?:set|change|update)\s+(?:cell\s+)?([a-z]{1,3}\d{1,4})\s+to\s+(.+)/i)
+  const setCellTo = message.match(/(?:set|change|update)\s+(?:cell\s+)?([a-z]{1,3}\d{1,7})\s+to\s+(.+)/i)
   if (setCellTo) {
     const cell = setCellTo[1].toUpperCase()
     const value = setCellTo[2].replace(/^["']|["']$/g, '').trim()
@@ -582,7 +582,7 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
   }
 
   // "A1 = 500" or "B3 = =SUM(B1:B2)"
-  const cellEquals = lower.match(/^([a-z]\d{1,3})\s*=\s*(.+)$/i)
+  const cellEquals = lower.match(/^([a-z]{1,3}\d{1,7})\s*=\s*(.+)$/i)
   if (cellEquals) {
     const cell = cellEquals[1].toUpperCase()
     const value = cellEquals[2].trim()
@@ -623,7 +623,25 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
     const namingVerb = /^(?:called|named|labell?ed|titled|with\s+(?:the\s+)?(?:label|name|title))\s+/i
     const raw = (addRow[1] ?? '').trim()
     const hadNamingVerb = namingVerb.test(raw)
-    const capture = raw.replace(namingVerb, '').trim()
+    let capture = raw.replace(namingVerb, '').trim()
+
+    // Positional phrasing: "insert a row at row 3 with X, 5" / "add a row
+    // after row 3: X, 5". Without this the phrase became the first cell's
+    // literal label and the row was appended at the end. afterRow is the
+    // handler's 0-indexed "insert after this row": at-row N (1-based sheet
+    // row) → afterRow N-2; after-row N → afterRow N-1. Row 1 insertion has
+    // no valid afterRow (>= 0), so it is left unstripped and defers to the
+    // plain append path rather than guessing.
+    let afterRow: number | undefined
+    const afterPositional = capture.match(/^after\s+row\s+(\d+)\b\s*(?:with\s+|[:,]\s*)?/i)
+    const atPositional = capture.match(/^(?:at|in|on)\s+row\s+(\d+)\b\s*(?:with\s+|[:,]\s*)?/i)
+    if (afterPositional) {
+      afterRow = parseInt(afterPositional[1]) - 1
+      capture = capture.slice(afterPositional[0].length).trim()
+    } else if (atPositional && parseInt(atPositional[1]) >= 2) {
+      afterRow = parseInt(atPositional[1]) - 2
+      capture = capture.slice(atPositional[0].length).trim()
+    }
 
     const parts = capture.split(/[,;]/).map(s => s.trim()).filter(Boolean)
 
@@ -653,8 +671,18 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
         const n = parseFloat(p.replace(/[$,]/g, ''))
         return !isNaN(n) && p.match(/^\$?[\d,.]+$/) ? n : p
       })
-      calls.push({ tool: 'add_row', params: { values }, description: `Add row: ${parts.join(', ')}` })
-      return { calls, understood: true, explanation: `Adding a new row with: ${parts.join(', ')}.` }
+      calls.push({
+        tool: 'add_row',
+        params: afterRow !== undefined ? { values, afterRow } : { values },
+        description: `Add row: ${parts.join(', ')}`,
+      })
+      return {
+        calls,
+        understood: true,
+        explanation: afterRow !== undefined
+          ? `Inserting a new row (after sheet row ${afterRow + 1}) with: ${parts.join(', ')}.`
+          : `Adding a new row with: ${parts.join(', ')}.`,
+      }
     }
   }
 
@@ -681,6 +709,19 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
     return { calls, understood: true, explanation: `Deleting row ${row}.` }
   }
 
+  // "remove the row containing Netflix" — must be claimed BEFORE the generic
+  // patterns below: the optional "the" in deleteRowMatch backtracked so the
+  // capture became the word "the" itself, i.e. "delete the row containing
+  // 'the'" (a wrong-row deletion target). Anchor the containing-form first.
+  const deleteRowContaining = lower.match(/(?:delete|remove)\s+(?:the\s+)?(?:row|entry|line)\s+containing\s+(.+?)\s*$/i)
+  if (deleteRowContaining && !/\b(?:if|when|unless|only\s+if|provided|in\s+case)\b/i.test(lower)) {
+    const match = deleteRowContaining[1].trim().replace(/^["']|["']$/g, '').replace(/[.?]+$/, '').trim()
+    if (match && !VAGUE_MATCH_RE.test(match)) {
+      calls.push({ tool: 'delete_row', params: { match }, description: `Delete row containing "${match}"` })
+      return { calls, understood: true, explanation: `Removing the row containing "${match}".` }
+    }
+  }
+
   const deleteRowMatch = lower.match(/(?:delete|remove)\s+(?:the\s+)?(.+?)\s+(?:row|entry|line)\b/i)
   if (deleteRowMatch && !isNonRowDeleteTarget(deleteRowMatch[1]) && !VAGUE_MATCH_RE.test(deleteRowMatch[1].trim())) {
     const match = deleteRowMatch[1].trim()
@@ -692,7 +733,14 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
   // phrases like "remove formatting" or "remove duplicates" fall through to the
   // LLM instead of deleting an unrelated data row.
   const removeSimple = lower.match(/(?:delete|remove)\s+(?:the\s+)?([a-z][\w\s]{2,})/i)
-  if (removeSimple && !isNonRowDeleteTarget(lower) && !VAGUE_MATCH_RE.test(removeSimple[1].trim())) {
+  if (
+    removeSimple
+    && !isNonRowDeleteTarget(lower)
+    && !VAGUE_MATCH_RE.test(removeSimple[1].trim())
+    // "row containing …" leftovers (e.g. with trailing clauses) must defer,
+    // not delete rows matching the literal phrase "row containing …".
+    && !/^row\s+containing\b/i.test(removeSimple[1].trim())
+  ) {
     const match = removeSimple[1].trim()
     if (!['all', 'everything', 'data'].includes(match)) {
       calls.push({ tool: 'delete_row', params: { match }, description: `Delete row: ${match}` })
@@ -701,6 +749,19 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
   }
 
   // ─── Rename header ──────────────────────────────────────────────────────────
+  // Named-column form ("rename column Amount to Total"). Requires the word
+  // "column" so it cannot steal find-and-replace ("change Rent to Housing");
+  // rename_header resolves header names via requireColumn.
+  const renameColumnNamed = message.match(/(?:rename|change)\s+column\s+(.+?)\s+(?:to|header to|heading to)\s+(.+)/i)
+  if (renameColumnNamed) {
+    const column = renameColumnNamed[1].replace(/^["']|["']$/g, '').trim()
+    const newName = renameColumnNamed[2].replace(/^["']|["']$/g, '').trim()
+    if (column && newName && !VAGUE_MATCH_RE.test(column)) {
+      calls.push({ tool: 'rename_header', params: { column, newName }, description: `Rename column ${column} to "${newName}"` })
+      return { calls, understood: true, explanation: `Renaming column ${column} header to "${newName}".` }
+    }
+  }
+
   const renameCol = lower.match(/(?:rename|change)\s+(?:column\s+)?([a-z])\s+(?:to|header to|heading to)\s+(.+)/i)
   if (renameCol) {
     const column = renameCol[1].toUpperCase()
@@ -800,8 +861,21 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
   // ─── Formula: average / count (totals route through the goal matcher) ────
   const avgCol = lower.match(/\b(?:average|avg|mean)\s+(?:of\s+)?(?:column\s+)?([a-z]{1,3})\b/i)
   if (avgCol) {
+    // Regex backtracking can capture a stopword ("average of Amount" → the
+    // token "of", since "Amo" fails the trailing \b). A stopword token is not
+    // a column: prefer the profile-resolved column, else clarify — never
+    // write a formula into a garbage column named "OF".
+    const token = avgCol[1].toUpperCase()
+    const isStopword = /^(?:OF|THE|A|AN|COLUMN)$/.test(token)
     const col = resolveSmartColumn(message, sheetContext, { preferAmount: true })
-      ?? avgCol[1].toUpperCase()
+      ?? (isStopword ? undefined : token)
+    if (!col) {
+      return {
+        calls: [],
+        understood: true,
+        explanation: `Which column should I average?${describeColumnChoices(sheetContext)}`,
+      }
+    }
     calls.push({ tool: 'apply_formula', params: { cell: col, formula: '=AVERAGE' }, description: `Average column ${col}` })
     return { calls, understood: true, explanation: `Adding an AVERAGE formula for column ${col}.` }
   }
@@ -810,8 +884,19 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
   // read-only and return the answer without writing into the sheet.
   const countFormulaCol = lower.match(/\b(?:add|create|insert)\s+(?:a\s+)?counta?\s+formula\s+(?:for|to|of)\s+(?:column\s+)?([a-z]{1,3})\b/i)
   if (countFormulaCol) {
+    // Same stopword-backtracking guard as the average block above
+    // ("count formula for the Amount" captures "the").
+    const token = countFormulaCol[1].toUpperCase()
+    const isStopword = /^(?:OF|THE|A|AN|COLUMN|FOR|TO)$/.test(token)
     const col = resolveSmartColumn(message, sheetContext)
-      ?? countFormulaCol[1].toUpperCase()
+      ?? (isStopword ? undefined : token)
+    if (!col) {
+      return {
+        calls: [],
+        understood: true,
+        explanation: `Which column should I count?${describeColumnChoices(sheetContext)}`,
+      }
+    }
     const fn = /\bcounta\b/i.test(lower) ? '=COUNTA' : '=COUNT'
     calls.push({ tool: 'apply_formula', params: { cell: col, formula: fn }, description: `Count column ${col}` })
     return { calls, understood: true, explanation: `Adding a ${fn.slice(1)} formula for column ${col}.` }
@@ -982,12 +1067,22 @@ function parseMessageInternal(message: string, sheetContext?: SheetContext): Par
   // ─── Highlight negatives (requires the word "negative") ────────────────────
   if (lower.match(/highlight|colou?r|mark|shade/) && lower.includes('negative')) {
     const col = lower.match(/\bcolumn\s+([a-z]{1,3})\b/i)?.[1]?.toUpperCase()
+    // Honour a named colour ("highlight negatives in blue") like the other
+    // highlight paths; red fill otherwise. (The contains-value branch above
+    // can also match "negative" as a value — it runs first only when a
+    // containing/have phrasing is present.)
+    const colorWord = lower.match(COLOR_WORD_RE)?.[1]
+    const bgColor = (colorWord && HIGHLIGHT_BG_HEX[colorWord]) || '#FEE2E2'
     calls.push({
       tool: 'format_cells',
-      params: { range: col, condition: { operator: 'negative' }, bgColor: '#FEE2E2' },
-      description: 'Highlight negatives',
+      params: { range: col, condition: { operator: 'negative' }, bgColor },
+      description: colorWord ? `Highlight negatives ${colorWord}` : 'Highlight negatives',
     })
-    return { calls, understood: true, explanation: `Highlighting negative values${col ? ` in column ${col}` : ''} in red.` }
+    return {
+      calls,
+      understood: true,
+      explanation: `Highlighting negative values${col ? ` in column ${col}` : ''} in ${colorWord ?? 'red'}.`,
+    }
   }
 
   // ─── Highlight numeric cells (type condition) ──────────────────────────────

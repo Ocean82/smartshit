@@ -18,6 +18,7 @@ function harness(cells: SheetData['cells'] = {}) {
     bulkSetCells: (updates) => { for (const [cell, u] of Object.entries(updates)) write(cell, u.value) },
     setCellFormat: (cell, format) => { formats[cell] = format.numberFormat },
     pushHistory: () => {},
+    insertRow: () => {},
     getSheets: () => [],
   }
   const run = (tool: string, params: Record<string, unknown>) => executeTool({ tool, params, description: '' }, ctx as ExecutionContext)
@@ -58,9 +59,12 @@ describe('set_range and add_row', () => {
   it('read string values as typed and set their formats', () => {
     const h = harness()
     h.run('set_range', { startCell: 'A1', values: [['Name', '1,200'], ['x', '12%']] })
+    // afterRow is 0-indexed "insert AFTER this row" (toolRegistry contract):
+    // insertRow(10) opens index 11, so the values land in sheet row 12 (B12).
+    // The old handler wrote AT afterRow (B11), overwriting that row.
     h.run('add_row', { afterRow: 10, values: ['y', '$5'] })
-    expect(h.values).toMatchObject({ A1: 'Name', B1: 1200, A2: 'x', B2: 0.12, B11: 5 })
-    expect(h.formats).toMatchObject({ B1: 'number-int', B2: 'percent-int', B11: 'currency-int' })
+    expect(h.values).toMatchObject({ A1: 'Name', B1: 1200, A2: 'x', B2: 0.12, B12: 5 })
+    expect(h.formats).toMatchObject({ B1: 'number-int', B2: 'percent-int', B12: 'currency-int' })
   })
 
   it('leaves numbers, booleans and formulas alone', () => {

@@ -6,6 +6,7 @@ import { cellToRef } from '@/engine/spreadsheet'
 import { parseNumericDisplay } from '@/lib/conditionalFormat'
 import { findHeaderRow, findLastDataRow } from '@/lib/sheetSort'
 import { findSummaryRowIndexes } from '@/lib/sheetRows'
+import { explainFormula } from '@/lib/formulaExplainer'
 import type { ToolHandler } from './types'
 import { requireCellRef, requireColumn, resolveColumnIndex } from './types'
 
@@ -22,7 +23,21 @@ export const handleFormulaAnalyzer: ToolHandler = (params, ctx, sheet) => {
       modified: 0,
     }
   }
-  return { success: true, message: `Formula in ${cell.ref}: ${cellData.formula}`, modified: 0 }
+  // The registry promises "debug and explain", not just an echo of the
+  // formula text. Append the shared plain-English explainer (same one the
+  // cell inspector uses), with header-row names for context.
+  const headerRow = findHeaderRow(sheet)
+  const headers: string[] = []
+  for (let c = 0; c <= 25; c++) {
+    const h = ctx.getComputedValue(headerRow, c).trim()
+    if (h) headers[c] = h
+  }
+  const explained = explainFormula(cellData.formula, headers)
+  return {
+    success: true,
+    message: `Formula in ${cell.ref}: ${cellData.formula}\n${explained.explanation}`,
+    modified: 0,
+  }
 }
 
 export const handleCountRows: ToolHandler = (params, ctx, sheet) => {
@@ -128,7 +143,9 @@ function findExtreme(
     const desc = isMax ? 'highest' : 'lowest'
     const header = ctx.getComputedValue(headerRow, colIdx)
     const isCurrency = /amount|expense|cost|price|total|spent|budget|income|revenue|salary/i.test(header)
-    const formatted = `${isCurrency ? '$' : ''}${best.val.toLocaleString()}`
+    const formatted = isCurrency
+      ? `${best.val < 0 ? '-' : ''}$${Math.abs(best.val).toLocaleString()}`
+      : best.val.toLocaleString()
     return {
       success: true,
       message: `The ${desc} value in column ${col.label} is ${formatted} (${best.label}, row ${best.row + 1})`,

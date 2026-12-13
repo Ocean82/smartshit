@@ -249,3 +249,77 @@ describe('reported agent gap regressions', () => {
     expect(parseMessage('make it a table', expenseContext).calls[0]?.tool).toBe('format_as_table')
   })
 })
+
+// ─── Audit fixes (docs/agent-audit-2026-12-13.md) ───────────────────────────
+
+describe('agent audit regressions', () => {
+  it('parses multi-letter and long-row cell refs in put/set forms', () => {
+    expect(parseMessage('put 500 in AA12', expenseContext).calls[0]).toMatchObject({
+      tool: 'set_cell',
+      params: { cell: 'AA12', value: '500' },
+    })
+    expect(parseMessage('AA1234 = 500', expenseContext).calls[0]).toMatchObject({
+      tool: 'set_cell',
+      params: { cell: 'AA1234' },
+    })
+  })
+
+  it('renames a header by column name when "column" is explicit', () => {
+    expect(parseMessage('rename column Amount to Total', expenseContext).calls[0]).toMatchObject({
+      tool: 'rename_header',
+      params: { column: 'Amount', newName: 'Total' },
+    })
+    // Without the word "column", change-to stays find-and-replace.
+    expect(parseMessage('change Rent to Housing', expenseContext).calls[0]?.tool).toBe('find_and_replace')
+  })
+
+  it('never resolves "average of Amount" to a garbage OF column', () => {
+    // No profile columns: clarify instead of writing =AVERAGE into column OF.
+    const noProfile: SheetContext = { ...expenseContext, columns: undefined }
+    const bare = parseMessage('average of Amount', noProfile)
+    expect(bare.calls).toEqual([])
+    expect(bare.understood).toBe(true)
+    expect(bare.explanation).toMatch(/which column/i)
+    // With a profile, the mentioned Amount header still resolves (to D here).
+    expect(parseMessage('average of Amount', expenseContext).calls[0]).toMatchObject({
+      tool: 'apply_formula',
+      params: { cell: 'D', formula: '=AVERAGE' },
+    })
+    // Plain letter form unchanged.
+    expect(parseMessage('average column C', expenseContext).calls[0]?.params).toMatchObject({ cell: 'C' })
+  })
+
+  it('parses "remove the row containing X" to match X, never "the"', () => {
+    const result = parseMessage('remove the row containing Netflix', expenseContext)
+    // Parser works on the lowercased message; row matching is case-insensitive.
+    expect(result.calls[0]).toMatchObject({
+      tool: 'delete_row',
+      params: { match: 'netflix' },
+    })
+    // Conditional deletes still defer (no unconditional parse).
+    expect(parseMessage('remove the row containing Netflix if it is overdue', expenseContext).calls)
+      .toEqual([])
+  })
+
+  it('honours a named colour for highlight negatives', () => {
+    const result = parseMessage('highlight negatives in blue', expenseContext)
+    expect(result.calls[0]).toMatchObject({
+      tool: 'format_cells',
+      params: { condition: { operator: 'negative' }, bgColor: '#DBEAFE' },
+    })
+    expect(result.explanation).toContain('in blue')
+  })
+
+  it('parses positional add-row phrasing into afterRow without polluting values', () => {
+    const at = parseMessage('insert a row at row 3 with X, 5', expenseContext)
+    expect(at.calls[0]).toMatchObject({
+      tool: 'add_row',
+      params: { values: ['x', 5], afterRow: 1 },
+    })
+    const after = parseMessage('add a row after row 3: X, 5', expenseContext)
+    expect(after.calls[0]?.params).toMatchObject({ values: ['x', 5], afterRow: 2 })
+    // Plain append form is unchanged (no afterRow).
+    const plain = parseMessage('add a row: X, 5', expenseContext)
+    expect(plain.calls[0]?.params).toEqual({ values: ['x', 5] })
+  })
+})
