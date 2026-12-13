@@ -1,19 +1,37 @@
 /**
  * Anonymous mode, with the real Clerk key path built in but Clerk unreachable:
  * the grid, import, auditor and persistence work, and the browser never calls
- * our backend.
+ * our backend — except the cookieless funnel counter (POST /api/e, event name
+ * only, no credentials; see src/lib/funnel.ts). That counter is the ONE
+ * deliberate exception: it counts anonymous visits/imports/audits, which is
+ * the top of the funnel. Every other /api call must stay zero here.
  */
 import { expect, test, type Page } from '@playwright/test'
 import { cell, importBudgetXlsx, seedDismissedWelcome } from './helpers'
 
 const CHAT_PROMPT = 'write a short poem about my budget'
 
+interface FunnelHit { event: string; keys: string[]; hasAuth: boolean; hasCookie: boolean }
+
 async function openAnon(page: Page) {
   const apiHits: string[] = []
+  const funnelHits: FunnelHit[] = []
   const external: string[] = []
   await seedDismissedWelcome(page)
   page.on('request', (req) => {
     const u = new URL(req.url())
+    if (u.pathname === '/api/e') {
+      let event = ''
+      let keys: string[] = []
+      try {
+        const body = JSON.parse(req.postData() ?? '{}') as Record<string, unknown>
+        keys = Object.keys(body)
+        event = String(body.e ?? '')
+      } catch { /* recorded below as an empty event */ }
+      const headers = req.headers()
+      funnelHits.push({ event, keys, hasAuth: 'authorization' in headers, hasCookie: 'cookie' in headers })
+      return
+    }
     if (u.pathname.startsWith('/api/') || u.pathname === '/health') apiHits.push(req.url())
   })
   // Block Clerk's Frontend API by HOST. (The local bundle has a chunk named
@@ -28,11 +46,11 @@ async function openAnon(page: Page) {
     return route.fallback()
   })
   await page.goto('./')
-  return { apiHits, external }
+  return { apiHits, external, funnelHits }
 }
 
-test('anonymous visitor works in the grid with Clerk blocked and calls no backend', async ({ page }) => {
-  const { apiHits, external } = await openAnon(page)
+test('anonymous visitor works in the grid with Clerk blocked and calls no backend except the funnel counter', async ({ page }) => {
+  const { apiHits, external, funnelHits } = await openAnon(page)
 
   // (a) grid visible without sign-in
   await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeVisible({ timeout: 10_000 })
@@ -60,10 +78,21 @@ test('anonymous visitor works in the grid with Clerk blocked and calls no backen
   await page.getByRole('button', { name: /cloud/i }).first().click()
   await expect(page.getByText('Sign in to access cloud workbooks')).toBeVisible()
 
-  // (f) zero backend requests. Off-machine requests are only Clerk (blocked) and
+  // (f) zero backend requests apart from the cookieless funnel counter:
+  // every /api/e hit carries exactly one allowlisted event name, no auth
+  // header and no cookie (src/lib/funnel.ts; the anon spec predates that
+  // feature and failed on its hits until this allowlist was added).
+  expect(apiHits).toEqual([])
+  for (const hit of funnelHits) {
+    expect(hit.keys).toEqual(['e'])
+    expect(['app_open', 'file_imported', 'audit_run', 'fix_applied', 'upgrade_click']).toContain(hit.event)
+    expect(hit.hasAuth).toBe(false)
+    expect(hit.hasCookie).toBe(false)
+  }
+  expect(new Set(funnelHits.map((h) => h.event))).toEqual(new Set(['app_open', 'file_imported', 'audit_run']))
+  // Off-machine requests are only Clerk (blocked) and
   // the pre-existing Google Fonts stylesheet in index.html (third party, not our
   // backend; aborted here too).
-  expect(apiHits).toEqual([])
   for (const host of external) expect(host).toMatch(/clerk|^fonts\.(googleapis|gstatic)\.com$/i)
 })
 

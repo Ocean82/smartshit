@@ -25,7 +25,10 @@ test('formula autocomplete sits near the cell and Esc cancels the edit', async (
   await page.keyboard.press('Escape')
   await expect(popup).toHaveCount(0)
   await expect(cell(page, 'C3')).not.toContainText('=SU')
-  // Focus returns to the grid, so arrows keep working.
+  // Focus returns to the grid, so arrows keep working. Assert the focus
+  // contract directly: with the old setTimeout(0) restore, an ArrowDown sent
+  // in the window before the timer fired was lost (CI flake, 15s timeout).
+  await expect(page.getByRole('grid', { name: 'Spreadsheet grid' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await expect(cell(page, 'C4')).toHaveAttribute('aria-selected', 'true')
 })

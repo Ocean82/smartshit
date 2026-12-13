@@ -120,10 +120,15 @@ export function useEditingController(config: EditingControllerConfig) {
   const cancelEdit = cancelActiveEdit;
 
   // After a keyboard-driven edit ends, return focus to the grid so the user can
-  // immediately continue navigating with the arrow keys. Deferred to the next
-  // frame so the edit input has unmounted and the new selection is applied.
+  // immediately continue navigating with the arrow keys. Focus synchronously,
+  // in the same keydown that ends the edit (commit/cancel has already nulled
+  // editingCell, so the input's blur-commit is a no-op): a deferred
+  // setTimeout(0) left a window where the grid was unfocused and the next
+  // keypress (e.g. ArrowDown right after Esc) was silently lost — the
+  // keyboard-and-status e2e flake. Focusing before React unmounts the input
+  // is safe: focus is already on the grid when the input is removed.
   const focusGridAfterEdit = useCallback(() => {
-    setTimeout(() => focusGrid(), 0);
+    focusGrid();
   }, [focusGrid]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
