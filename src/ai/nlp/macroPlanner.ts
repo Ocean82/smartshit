@@ -95,9 +95,10 @@ export function segmentClauses(text: string): string[] {
   // Split on commas followed by action verbs
   segments = splitOnActionCommas(segments)
 
-  // Clean up and filter empty clauses
+  // Clean up and filter empty clauses (splitters can leave trailing
+  // commas/semicolons on a clause, e.g. "sort by date," from first/then).
   return segments
-    .map(s => s.trim())
+    .map(s => s.trim().replace(/[,;]+$/, '').trim())
     .filter(s => s.length > 0)
 }
 
@@ -136,11 +137,13 @@ function splitOnConjunctions(segments: string[]): string[] {
     let current = seg
     let didSplit = false
 
-    // Try "first...then" pattern
+    // Try "first...then" pattern. The remainder is segmented recursively:
+    // "first sort, then bold, then export" used to stop at two clauses with
+    // the second still compound (which then failed every downstream parse).
     const firstThenMatch = current.match(/\bfirst\b\s+(.*?)\s+\bthen\b\s+(.*)/i)
     if (firstThenMatch && firstThenMatch[1] && firstThenMatch[2]) {
       result.push(firstThenMatch[1].trim())
-      result.push(firstThenMatch[2].trim())
+      result.push(...splitOnConjunctions([firstThenMatch[2].trim()]))
       didSplit = true
       current = ''
     }

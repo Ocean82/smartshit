@@ -15,7 +15,7 @@
 import type { IntentType } from '@shared/intentTypes'
 import type { ClassificationResult, NLPEngineState, WorkbookContext } from './types'
 import { NLPWorkerBridge, type NLPBridgeOptions } from './nlpBridge'
-import { INTENT_EMBEDDINGS, bootstrapIntentEmbeddings, isBootstrapped, loadPrecomputedEmbeddings } from './intentEmbeddings'
+import { INTENT_EMBEDDINGS, INTENT_PHRASES_HASH, bootstrapIntentEmbeddings, isBootstrapped, loadPrecomputedEmbeddings } from './intentEmbeddings'
 import {
   bootstrapCapabilityEmbeddings,
   isCapabilityBootstrapped,
@@ -39,6 +39,14 @@ const EMBEDDING_CACHE_SIZE = 64
 
 /** Model base URL for public assets */
 const DEFAULT_MODEL_URL = assetUrl('models/minilm/')
+
+/**
+ * IndexedDB key for the runtime-bootstrap vector cache. Includes the
+ * phrase-set hash: the hard-coded 'minilm-v1' key used to survive phrase
+ * edits, silently serving reference vectors computed for different phrases
+ * (the precomputed-bin hash guard did not cover this path).
+ */
+export const BOOTSTRAP_CACHE_KEY = `minilm-v1-${INTENT_PHRASES_HASH}`
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -209,7 +217,7 @@ export class NLPEngine {
     }
 
     if (!isBootstrapped()) {
-      const cached = await getCachedBootstrap('minilm-v1')
+      const cached = await getCachedBootstrap(BOOTSTRAP_CACHE_KEY)
       if (cached && cached.length > 0) {
         const { bootstrapFromCache } = await import('./intentEmbeddings')
         bootstrapFromCache(cached)
@@ -217,7 +225,7 @@ export class NLPEngine {
         await bootstrapIntentEmbeddings(embedFn)
         const { INTENT_EMBEDDINGS: embeddings } = await import('./intentEmbeddings')
         const toCache = embeddings.map((e) => ({ name: e.intentType, embedding: e.embedding }))
-        setCachedBootstrap('minilm-v1', toCache)
+        setCachedBootstrap(BOOTSTRAP_CACHE_KEY, toCache)
       }
     }
 

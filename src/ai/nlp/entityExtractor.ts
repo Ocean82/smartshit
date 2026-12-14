@@ -237,8 +237,9 @@ function extractColumns(text: string, ctx: WorkbookContext): MatchResult[] {
 
   const columns = activeSheet.columns
 
-  // Pattern 1: "column A", "column B" — match by letter
-  const colLetterPattern = /\bcolumn\s+([a-z])\b/gi
+  // Pattern 1: "column A", "column AA" — match by letter (1-3 letters;
+  // single-letter only used to miss AA+ columns entirely)
+  const colLetterPattern = /\bcolumn\s+([a-z]{1,3})\b/gi
   let match: RegExpExecArray | null
 
   while ((match = colLetterPattern.exec(text)) !== null) {

@@ -588,4 +588,22 @@ describe('extractEntities - edge cases', () => {
     // Should not crash, columns won't resolve without active sheet
     expect(Array.isArray(entities)).toBe(true)
   })
+
+  it('resolves multi-letter columns by letter: "column AA"', () => {
+    const aaCtx: WorkbookContext = {
+      activeSheetId: 'sheet-1',
+      sheets: [{
+        id: 'sheet-1',
+        name: 'Sheet1',
+        columns: [
+          { letter: 'A', headerName: 'Name', index: 0 },
+          { letter: 'AA', headerName: 'Total', index: 26 },
+        ],
+      }],
+    }
+    const entities = extractEntities('sum column AA', 'calculate', aaCtx)
+    expect(entities).toContainEqual(
+      expect.objectContaining({ type: 'column', value: 'AA', resolved: true }),
+    )
+  })
 })

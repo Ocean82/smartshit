@@ -358,6 +358,14 @@ describe('planMacro', () => {
       expect(elapsed).toBeLessThan(200)
     })
 
+    it('segments first/then chains beyond the second clause', () => {
+      expect(segmentClauses('first sort by date, then bold headers, then export to csv'))
+        .toEqual(['sort by date', 'bold headers', 'export to csv'])
+      // No trailing-comma debris on split clauses.
+      expect(segmentClauses('sort by date, then bold headers'))
+        .toEqual(['sort by date', 'bold headers'])
+    })
+
     it('returns within 400ms for >5 steps', () => {
       const start = performance.now()
       planMacro(

@@ -9,7 +9,8 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { NLPEngine } from './nlpEngine'
+import { NLPEngine, BOOTSTRAP_CACHE_KEY } from './nlpEngine'
+import { INTENT_PHRASES_HASH } from './intentEmbeddings'
 import type { NLPEngineState } from './types'
 
 afterEach(() => {
@@ -42,6 +43,12 @@ describe('NLPEngine graceful degradation (missing model / 404)', () => {
     // 'loading' is the pre-init state; the important part is it does not throw.
     expect(['loading', 'fallback'] as NLPEngineState[]).toContain(engine.state)
     expect(engine.status.initialized).toBe(false)
+  })
+
+  it('keys the bootstrap vector cache by the phrase-set hash', () => {
+    // A hard-coded version key survived phrase edits and served stale
+    // reference vectors indefinitely; the key must track INTENT_PHRASES_HASH.
+    expect(BOOTSTRAP_CACHE_KEY).toContain(String(INTENT_PHRASES_HASH))
   })
 
   it('embed() returns null (not a throw) when the engine is unavailable', async () => {
