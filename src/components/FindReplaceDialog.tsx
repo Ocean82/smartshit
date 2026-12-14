@@ -204,7 +204,12 @@ export function FindReplaceDialog({ isOpen, onClose }: Props) {
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault()
-      if (matches.length === 0) {
+      // Shift+Enter is advertised on the Previous button as "previous" but
+      // used to advance to the next match like plain Enter.
+      if (e.shiftKey) {
+        if (matches.length === 0) doSearch()
+        else goToPrev()
+      } else if (matches.length === 0) {
         doSearch()
       } else {
         goToNext()
@@ -273,11 +278,11 @@ export function FindReplaceDialog({ isOpen, onClose }: Props) {
             className="flex-1 border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-200 outline-none"
             aria-label="Find"
           />
-          <button onClick={goToPrev} disabled={matches.length === 0} className="p-1.5 rounded border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30" title="Previous (Shift+Enter)">
-            <ArrowUp size={14} />
+          <button onClick={goToPrev} disabled={matches.length === 0} className="p-1.5 rounded border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30" title="Previous (Shift+Enter)" aria-label="Previous match">
+            <ArrowUp size={14} aria-hidden="true" />
           </button>
-          <button onClick={goToNext} disabled={matches.length === 0} className="p-1.5 rounded border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30" title="Next (Enter)">
-            <ArrowDown size={14} />
+          <button onClick={goToNext} disabled={matches.length === 0} className="p-1.5 rounded border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30" title="Next (Enter)" aria-label="Next match">
+            <ArrowDown size={14} aria-hidden="true" />
           </button>
           <button onClick={doSearch} className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700">
             Find
@@ -353,7 +358,7 @@ export function FindReplaceDialog({ isOpen, onClose }: Props) {
               fx
             </label>
           </div>
-          <span className="text-[11px] text-gray-400">
+          <span role="status" className="text-[11px] text-gray-400">
             {matches.length > 0
               ? `${currentMatch + 1} of ${matches.length}`
               : findText.trim()

@@ -67,13 +67,31 @@ const markdownComponents: Components = {
   p({ children }) {
     return <p className="mb-1.5 last:mb-0">{children}</p>
   },
-  // Links
+  // Links. Blocked-protocol hrefs arrive as '' from react-markdown's
+  // url transform; rendering them as new-tab links made clicking reload
+  // the page, so degrade to plain text.
   a({ href, children }) {
+    if (!href) return <span>{children}</span>
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:text-blue-800">
         {children}
       </a>
     )
+  },
+  // Images: remote URLs in assistant markdown (including quoted sheet
+  // text) must not fetch on render — that is a zero-click tracking beacon
+  // to an attacker-chosen host. Render the alt text instead; local/data
+  // images load lazily without a referrer.
+  img({ src, alt }) {
+    const source = typeof src === 'string' ? src : ''
+    if (/^(?:https?:)?\/\//i.test(source)) {
+      return (
+        <span className="my-1 inline-flex items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-500">
+          🖼 {alt || 'image'}
+        </span>
+      )
+    }
+    return <img src={source} alt={alt ?? ''} loading="lazy" referrerPolicy="no-referrer" />
   },
   // Blockquotes
   blockquote({ children }) {

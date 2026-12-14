@@ -212,8 +212,15 @@ export function useGridViewport(config: GridViewportConfig): GridViewportReturn 
     const el = gridRef.current;
     if (!el) return;
     el.addEventListener('scroll', handleScroll, { passive: true });
+    // Viewport size also changes on window resize / panel drags without any
+    // scroll event; without this the visible window stayed stale (blank
+    // bottom/right region) until the user scrolled.
+    window.addEventListener('resize', handleScroll);
     handleScroll();
-    return () => el.removeEventListener('scroll', handleScroll);
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
   }, [handleScroll]);
 
   return {

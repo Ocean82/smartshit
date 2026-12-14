@@ -272,6 +272,7 @@ function MobileToolBtn({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
+      aria-pressed={active}
       title={label}
     >
       {icon}

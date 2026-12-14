@@ -129,8 +129,20 @@ export function MenuBar() {
 
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
 
-  const focusItem = useCallback((index: number) => {
-    itemRefs.current[index]?.focus()
+  // Focus the next enabled item at/after `index` in `dir` (wrapping).
+  // Disabled buttons silently refuse focus(), which used to strand arrow
+  // navigation on the first disabled item (e.g. Undo with an empty stack).
+  const focusItem = useCallback((index: number, dir: 1 | -1 = 1) => {
+    const items = openMenuItemsRef.current
+    if (items.length === 0) return
+    let i = ((index % items.length) + items.length) % items.length
+    for (let step = 0; step < items.length; step++) {
+      if (!items[i]?.disabled) {
+        itemRefs.current[i]?.focus()
+        return
+      }
+      i = (((i + dir) % items.length) + items.length) % items.length
+    }
   }, [])
 
   const navigateMenu = useCallback((next: MenuId) => {
@@ -152,7 +164,7 @@ export function MenuBar() {
         openMenuId(id)
       }
       // Defer so the menu items are mounted before focusing one of them.
-      setTimeout(() => focusItem(e.key === 'ArrowUp' ? openMenuItemsRef.current.length - 1 : 0), 0)
+      setTimeout(() => focusItem(e.key === 'ArrowUp' ? openMenuItemsRef.current.length - 1 : 0, e.key === 'ArrowUp' ? -1 : 1), 0)
     } else if (e.key === 'Escape') {
       setOpenMenu(null)
     }
@@ -166,13 +178,13 @@ export function MenuBar() {
       focusItem((index + 1) % items.length)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      focusItem((index - 1 + items.length) % items.length)
+      focusItem(index - 1, -1)
     } else if (e.key === 'Home') {
       e.preventDefault()
       focusItem(0)
     } else if (e.key === 'End') {
       e.preventDefault()
-      focusItem(items.length - 1)
+      focusItem(items.length - 1, -1)
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault()
       navigateMenu(MENU_ORDER[(MENU_ORDER.indexOf(currentMenuIdRef.current) - 1 + MENU_ORDER.length) % MENU_ORDER.length])
@@ -198,6 +210,13 @@ export function MenuBar() {
     if (IS_MAC) return
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      // Never hijack Alt+letter while the user is typing in a text field
+      // (chat box, dialogs, cell editor) — it would open a menu mid-edit.
+      const target = e.target as HTMLElement | null
+      if (
+        target
+        && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+      ) return
       const id = MENU_ORDER.find((m) => MNEMONICS[m] === e.key.toLowerCase())
       if (!id) return
       e.preventDefault()

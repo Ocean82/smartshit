@@ -144,7 +144,7 @@ export function WorkbookPicker({ open, onClose }: WorkbookPickerProps) {
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div className="flex items-center gap-2">
             <Cloud size={18} className="text-blue-600" />
-            <h2 data-focus-on-open tabIndex={-1} className="text-base font-semibold text-gray-900">Cloud Workbooks</h2>
+            <h2 id="workbook-picker-title" data-focus-on-open tabIndex={-1} className="text-base font-semibold text-gray-900">Cloud Workbooks</h2>
           </div>
           <button
             type="button"

@@ -46,6 +46,12 @@ export function AuditPanelContent() {
   const result = lastAuditResult?.sheetId === activeSheetId ? lastAuditResult : null
   const [loading, setLoading] = useState(false)
   const [filter, setFilter] = useState<FilterValue>('all')
+  // A severity filter chosen on sheet A must not strand sheet B: zero-count
+  // tabs unmount (including the active one), leaving an empty list whose
+  // own filter control is gone.
+  useEffect(() => {
+    setFilter('all')
+  }, [activeSheetId])
   const [ruleVersion, setRuleVersion] = useState(0)
   const [fixMessage, setFixMessage] = useState<string | null>(null)
   const [showUpgradeGate, setShowUpgradeGate] = useState(false)

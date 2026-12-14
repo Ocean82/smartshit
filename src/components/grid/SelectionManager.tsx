@@ -174,19 +174,29 @@ export function useSelectionManager(config: SelectionManagerConfig) {
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       pushHistory('Delete cells');
-      const minR = Math.min(selection.startRow, selection.endRow);
-      const maxR = Math.max(selection.startRow, selection.endRow);
-      const minC = Math.min(selection.startCol, selection.endCol);
-      const maxC = Math.max(selection.startCol, selection.endCol);
-      for (let row = minR; row <= maxR; row++) {
-        for (let col = minC; col <= maxC; col++) {
-          useStore.getState().setCellValue(refToCell(row, col), null);
+      // Include Ctrl+click additional ranges: they render as selected (and
+      // formatting applies to them), so Delete must not leave them behind.
+      const ranges = [selection, ...additionalSelections];
+      for (const range of ranges) {
+        const minR = Math.min(range.startRow, range.endRow);
+        const maxR = Math.max(range.startRow, range.endRow);
+        const minC = Math.min(range.startCol, range.endCol);
+        const maxC = Math.max(range.startCol, range.endCol);
+        for (let row = minR; row <= maxR; row++) {
+          for (let col = minC; col <= maxC; col++) {
+            useStore.getState().setCellValue(refToCell(row, col), null);
+          }
         }
       }
       return;
     }
 
     const navigate = (nr: number, nc: number, shift: boolean, dir: 'up' | 'down' | 'left' | 'right') => {
+      // Clamp to the rendered grid bounds first: ArrowDown/Right (+Shift)
+      // used to walk the selection past TOTAL_ROWS/COLS indefinitely, where
+      // no cell is ever rendered and the active cell was lost off-grid.
+      nr = Math.min(Math.max(0, nr), TOTAL_ROWS - 1);
+      nc = Math.min(Math.max(0, nc), TOTAL_COLS - 1);
       // Skip over whole merged regions when the landing cell is part of one.
       const merge = getMergeAtCell(nr, nc);
       if (merge) {
@@ -261,11 +271,13 @@ export function useSelectionManager(config: SelectionManagerConfig) {
                 return ref ? Math.max(max, ref.col) : max;
               }, 0);
               setSelection({ startRow: lastRow, startCol: lastCol, endRow: lastRow, endCol: lastCol });
+              scrollCellIntoView?.(lastRow, lastCol);
               break;
             }
             case 'Home': {
               e.preventDefault();
               setSelection({ startRow: 0, startCol: 0, endRow: 0, endCol: 0 });
+              scrollCellIntoView?.(0, 0);
               break;
             }
             case 'b': {
@@ -292,7 +304,7 @@ export function useSelectionManager(config: SelectionManagerConfig) {
           }
         }
     }
-  }, [selection, sheet, TOTAL_ROWS, TOTAL_COLS, findLastDataRow, pushHistory, setSelection, setShowFindReplace, scrollCellIntoView, setEditingCell, setEditValue, getMergeAtCell, anchorFor]);
+  }, [selection, additionalSelections, sheet, TOTAL_ROWS, TOTAL_COLS, findLastDataRow, pushHistory, setSelection, setShowFindReplace, scrollCellIntoView, setEditingCell, setEditValue, getMergeAtCell, anchorFor]);
 
   const handleMouseDown = useCallback((row: number, col: number, e: MouseEvent) => {
     if (e.button !== 0) return;

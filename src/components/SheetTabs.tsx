@@ -204,6 +204,10 @@ export function SheetTabs() {
                   onChange={(e) => setRenameValue(e.target.value)}
                   onBlur={handleFinishRename}
                   onKeyDown={(e) => {
+                    // Stop the tab's own keydown (arrows/Home/End/Space tab
+                    // navigation) from hijacking caret movement and spaces
+                    // while renaming — sheet names with spaces were untypable.
+                    e.stopPropagation()
                     if (e.key === 'Enter') handleFinishRename()
                     if (e.key === 'Escape') setRenamingId(null)
                   }}

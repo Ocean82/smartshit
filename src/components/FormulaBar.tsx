@@ -134,6 +134,10 @@ export function FormulaBar() {
     // The grid scrolls with its real row heights, column widths and frozen panes.
     st.revealCell(target.sel.startRow, target.sel.startCol);
     setNameBoxEditing(false);
+    // Enter-driven navigation: the input unmounts on close, so hand focus
+    // back to the grid or keyboard navigation dies at <body>. Blur-driven
+    // submits (fromEnter=false) deliberately do not steal focus.
+    if (fromEnter) focusGrid();
   }, [nameBoxValue, setSelection]);
 
   const handleNameBoxKeyDown = useCallback((e: React.KeyboardEvent) => {
@@ -143,6 +147,7 @@ export function FormulaBar() {
     } else if (e.key === 'Escape') {
       e.preventDefault();
       setNameBoxEditing(false);
+      focusGrid();
     }
   }, [handleNameBoxSubmit]);
 

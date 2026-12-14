@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useStore } from '@/store/useStore'
 import { AnchoredPanel } from '@/components/AnchoredPanel'
 import { collectColumnUniqueValues } from '@/lib/columnFilterValues'
+import { cellPassesFilter } from '@/lib/rowFilter'
 import { findHeaderRow, findLastDataRow } from '@/lib/sheetSort'
 import { colToLetter } from '@/lib/cellRef'
 import { ChevronDown, Filter } from 'lucide-react'
@@ -41,10 +42,19 @@ export function ColumnFilterButton({ col, isFiltered }: ColumnFilterButtonProps)
     })
   }, [open, sheet, col, getComputedValue])
 
+  // Whether the user has actually changed the checklist since open. A
+  // condition filter (from FilterDialog) preselects only matching values;
+  // Apply without touching anything must preserve it verbatim instead of
+  // converting it to (or deleting it as) an all-selected values filter.
+  const touchedRef = useRef(false)
+
   useEffect(() => {
     if (!open) return
+    touchedRef.current = false
     const existing = activeFilters.find((f) => f.column === col)
-    if (existing?.values && existing.condition == null) {
+    if (existing?.condition != null) {
+      setChecked(new Set(uniques.filter((u) => cellPassesFilter(u, existing))))
+    } else if (existing?.values) {
       const want = new Set(existing.values.map((v) => String(v).toLowerCase()))
       if (existing.includeBlank) want.add('')
       const mapped = new Set(uniques.filter((u) => want.has(u.toLowerCase())))
@@ -57,6 +67,7 @@ export function ColumnFilterButton({ col, isFiltered }: ColumnFilterButtonProps)
   const allSelected = uniques.length > 0 && uniques.every((v) => checked.has(v))
 
   const toggle = (value: string) => {
+    touchedRef.current = true
     setChecked((prev) => {
       const next = new Set(prev)
       if (next.has(value)) next.delete(value)
@@ -65,7 +76,21 @@ export function ColumnFilterButton({ col, isFiltered }: ColumnFilterButtonProps)
     })
   }
 
+  const closeAndRestoreFocus = () => {
+    setOpen(false)
+    btnRef.current?.focus()
+  }
+
   const apply = () => {
+    // Untouched condition filter: preserve it exactly (a values-list
+    // snapshot would stop tracking new data, and allSelected used to delete
+    // the condition outright). Touched: the checklist conversion is the
+    // user's explicit choice.
+    const existing = activeFilters.find((f) => f.column === col)
+    if (existing?.condition != null && !touchedRef.current) {
+      closeAndRestoreFocus()
+      return
+    }
     const others = activeFilters.filter((f) => f.column !== col)
     if (allSelected) {
       setFilters(others)
@@ -78,12 +103,12 @@ export function ColumnFilterButton({ col, isFiltered }: ColumnFilterButtonProps)
         includeBlank: includeBlank || undefined,
       }])
     }
-    setOpen(false)
+    closeAndRestoreFocus()
   }
 
   const clearFilter = () => {
     setFilters(activeFilters.filter((f) => f.column !== col))
-    setOpen(false)
+    closeAndRestoreFocus()
   }
 
   return (
@@ -125,14 +150,14 @@ export function ColumnFilterButton({ col, isFiltered }: ColumnFilterButtonProps)
           <button
             type="button"
             className="w-full text-left px-3 py-1.5 hover:bg-gray-100"
-            onClick={() => { sortByColumn(col, 'asc'); setOpen(false) }}
+            onClick={() => { sortByColumn(col, 'asc'); closeAndRestoreFocus() }}
           >
             Sort A to Z
           </button>
           <button
             type="button"
             className="w-full text-left px-3 py-1.5 hover:bg-gray-100"
-            onClick={() => { sortByColumn(col, 'desc'); setOpen(false) }}
+            onClick={() => { sortByColumn(col, 'desc'); closeAndRestoreFocus() }}
           >
             Sort Z to A
           </button>
@@ -141,14 +166,14 @@ export function ColumnFilterButton({ col, isFiltered }: ColumnFilterButtonProps)
             <button
               type="button"
               className="text-blue-600 hover:underline"
-              onClick={() => setChecked(new Set(uniques))}
+              onClick={() => { touchedRef.current = true; setChecked(new Set(uniques)) }}
             >
               Select All
             </button>
             <button
               type="button"
               className="text-blue-600 hover:underline"
-              onClick={() => setChecked(new Set())}
+              onClick={() => { touchedRef.current = true; setChecked(new Set()) }}
             >
               Clear
             </button>

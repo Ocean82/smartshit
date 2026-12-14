@@ -122,3 +122,15 @@ describe('sanitizeFilters (saved or imported filter state)', () => {
     ])
   })
 })
+
+describe('cellPassesFilter', () => {
+  it('evaluates condition and values-list filters for a single displayed value', async () => {
+    const { cellPassesFilter } = await import('./rowFilter')
+    expect(cellPassesFilter('Paid', { column: 0, condition: 'equals', value: 'Paid' })).toBe(true)
+    expect(cellPassesFilter('Unpaid', { column: 0, condition: 'equals', value: 'Paid' })).toBe(false)
+    expect(cellPassesFilter('750', { column: 0, condition: 'gt', value: '500' })).toBe(true)
+    expect(cellPassesFilter('250', { column: 0, condition: 'gt', value: '500' })).toBe(false)
+    expect(cellPassesFilter('Paid', { column: 0, values: ['Paid'] })).toBe(true)
+    expect(cellPassesFilter('', { column: 0, condition: 'isEmpty' })).toBe(true)
+  })
+})

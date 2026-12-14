@@ -74,7 +74,7 @@ export function PanelRail() {
               ? { background: colors.bg, color: colors.text, boxShadow: `inset 0 0 0 1px ${colors.ring}` }
               : { color: 'var(--neutral-500)' }
             }
-            aria-label={`${isActive ? 'Close' : 'Open'} ${panel.label} panel`}
+            aria-label={`${isActive ? 'Close' : 'Open'} ${panel.label} panel${panel.id === 'auditor' && auditFindings > 0 && !isActive ? `, ${auditFindings} finding${auditFindings === 1 ? '' : 's'}` : ''}`}
             aria-pressed={isActive}
           >
             {PANEL_ICONS[panel.id]}

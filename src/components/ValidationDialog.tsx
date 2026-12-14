@@ -74,6 +74,8 @@ export function ValidationDialog({ isOpen, onClose }: Props) {
     const maxR = Math.max(selection.startRow, selection.endRow);
     const minC = Math.min(selection.startCol, selection.endCol);
     const maxC = Math.max(selection.startCol, selection.endCol);
+    // One undo entry for the batch (setCellValidation/setCellValue push none).
+    useStore.getState().pushHistory('Set validation');
     for (let r = minR; r <= maxR; r++) {
       for (let c = minC; c <= maxC; c++) {
         const id = refToCell(r, c);
@@ -96,6 +98,7 @@ export function ValidationDialog({ isOpen, onClose }: Props) {
     const maxR = Math.max(selection.startRow, selection.endRow);
     const minC = Math.min(selection.startCol, selection.endCol);
     const maxC = Math.max(selection.startCol, selection.endCol);
+    useStore.getState().pushHistory('Clear validation');
     for (let r = minR; r <= maxR; r++) {
       for (let c = minC; c <= maxC; c++) {
         setCellValidation(refToCell(r, c), null);

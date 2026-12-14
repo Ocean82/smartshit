@@ -114,8 +114,7 @@ export function ChatPanel({ isMobileOpen, onCloseMobile, embedded }: ChatPanelPr
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const messagesListRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const lastLiveIdRef = useRef('')
-  const lastLiveLenRef = useRef(0)
+  // (LiveStreamRegion keeps its own tracking refs internally.)
 
   const [waitSeconds, setWaitSeconds] = useState(0)
   const health = useServerHealth()
@@ -230,7 +229,10 @@ export function ChatPanel({ isMobileOpen, onCloseMobile, embedded }: ChatPanelPr
   }
 
   const handleSkillClick = (prompt: string) => {
-    if (!canAsk) return
+    // Mirror the suggestion guard: while a turn is in flight the store's
+    // send guard discards the send, but setChatInput would already have
+    // overwritten the user's draft with the skill prompt.
+    if (!canAsk || isAiProcessing) return
     setChatInput(prompt)
     requestAnimationFrame(() => handleSend())
   }
@@ -306,8 +308,6 @@ export function ChatPanel({ isMobileOpen, onCloseMobile, embedded }: ChatPanelPr
         <LiveStreamRegion
           streaming={isAiProcessing}
           message={messages[messages.length - 1]}
-          liveIdRef={lastLiveIdRef}
-          liveLenRef={lastLiveLenRef}
         />
       </div>
 
@@ -475,6 +475,8 @@ function ChatBubble({ msg, isStreaming, feedback, onFeedback, onPin, onSuggestio
       )}
       <div className={`max-w-[85%] ${isUser ? 'order-first' : ''}`}>
         <div
+          aria-live={isStreaming ? 'polite' : undefined}
+          aria-atomic={isStreaming ? false : undefined}
           className={`rounded-2xl px-4 py-3 text-[13px] leading-relaxed shadow-sm transition-shadow hover:shadow-md ${
             isUser ? 'text-white rounded-tr-none' : 'text-slate-800 rounded-tl-none border border-slate-100'
           }`}
@@ -574,22 +576,41 @@ function MessageToolbar({ messageId, content, pinned, feedback, onFeedback, onPi
   // user's own words (recordChatFeedback dedupes by messageId).
   const [showDetail, setShowDetail] = useState(false)
   const [detail, setDetail] = useState('')
+  const [copied, setCopied] = useState(false)
+  const downBtnRef = useRef<HTMLButtonElement>(null)
+
+  const closeDetail = () => {
+    setShowDetail(false)
+    // The textarea unmounts on close; return focus to its trigger instead
+    // of dropping keyboard users at <body>.
+    downBtnRef.current?.focus()
+  }
 
   const submitDetail = () => {
     onFeedback(messageId, 'down', detail)
-    setShowDetail(false)
+    closeDetail()
+  }
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(content)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      setCopied(false)
+    }
   }
   return (
     <div className="mt-2 px-1">
     <div className="flex items-center gap-2">
       <button
         type="button"
-        title="Copy message"
+        title={copied ? 'Copied' : 'Copy message'}
         aria-label="Copy message to clipboard"
-        onClick={() => { void navigator.clipboard.writeText(content) }}
+        onClick={handleCopy}
         className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
       >
-        <Copy size={12} />
+        {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
       </button>
       <button
         type="button"
@@ -605,16 +626,19 @@ function MessageToolbar({ messageId, content, pinned, feedback, onFeedback, onPi
         type="button"
         title="Helpful"
         aria-label="Mark response helpful"
+        aria-pressed={feedback === 'up'}
         onClick={() => onFeedback(messageId, 'up')}
         className={`p-1.5 rounded-lg hover:bg-emerald-50 transition-colors ${feedback === 'up' ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 hover:text-emerald-500'}`}
       >
         <ThumbsUp size={12} />
       </button>
       <button
+        ref={downBtnRef}
         type="button"
         title="Not helpful"
         aria-label="Mark response not helpful"
         aria-expanded={showDetail}
+        aria-pressed={feedback === 'down'}
         onClick={() => { onFeedback(messageId, 'down'); setShowDetail((v) => !v) }}
         className={`p-1.5 rounded-lg hover:bg-rose-50 transition-colors ${feedback === 'down' ? 'text-rose-600 bg-rose-50' : 'text-slate-400 hover:text-rose-500'}`}
       >
@@ -632,7 +656,7 @@ function MessageToolbar({ messageId, content, pinned, feedback, onFeedback, onPi
             onChange={(e) => setDetail(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submitDetail() }
-              if (e.key === 'Escape') setShowDetail(false)
+              if (e.key === 'Escape') closeDetail()
             }}
             rows={2}
             maxLength={200}
@@ -650,7 +674,7 @@ function MessageToolbar({ messageId, content, pinned, feedback, onFeedback, onPi
             </button>
             <button
               type="button"
-              onClick={() => setShowDetail(false)}
+              onClick={closeDetail}
               className="rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 hover:text-slate-700 transition-colors"
             >
               Skip
@@ -665,43 +689,28 @@ function MessageToolbar({ messageId, content, pinned, feedback, onFeedback, onPi
 // ─── WaitingIndicator ─────────────────────────────────────────────────────────
 
 function WaitingIndicator({ waitSeconds, hasStreamContent }: { waitSeconds: number; hasStreamContent: boolean }) {
+  // Honest progress only: the old ✓ Context / ✓ Auditor / ⟳ AI Model steps
+  // were pure elapsed-time thresholds asserting stages that may not have
+  // run. The screen-reader status is static text (announced once); the
+  // changing label/elapsed seconds are visual-only so they don't re-announce
+  // every second.
   return (
-    <div className="flex gap-3" role="status" aria-live="polite" aria-busy="true">
-      <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-1 shadow-md animate-pulse" style={{ background: 'linear-gradient(135deg, var(--neutral-950), var(--accent-600))' }}>
+    <div className="flex gap-3" aria-busy="true">
+      <span className="sr-only" role="status">Working on your request</span>
+      <div aria-hidden="true" className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-1 shadow-md animate-pulse" style={{ background: 'linear-gradient(135deg, var(--neutral-950), var(--accent-600))' }}>
         <Bot size={16} className="text-white" aria-hidden="true" />
       </div>
-      <div className="bg-white border border-slate-100 rounded-2xl rounded-tl-none px-4 py-3 shadow-sm">
+      <div aria-hidden="true" className="bg-white border border-slate-100 rounded-2xl rounded-tl-none px-4 py-3 shadow-sm">
         <div className="flex items-center gap-2 text-[13px] text-slate-500 font-medium">
           <Loader2 size={14} className="animate-spin text-blue-500" aria-hidden="true" />
           <span>{getWaitingLabel(waitSeconds, hasStreamContent)}</span>
         </div>
-        {waitSeconds >= 3 && waitSeconds < 15 && !hasStreamContent && (
-          <ProgressSteps waitSeconds={waitSeconds} />
-        )}
         {waitSeconds >= 15 && !hasStreamContent && (
           <p className="mt-1 text-[11px] text-gray-400">
             Template requests like &quot;build a budget&quot; are instant. Open-ended questions take a few seconds.
           </p>
         )}
       </div>
-    </div>
-  )
-}
-
-function ProgressSteps({ waitSeconds }: { waitSeconds: number }) {
-  const steps = [
-    { threshold: 3, label: '✓ Context', color: 'text-emerald-600 bg-emerald-50 border-emerald-100' },
-    { threshold: 5, label: '✓ Auditor', color: 'text-blue-600 bg-blue-50 border-blue-100' },
-    { threshold: 8, label: '⟳ AI Model', color: 'text-purple-600 bg-purple-50 border-purple-100 animate-pulse' },
-  ]
-
-  return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
-      {steps.filter((s) => waitSeconds >= s.threshold).map((s) => (
-        <span key={s.label} className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${s.color}`}>
-          {s.label}
-        </span>
-      ))}
     </div>
   )
 }
@@ -821,27 +830,33 @@ function ChatInputArea({
 function LiveStreamRegion({
   streaming,
   message,
-  liveIdRef,
-  liveLenRef,
 }: {
   streaming: boolean
   message: ChatMessageType | undefined
-  liveIdRef: React.MutableRefObject<string>
-  liveLenRef: React.MutableRefObject<number>
 }) {
-  let delta = ''
-  if (streaming && message?.role === 'assistant') {
-    if (message.id !== liveIdRef.current) {
-      liveIdRef.current = message.id
-      liveLenRef.current = 0
+  // Streaming text itself is announced by aria-live on the streaming bubble
+  // (ChatBubble `isStreaming`), so this region must NOT duplicate message
+  // text in a second sr-only copy: the old ref-in-render delta region broke
+  // under StrictMode double-render, and any persistent copy duplicates the
+  // bubble's text nodes. Here we only announce completion, once, when the
+  // streaming→done transition lands on a non-empty assistant message.
+  const [announced, setAnnounced] = useState('')
+  const trackingRef = useRef({ wasStreaming: false, announcedForId: '' })
+  useEffect(() => {
+    const tracking = trackingRef.current
+    if (
+      tracking.wasStreaming
+      && !streaming
+      && message?.role === 'assistant'
+      && message.content
+      && tracking.announcedForId !== message.id
+    ) {
+      tracking.announcedForId = message.id
+      setAnnounced('Response complete.')
     }
-    const content = message.content
-    if (content.length > liveLenRef.current) {
-      delta = content.slice(liveLenRef.current)
-      liveLenRef.current = content.length
-    }
-  }
-  return delta ? <div aria-live="polite" className="sr-only">{delta}</div> : null
+    tracking.wasStreaming = streaming
+  }, [streaming, message])
+  return announced ? <div aria-live="polite" className="sr-only">{announced}</div> : null
 }
 
 // ─── AttachmentBanner ─────────────────────────────────────────────────────────

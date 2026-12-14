@@ -87,6 +87,33 @@ export function ContextMenu() {
     }
   }, [noteMode])
 
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // Keyboard entry: focus the first action when the menu opens (the fill /
+  // textarea path keeps its own autofocus). AnchoredPanel restores focus to
+  // the grid on close via its prev-focus capture.
+  useEffect(() => {
+    if (!contextMenu || noteMode !== 'idle') return
+    const raf = requestAnimationFrame(() => {
+      listRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [contextMenu, noteMode])
+
+  const handleListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+    const buttons = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
+    if (buttons.length === 0) return
+    e.preventDefault()
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    let next: number
+    if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = buttons.length - 1
+    else if (e.key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % buttons.length
+    else next = current < 0 ? buttons.length - 1 : (current - 1 + buttons.length) % buttons.length
+    buttons[next]?.focus()
+  }
+
   if (!contextMenu) return null
 
   const ref = cellToRef(contextMenu.cell)
@@ -343,7 +370,8 @@ export function ContextMenu() {
           </div>
         </div>
       ) : (
-        menuItems.map((item, i) => {
+        <div ref={listRef} onKeyDown={handleListKeyDown}>
+        {menuItems.map((item, i) => {
           if (!item) {
             return <div key={i} className="my-1" style={{ borderTop: '1px solid var(--neutral-100)' }} />
           }
@@ -370,7 +398,8 @@ export function ContextMenu() {
               )}
             </button>
           )
-        })
+        })}
+        </div>
       )}
     </AnchoredPanel>
   )

@@ -18,6 +18,66 @@ interface Props {
   onClose: () => void;
 }
 
+const ZONE_COLORS: Record<string, { active: string; label: string }> = {
+  green: { active: 'border-green-400 bg-green-50/30', label: 'text-green-500' },
+  purple: { active: 'border-purple-400 bg-purple-50/30', label: 'text-purple-500' },
+  orange: { active: 'border-orange-400 bg-orange-50/30', label: 'text-orange-500' },
+};
+
+// Hoisted to module level: defined inside PivotDialog these got a new identity
+// on every render, remounting the drop zones mid-drag (setDragItem re-renders)
+// which can cancel the HTML5 drag.
+function FieldPill({ header, onRemove }: { col: string; header: string; onRemove: () => void }) {
+  return (
+    <div className="bg-white border border-gray-200 rounded px-2 py-1 text-xs flex items-center gap-1 shadow-sm">
+      <span className="font-medium">{header}</span>
+      <button
+        type="button"
+        onClick={onRemove}
+        className="text-gray-400 hover:text-red-500 text-xs ml-1 min-w-[28px] min-h-[28px]"
+        aria-label={`Remove ${header}`}
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
+
+function DropZone({
+  label, items, zone, color, dragActive, onDrop, onRemoveField,
+}: {
+  label: string;
+  items: { col: string; header: string }[];
+  zone: PivotZone;
+  color: string;
+  dragActive: boolean;
+  onDrop: (zone: PivotZone) => void;
+  onRemoveField: (col: string) => void;
+}) {
+  return (
+    <div
+      className={`min-h-[60px] border-2 border-dashed rounded-lg p-2 transition-colors ${
+        dragActive ? ZONE_COLORS[color]?.active ?? 'border-gray-400' : 'border-gray-200 bg-gray-50/50'
+      }`}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        onDrop(zone);
+      }}
+    >
+      <div className={`text-[10px] font-medium ${ZONE_COLORS[color]?.label ?? 'text-gray-500'} uppercase tracking-wide mb-1.5`}>{label}</div>
+      <div className="flex flex-wrap gap-1">
+        {items.length === 0 && (
+          <span className="text-[11px] text-gray-400">Tap Rows / Cols / Values on a field below</span>
+        )}
+        {items.map((item) => (
+          <FieldPill key={item.col} col={item.col} header={item.header} onRemove={() => onRemoveField(item.col)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function PivotDialog({ isOpen, onClose }: Props) {
   const { selection, sheet, engine } = useStore(
     useShallow((s) => ({
@@ -89,6 +149,9 @@ export function PivotDialog({ isOpen, onClose }: Props) {
     const result = engine.computePivotTable(sheet.cells, config, startRow, endRow, startCol, endCol);
 
     const store = useStore.getState();
+    // One undo entry for the whole batch (new sheet + all writes); without
+    // it Ctrl+Z would undo some earlier unrelated action instead.
+    store.pushHistory('Create pivot table');
     store.addSheet('Pivot Table');
 
     result.headers.forEach((h, i) => {
@@ -107,55 +170,6 @@ export function PivotDialog({ isOpen, onClose }: Props) {
 
     onClose();
   };
-
-  const FieldPill = ({ col, header }: { col: string; header: string }) => (
-    <div className="bg-white border border-gray-200 rounded px-2 py-1 text-xs flex items-center gap-1 shadow-sm">
-      <span className="font-medium">{header}</span>
-      <button
-        type="button"
-        onClick={() => setLayout((prev) => unassignPivotField(prev, col))}
-        className="text-gray-400 hover:text-red-500 text-xs ml-1 min-w-[28px] min-h-[28px]"
-        aria-label={`Remove ${header}`}
-      >
-        ✕
-      </button>
-    </div>
-  );
-
-  const ZONE_COLORS: Record<string, { active: string; label: string }> = {
-    green: { active: 'border-green-400 bg-green-50/30', label: 'text-green-500' },
-    purple: { active: 'border-purple-400 bg-purple-50/30', label: 'text-purple-500' },
-    orange: { active: 'border-orange-400 bg-orange-50/30', label: 'text-orange-500' },
-  };
-  const DropZone = ({
-    label, items, zone, color,
-  }: {
-    label: string;
-    items: { col: string; header: string }[];
-    zone: PivotZone;
-    color: string;
-  }) => (
-    <div
-      className={`min-h-[60px] border-2 border-dashed rounded-lg p-2 transition-colors ${
-        dragItem ? ZONE_COLORS[color]?.active ?? 'border-gray-400' : 'border-gray-200 bg-gray-50/50'
-      }`}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        e.preventDefault();
-        if (dragItem) assign(dragItem, zone);
-      }}
-    >
-      <div className={`text-[10px] font-medium ${ZONE_COLORS[color]?.label ?? 'text-gray-500'} uppercase tracking-wide mb-1.5`}>{label}</div>
-      <div className="flex flex-wrap gap-1">
-        {items.length === 0 && (
-          <span className="text-[11px] text-gray-400">Tap Rows / Cols / Values on a field below</span>
-        )}
-        {items.map((item) => (
-          <FieldPill key={item.col} col={item.col} header={item.header} />
-        ))}
-      </div>
-    </div>
-  );
 
   return (
     <div
@@ -193,18 +207,27 @@ export function PivotDialog({ isOpen, onClose }: Props) {
             zone="row"
             items={rowFields.map((col) => ({ col, header: columns.find((c) => c.letter === col)?.header || col }))}
             color="green"
+            dragActive={!!dragItem}
+            onDrop={(zone) => { if (dragItem) assign(dragItem, zone); }}
+            onRemoveField={(col) => setLayout((prev) => unassignPivotField(prev, col))}
           />
           <DropZone
             label="Column Labels"
             zone="col"
             items={colFields.map((col) => ({ col, header: columns.find((c) => c.letter === col)?.header || col }))}
             color="purple"
+            dragActive={!!dragItem}
+            onDrop={(zone) => { if (dragItem) assign(dragItem, zone); }}
+            onRemoveField={(col) => setLayout((prev) => unassignPivotField(prev, col))}
           />
           <DropZone
             label="Values"
             zone="value"
             items={valueFields.map((v) => ({ col: v.col, header: columns.find((c) => c.letter === v.col)?.header || v.col }))}
             color="orange"
+            dragActive={!!dragItem}
+            onDrop={(zone) => { if (dragItem) assign(dragItem, zone); }}
+            onRemoveField={(col) => setLayout((prev) => unassignPivotField(prev, col))}
           />
         </div>
 

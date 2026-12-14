@@ -67,8 +67,11 @@ export function ShareDialog({ open, onClose }: ShareDialogProps) {
       }
     } catch {
       // ignore
+    } finally {
+      // Early return above used to leave "Loading shares…" spinning forever
+      // for a signed-out cloud-bound file.
+      setLoading(false)
     }
-    setLoading(false)
   }, [cloudId])
 
   useEffect(() => {
@@ -190,7 +193,7 @@ export function ShareDialog({ open, onClose }: ShareDialogProps) {
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div className="flex items-center gap-2">
             <Share2 size={18} className="text-blue-600" />
-            <h2 data-focus-on-open tabIndex={-1} className="text-base font-semibold text-gray-900">Share Workbook</h2>
+            <h2 id="share-dialog-title" data-focus-on-open tabIndex={-1} className="text-base font-semibold text-gray-900">Share Workbook</h2>
           </div>
           <button
             type="button"

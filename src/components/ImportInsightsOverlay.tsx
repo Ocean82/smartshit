@@ -53,7 +53,7 @@ export function ImportInsightsOverlay() {
   })))
 
   const [visible, setVisible] = useState(false)
-  const [dismissed, setDismissed] = useState(false)
+  // (No persistent "dismissed" flag: every import re-arms the overlay.)
   /** Import bump so grace/audit wait resets per import (not on stale audit). */
   const [importSeq, setImportSeq] = useState(0)
   /** True once audit landed for this import, or grace elapsed without critical findings. */
@@ -63,30 +63,37 @@ export function ImportInsightsOverlay() {
   const sheet = getActiveSheet()
   const cellCount = Object.keys(sheet.cells).length
 
-  const hasCriticalIssues = lastAuditResult?.findings?.some(
+  // Scope findings to the current sheet (as AuditPanelContent does): after a
+  // second import the previous workbook's audit briefly remains in the store
+  // until the new run lands (~500ms), and must not render as this file's
+  // critical issues in the meantime.
+  const scopedAuditResult = lastAuditResult?.sheetId === sheet.id ? lastAuditResult : null
+
+  const hasCriticalIssues = scopedAuditResult?.findings?.some(
     (f) => f.severity === 'critical' || f.severity === 'high',
   ) ?? false
 
   const criticalFindings = useMemo(() => {
-    const findings = lastAuditResult?.findings ?? []
+    const findings = scopedAuditResult?.findings ?? []
     return findings
       .filter((f) => f.severity === 'critical' || f.severity === 'high')
       .slice(0, 3)
-  }, [lastAuditResult])
+  }, [scopedAuditResult])
 
-  // Detect when a new import happens via custom event from importOrchestration
+  // Detect when a new import happens via custom event from importOrchestration.
+  // Every import re-arms the overlay: the old handler early-returned once the
+  // user had manually dismissed it, suppressing the card for all later
+  // imports in the session.
   useEffect(() => {
     const handler = () => {
-      if (dismissed) return
       waitingForAuditRef.current = true
       setCanAutoDismiss(false)
       setImportSeq((n) => n + 1)
       setVisible(true)
-      setDismissed(false)
     }
     document.addEventListener('smartsht:import-complete', handler)
     return () => document.removeEventListener('smartsht:import-complete', handler)
-  }, [dismissed])
+  }, [])
 
   // Arm auto-dismiss only after audit for this import, or after grace if audit never arrives.
   // Do not trust lastAuditResult that existed before import-complete (stale prior file).
@@ -144,7 +151,6 @@ export function ImportInsightsOverlay() {
 
   const handleDismiss = useCallback(() => {
     setVisible(false)
-    setDismissed(true)
   }, [])
 
   const handleOpenInsights = useCallback(() => {

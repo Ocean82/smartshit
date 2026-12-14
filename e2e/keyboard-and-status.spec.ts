@@ -13,6 +13,31 @@ test('keyboard works on a fresh sheet without a first click', async ({ page }) =
   await expect(cell(page, 'B2')).toHaveAttribute('aria-selected', 'true')
 })
 
+test('arrow keys clamp at the grid edge instead of selecting unrendered cells', async ({ page }) => {
+  await gotoApp(page)
+  await page.getByRole('grid', { name: 'Spreadsheet grid' }).focus()
+  // Fresh sheet renders 100 rows (A100 is the last); 105 downs must land
+  // there and stay visible, not walk the selection off-grid to A106.
+  for (let i = 0; i < 105; i++) await page.keyboard.press('ArrowDown')
+  await expect(cell(page, 'A100')).toHaveAttribute('aria-selected', 'true')
+  await expect(cell(page, 'A100')).toBeVisible()
+})
+
+test('sheet rename accepts spaces and caret keys in the name', async ({ page }) => {
+  await gotoApp(page)
+  const tab = page.getByRole('tab').first()
+  await tab.dblclick()
+  const input = page.getByLabel(/Rename sheet/)
+  await expect(input).toBeVisible()
+  await input.fill('My Sheet')
+  // Space/arrow keystrokes must edit the name, not trigger tab navigation.
+  await input.press('End')
+  await input.press('End')
+  await page.keyboard.type(' 2026')
+  await input.press('Enter')
+  await expect(page.getByRole('tab', { name: 'My Sheet 2026' })).toBeVisible()
+})
+
 test('formula autocomplete sits near the cell and Esc cancels the edit', async ({ page }) => {
   await gotoApp(page)
   await cell(page, 'C3').click()

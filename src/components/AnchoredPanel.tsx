@@ -98,6 +98,36 @@ export function AnchoredPanel({
 }: AnchoredPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const [frame, setFrame] = useState<AnchoredPanelFrame | null>(null)
+  const wasOpenRef = useRef(false)
+  const prevFocusRef = useRef<HTMLElement | null>(null)
+
+  // Return focus to the trigger (or whoever had it before open) when the
+  // panel closes and focus was inside it / dropped to <body>. Without this,
+  // closing via Escape/Apply unmounts the focused item and strands keyboard
+  // users at body. Keyed on `open` transitions only — not on effect cleanup,
+  // which re-runs whenever a parent passes a new onClose identity.
+  useEffect(() => {
+    if (open) {
+      if (!wasOpenRef.current) {
+        wasOpenRef.current = true
+        prevFocusRef.current = document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null
+      }
+      return
+    }
+    if (!wasOpenRef.current) return
+    wasOpenRef.current = false
+    const target = anchorRef?.current ?? prevFocusRef.current
+    prevFocusRef.current = null
+    const active = document.activeElement
+    if (
+      target
+      && (!active || active === document.body || panelRef.current?.contains(active))
+    ) {
+      target.focus()
+    }
+  }, [open, anchorRef])
   const anchorX = anchorPoint?.x
   const anchorY = anchorPoint?.y
 
@@ -177,6 +207,10 @@ export function AnchoredPanel({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
+        // Stop outer layers (e.g. DockPanel) from also closing on this
+        // Escape. stopImmediatePropagation: sibling document listeners on
+        // the same node still run under plain stopPropagation.
+        e.stopImmediatePropagation()
         onClose()
       }
     }

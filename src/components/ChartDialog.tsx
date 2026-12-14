@@ -6,6 +6,7 @@ import { v4 as uuid } from 'uuid';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import type { ChartConfig, TrendLineConfig, AxisConfig } from '@/types';
 import { defaultChartPosition, getChartOverlayBounds } from '@/lib/chartLayout';
+import { colToLetter } from '@/lib/cellRef';
 
 const chartTypes: { type: ChartConfig['type']; icon: React.ReactNode; label: string }[] = [
   { type: 'bar', icon: <BarChart3 size={24} />, label: 'Bar Chart' },
@@ -64,7 +65,7 @@ export function ChartDialog() {
       type: selectedType,
       title,
       dataRange: selection
-        ? `${String.fromCharCode(65 + Math.min(selection.startCol, selection.endCol))}${Math.min(selection.startRow, selection.endRow) + 1}:${String.fromCharCode(65 + Math.max(selection.startCol, selection.endCol))}${Math.max(selection.startRow, selection.endRow) + 1}`
+        ? `${colToLetter(Math.min(selection.startCol, selection.endCol))}${Math.min(selection.startRow, selection.endRow) + 1}:${colToLetter(Math.max(selection.startCol, selection.endCol))}${Math.max(selection.startRow, selection.endRow) + 1}`
         : 'A1:B10',
       position: defaultChartPosition(getChartOverlayBounds()),
       colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'],
@@ -130,7 +131,7 @@ export function ChartDialog() {
             <label className="block text-xs font-medium text-gray-600 mb-1">Data Range</label>
             <p className="text-xs text-gray-400">
               {selection
-                ? `Selected: ${String.fromCharCode(65 + Math.min(selection.startCol, selection.endCol))}${Math.min(selection.startRow, selection.endRow) + 1}:${String.fromCharCode(65 + Math.max(selection.startCol, selection.endCol))}${Math.max(selection.startRow, selection.endRow) + 1}`
+                ? `Selected: ${colToLetter(Math.min(selection.startCol, selection.endCol))}${Math.min(selection.startRow, selection.endRow) + 1}:${colToLetter(Math.max(selection.startCol, selection.endCol))}${Math.max(selection.startRow, selection.endRow) + 1}`
                 : 'Select cells first, or using default range A1:B10'}
             </p>
             <p className="text-[10px] text-gray-400 mt-1">

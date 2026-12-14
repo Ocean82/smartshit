@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import type { SheetData } from '@/types'
 import { refToCell, cellToRef } from '@/engine/spreadsheet'
 import { textDecorationStyle, isWrapEnabled } from '@/lib/cellFormat'
+import { buildVisibleRowIndices, buildVisibleColIndices } from '@/lib/rowColVisibility'
 
 /** Convert a zero-based column index to a spreadsheet label (A, B, ..., Z, AA, AB). */
 export function columnLabel(index: number): string {
@@ -16,18 +17,31 @@ export function columnLabel(index: number): string {
   return label
 }
 
+/** Render caps: a shared/preview sheet can be attacker-shaped (one cell at
+ *  A100000); rendering the full bounding rectangle hung the tab. */
+const MAX_RENDER_ROWS = 500
+const MAX_RENDER_COLS = 100
+
 /**
  * Lightweight read-only grid used for shared views and version previews.
- * Renders a plain HTML table — no editor/store dependency.
+ * Renders a plain HTML table — no editor/store dependency. Hidden rows and
+ * columns are skipped (as in the main grid), and rendering is capped with a
+ * truncation note when the sheet exceeds the caps.
  */
 export function ReadOnlyGrid({ sheet }: { sheet: SheetData }) {
-  const { maxCol, grid } = useMemo(() => {
+  const { displayRows, displayCols, totalRows, totalCols, truncated } = useMemo(() => {
     const cellIds = Object.keys(sheet.cells).filter(
       (id) => sheet.cells[id]?.value != null || sheet.cells[id]?.formula,
     )
 
     if (cellIds.length === 0) {
-      return { maxCol: 5, grid: [] as string[][] }
+      return {
+        displayRows: [] as number[],
+        displayCols: [0, 1, 2, 3, 4, 5],
+        totalRows: 0,
+        totalCols: 6,
+        truncated: false,
+      }
     }
 
     let mR = 0
@@ -38,53 +52,53 @@ export function ReadOnlyGrid({ sheet }: { sheet: SheetData }) {
       if (ref.col > mC) mC = ref.col
     }
 
-    const g: string[][] = []
-    for (let r = 0; r <= mR; r++) {
-      const row: string[] = []
-      for (let c = 0; c <= mC; c++) {
-        const cellId = refToCell(r, c)
-        const cell = sheet.cells[cellId]
-        if (cell?.displayValue) {
-          row.push(String(cell.displayValue))
-        } else if (cell?.value != null) {
-          row.push(String(cell.value))
-        } else {
-          row.push('')
-        }
-      }
-      g.push(row)
+    const allRows = buildVisibleRowIndices(mR + 1, null, sheet.hiddenRows)
+      ?? Array.from({ length: mR + 1 }, (_, i) => i)
+    const allCols = buildVisibleColIndices(mC + 1, sheet.hiddenCols)
+      ?? Array.from({ length: mC + 1 }, (_, i) => i)
+
+    return {
+      displayRows: allRows.slice(0, MAX_RENDER_ROWS),
+      displayCols: allCols.slice(0, MAX_RENDER_COLS),
+      totalRows: allRows.length,
+      totalCols: allCols.length,
+      truncated: allRows.length > MAX_RENDER_ROWS || allCols.length > MAX_RENDER_COLS,
     }
+  }, [sheet.cells, sheet.hiddenRows, sheet.hiddenCols])
 
-    return { maxCol: mC, grid: g }
-  }, [sheet.cells])
-
-  const colHeaders = Array.from({ length: maxCol + 1 }, (_, i) => columnLabel(i))
+  const cellText = (row: number, col: number): string => {
+    const cell = sheet.cells[refToCell(row, col)]
+    if (cell?.displayValue) return String(cell.displayValue)
+    if (cell?.value != null) return String(cell.value)
+    return ''
+  }
 
   return (
     <table className="border-collapse text-xs w-max min-w-full">
       <thead className="sticky top-0 z-10">
         <tr className="bg-gray-100">
           <th className="w-10 h-7 border border-gray-200 bg-gray-100 text-gray-400 font-normal text-center sticky left-0 z-20" />
-          {colHeaders.map((col, i) => (
+          {displayCols.map((col) => (
             <th
-              key={i}
+              key={col}
               className="h-7 min-w-[80px] border border-gray-200 bg-gray-100 text-gray-600 font-medium text-center px-2"
             >
-              {col}
+              {columnLabel(col)}
             </th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {grid.map((row, rowIdx) => (
-          <tr key={rowIdx} className="hover:bg-blue-50/30">
+        {displayRows.map((actualRow) => (
+          <tr key={actualRow} className="hover:bg-blue-50/30">
             <td className="w-10 h-7 border border-gray-200 bg-gray-50 text-gray-400 text-center font-normal sticky left-0 z-10">
-              {rowIdx + 1}
+              {actualRow + 1}
             </td>
-            {row.map((cell, colIdx) => {
-              const cellId = refToCell(rowIdx, colIdx)
+            {displayCols.map((actualCol) => {
+              const cellId = refToCell(actualRow, actualCol)
               const cellData = sheet.cells[cellId]
               const fmt = cellData?.format
+              const text = cellText(actualRow, actualCol)
 
               const style: CSSProperties = {
                 fontWeight: fmt?.bold ? 'bold' : undefined,
@@ -102,17 +116,29 @@ export function ReadOnlyGrid({ sheet }: { sheet: SheetData }) {
 
               return (
                 <td
-                  key={colIdx}
+                  key={actualCol}
                   className="h-7 min-w-[80px] border border-gray-200 px-2 py-0.5 truncate max-w-[200px]"
                   style={style}
-                  title={cell}
+                  title={text}
                 >
-                  {cell}
+                  {text}
                 </td>
               )
             })}
           </tr>
         ))}
+        {truncated && (
+          <tr>
+            <td
+              colSpan={displayCols.length + 1}
+              className="h-7 border border-gray-200 bg-gray-50 text-gray-500 text-center px-2"
+            >
+              Showing first {displayRows.length} of {totalRows} rows
+              {totalCols > MAX_RENDER_COLS ? ` and first ${MAX_RENDER_COLS} of ${totalCols} columns` : ''} —
+              open in smartsh!t to see the rest
+            </td>
+          </tr>
+        )}
       </tbody>
     </table>
   )

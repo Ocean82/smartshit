@@ -20,6 +20,34 @@ const FONT_SIZES = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36];
 
 const FONT_FAMILIES = ['System', 'Arial', 'Calibri', 'Times New Roman', 'Georgia', 'Courier New', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Comic Sans MS'];
 
+/**
+ * Collapsible section. Hoisted to module level: defined inside FormatPanel
+ * it got a new identity every render, remounting its subtree (and dropping
+ * focus from any toggled button inside) on each store update.
+ */
+function Section({ id, title, collapsed, onToggle, children }: {
+  id: string
+  title: string
+  collapsed: boolean
+  onToggle: (id: string) => void
+  children: React.ReactNode
+}) {
+  return (
+    <div className="border-b border-gray-100">
+      <button
+        type="button"
+        onClick={() => onToggle(id)}
+        aria-expanded={!collapsed}
+        className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+      >
+        {title}
+        <span className="text-gray-400">{collapsed ? '\u25B6' : '\u25BC'}</span>
+      </button>
+      {!collapsed && <div className="px-4 pb-3">{children}</div>}
+    </div>
+  );
+}
+
 export function FormatPanel() {
   const { showFormatPanel, setShowFormatPanel, selection, sheet, setRangeFormat, applyOuterBorders, clearRangeFormat } = useStore(
     useShallow((s) => ({
@@ -79,22 +107,6 @@ export function FormatPanel() {
 
   if (!showFormatPanel) return null;
 
-  function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-    return (
-      <div className="border-b border-gray-100">
-        <button
-          type="button"
-          onClick={() => toggle(id)}
-          className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-        >
-          {title}
-          <span className="text-gray-400">{collapsed[id] ? '\u25B6' : '\u25BC'}</span>
-        </button>
-        {!collapsed[id] && <div className="px-4 pb-3">{children}</div>}
-      </div>
-    );
-  }
-
   function toggleStyle(key: 'bold' | 'italic' | 'underline' | 'strikethrough' | 'textWrap') {
     if (!hasSelection) return;
     setRangeFormat({ [key]: !cellFormat?.[key] } as Partial<CellFormat>);
@@ -135,7 +147,7 @@ export function FormatPanel() {
         </p>
       )}
 
-      <Section id="text" title="Text">
+      <Section id="text" collapsed={!!collapsed.text} onToggle={toggle} title="Text">
         <div className={`space-y-2 ${!hasSelection ? 'opacity-50 pointer-events-none' : ''}`}>
           <div className="flex gap-2">
             <select
@@ -179,6 +191,8 @@ export function FormatPanel() {
                     : controlClass
                 }`}
                 title={key}
+                aria-label={`${key.charAt(0).toUpperCase()}${key.slice(1)}`}
+                aria-pressed={!!cellFormat?.[key]}
               >
                 {label}
               </button>
@@ -196,6 +210,8 @@ export function FormatPanel() {
                     : controlClass
                 }`}
                 title={`Align ${align}`}
+                aria-label={`Align ${align}`}
+                aria-pressed={cellFormat?.textAlign === align}
               >
                 {align === 'left' ? '⫷' : align === 'center' ? '☰' : '⫸'}
               </button>
@@ -216,6 +232,8 @@ export function FormatPanel() {
                     : controlClass
                 }`}
                 title={`Align ${v}`}
+                aria-label={`Align ${v}`}
+                aria-pressed={cellFormat?.verticalAlign === v}
               >
                 {v}
               </button>
@@ -230,6 +248,8 @@ export function FormatPanel() {
                   : controlClass
               }`}
               title="Wrap text"
+              aria-label="Wrap text"
+              aria-pressed={!!cellFormat?.textWrap}
             >
               Wrap
             </button>
@@ -295,7 +315,7 @@ export function FormatPanel() {
         </div>
       </Section>
 
-      <Section id="number" title="Number">
+      <Section id="number" collapsed={!!collapsed.number} onToggle={toggle} title="Number">
         <div className={`space-y-2 ${!hasSelection ? 'opacity-50 pointer-events-none' : ''}`}>
           <select
             value={cellFormat?.numberFormat || ''}
@@ -324,7 +344,7 @@ export function FormatPanel() {
         </div>
       </Section>
 
-      <Section id="border" title="Border">
+      <Section id="border" collapsed={!!collapsed.border} onToggle={toggle} title="Border">
         <div className={`space-y-2 ${!hasSelection ? 'opacity-50 pointer-events-none' : ''}`}>
           <div className="flex gap-2">
             <select
@@ -417,7 +437,7 @@ export function FormatPanel() {
         </div>
       </Section>
 
-      <Section id="fill" title="Fill">
+      <Section id="fill" collapsed={!!collapsed.fill} onToggle={toggle} title="Fill">
         <div className={`space-y-2 ${!hasSelection ? 'opacity-50 pointer-events-none' : ''}`}>
           <div className="grid grid-cols-7 gap-1">
             {COLORS.map((c) => (

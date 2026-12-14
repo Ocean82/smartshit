@@ -52,6 +52,9 @@ export function ConditionalFormatDialog({ isOpen, onClose }: Props) {
     } else if (category === 'colorScale') {
       const preset = PRESET_COLOR_SCALES.find((p) => p.id === colorScaleId)
       if (!preset) return
+      // One undo entry for the batch (setCellFormat pushes none here; the
+      // highlight path above goes through applyConditionalFormat, which does).
+      useStore.getState().pushHistory('Conditional formatting')
       const rule = { type: 'colorScale' as const, value: 0, style: {}, colorScaleConfig: preset.stops }
       for (let r = headerRow + 1; r <= lastRow; r++) {
         const cellId = refToCell(r, column)
@@ -68,6 +71,7 @@ export function ConditionalFormatDialog({ isOpen, onClose }: Props) {
       for (let i = 1; i < count; i++) {
         thresholds.push(Math.round(((count - i) / count) * 100))
       }
+      useStore.getState().pushHistory('Conditional formatting')
       const config: IconSetConfig = { iconSetType, thresholds, showValue: true }
       const rule = { type: 'iconSet' as const, value: 0, style: {}, iconSetConfig: config }
       for (let r = headerRow + 1; r <= lastRow; r++) {

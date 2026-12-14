@@ -222,6 +222,7 @@ export function StatusBar() {
           className="p-0.5 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           style={{ color: 'var(--neutral-500)' }}
           title="Zoom out"
+          aria-label="Zoom out"
         >
           <Minus size={11} />
         </button>
@@ -243,6 +244,7 @@ export function StatusBar() {
           className="p-0.5 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           style={{ color: 'var(--neutral-500)' }}
           title="Zoom in"
+          aria-label="Zoom in"
         >
           <Plus size={11} />
         </button>

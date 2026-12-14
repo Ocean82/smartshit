@@ -173,6 +173,10 @@ export function FileExplorer() {
     setRenamingId(null);
   };
 
+  const handleCancelRename = () => {
+    setRenamingId(null);
+  };
+
   const handleDelete = (id: string) => {
     const target = files.find((f) => f.id === id);
     const contained = files.filter((f) => f.parentId === id && f.deletedAt === undefined).length;
@@ -305,6 +309,7 @@ export function FileExplorer() {
             renameValue={renameValue}
             setRenameValue={setRenameValue}
             onFinishRename={handleFinishRename}
+            onCancelRename={handleCancelRename}
             tree={tree}
             depth={0}
           />
@@ -393,6 +398,7 @@ function FileItem({
   renameValue,
   setRenameValue,
   onFinishRename,
+  onCancelRename,
   tree,
   depth,
 }: {
@@ -408,6 +414,7 @@ function FileItem({
   renameValue: string;
   setRenameValue: (v: string) => void;
   onFinishRename: () => void;
+  onCancelRename: () => void;
   tree: TreeActions;
   depth: number;
 }) {
@@ -463,6 +470,9 @@ function FileItem({
           else onOpen(file.id);
         }}
         onKeyDown={(e) => {
+          // Nested action buttons handle their own Enter/Space activation;
+          // without this guard the row action fires as well (double open).
+          if ((e.target as HTMLElement).closest('button, input, textarea, select, a')) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             if (isFolder) onToggleFolder(file.id);
@@ -486,7 +496,11 @@ function FileItem({
             onChange={(e) => setRenameValue(e.target.value)}
             onBlur={onFinishRename}
             onKeyDown={(e) => {
+              // Keep row shortcuts (Space/Enter open/toggle) out of the
+              // rename field: spaces in names used to open the file.
+              e.stopPropagation();
               if (e.key === 'Enter') onFinishRename();
+              if (e.key === 'Escape') onCancelRename();
             }}
             autoFocus
             aria-label={`Rename ${isFolder ? 'folder' : 'file'}`}
@@ -593,6 +607,7 @@ function FileItem({
           renameValue={renameValue}
           setRenameValue={setRenameValue}
           onFinishRename={onFinishRename}
+          onCancelRename={onCancelRename}
           tree={tree}
           depth={depth + 1}
         />

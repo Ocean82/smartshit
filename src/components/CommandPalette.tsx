@@ -217,7 +217,10 @@ export function CommandPalette({
     setSelectedIndex(0)
   }, [query])
 
-  const trapRef = useFocusTrap<HTMLDivElement>(open)
+  // onEscape at the trap level: Escape must work after Tabbing from the
+  // search input to the close/item buttons, not only while the input is
+  // focused (previously it was handled solely in the input's onKeyDown).
+  const trapRef = useFocusTrap<HTMLDivElement>(open, onClose)
   if (!open) return null
 
   function runSelected(index: number) {
@@ -239,6 +242,7 @@ export function CommandPalette({
         onClick={(e) => e.stopPropagation()}
         style={{ background: 'var(--surface-panel)', borderColor: 'var(--neutral-200)', boxShadow: '0 24px 48px oklch(0.1 0 0 / 0.18), 0 4px 12px oklch(0.1 0 0 / 0.08)' }}
         role="dialog"
+        aria-modal="true"
         ref={trapRef}
         aria-label="Command palette"
       >
@@ -265,21 +269,28 @@ export function CommandPalette({
             }}
             placeholder="Type a command…"
             aria-label="Search commands"
+            role="combobox"
+            aria-expanded={filtered.length > 0}
+            aria-controls="command-palette-list"
+            aria-activedescendant={filtered.length > 0 ? `command-palette-option-${selectedIndex}` : undefined}
             className="flex-1 text-sm bg-transparent rounded-md focus:ring-2 focus:ring-inset focus:ring-blue-400/70 focus:outline-none"
             style={{ color: 'var(--ink-primary)' }}
           />
-          <button type="button" onClick={onClose} className="p-1 rounded-lg transition-colors" style={{ color: 'var(--neutral-400)' }}>
-            <X size={16} />
+          <button type="button" onClick={onClose} aria-label="Close command palette" className="p-1 rounded-lg transition-colors" style={{ color: 'var(--neutral-400)' }}>
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="max-h-[50vh] overflow-y-auto py-2">
+        <div id="command-palette-list" role="listbox" className="max-h-[50vh] overflow-y-auto py-2">
           {filtered.length === 0 ? (
             <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--ink-muted)' }}>No matching commands</p>
           ) : (
             filtered.map((cmd, index) => (
               <button
                 key={cmd.id}
+                id={`command-palette-option-${index}`}
+                role="option"
+                aria-selected={index === selectedIndex}
                 type="button"
                 onClick={() => runSelected(index)}
                 onMouseEnter={() => setSelectedIndex(index)}

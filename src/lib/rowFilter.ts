@@ -116,6 +116,11 @@ export function buildFilteredRowIndex(
 
 // ─── Core Evaluation ────────────────────────────────────────────────────────
 
+/** Does one displayed cell value pass a single filter? (Shared with the column popover.) */
+export function cellPassesFilter(raw: string, filter: FilterConfig): boolean {
+  return evaluateFilter(raw, filter)
+}
+
 function evaluateFilter(raw: string, filter: FilterConfig): boolean {
   const condition = normalizeFilterCondition(filter.condition)
 

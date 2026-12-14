@@ -80,6 +80,36 @@ export function DockPanel({ panelId, children, title, headerActions }: DockPanel
     }
   }, [])
 
+  // Return focus to whatever opened the panel (rail button) on close when
+  // focus was inside the panel / dropped to <body>; otherwise the close
+  // button unmounting strands keyboard users at body.
+  const panelRootRef = useRef<HTMLDivElement>(null)
+  const wasOpenRef = useRef(false)
+  const prevFocusRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (isOpen) {
+      if (!wasOpenRef.current) {
+        wasOpenRef.current = true
+        prevFocusRef.current = document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null
+      }
+      return
+    }
+    if (!wasOpenRef.current) return
+    wasOpenRef.current = false
+    const target = prevFocusRef.current
+    prevFocusRef.current = null
+    const active = document.activeElement
+    if (
+      target
+      && target.isConnected
+      && (!active || active === document.body || panelRootRef.current?.contains(active))
+    ) {
+      target.focus()
+    }
+  }, [isOpen])
+
   const handleClose = () => setActivePanel(null)
 
   const resizeBy = useCallback((delta: number) => {
@@ -131,6 +161,15 @@ export function DockPanel({ panelId, children, title, headerActions }: DockPanel
     if (!isOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Editable content inside the panel owns Escape first (e.g. the
+        // chat feedback textarea closes only its detail form).
+        const target = e.target as HTMLElement | null
+        if (
+          target
+          && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+        ) {
+          return
+        }
         e.preventDefault()
         setActivePanel(null)
       }
@@ -143,6 +182,7 @@ export function DockPanel({ panelId, children, title, headerActions }: DockPanel
 
   return (
     <div
+      ref={panelRootRef}
       className={`dock-panel relative flex flex-col bg-white border-l border-gray-200 shrink-0 h-full max-md:border-l-0 ${MOBILE_PANEL_BELOW_TITLEBAR}`}
       style={{ width, minWidth, maxWidth: effectiveMaxWidth }}
     >

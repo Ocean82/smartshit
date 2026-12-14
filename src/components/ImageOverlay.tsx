@@ -31,6 +31,13 @@ export function ImageOverlay() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      // Never steal keystrokes from a text field (chat box, dialogs, …):
+      // Backspace there must edit text, not delete the selected image.
+      const target = e.target as HTMLElement | null
+      if (
+        target
+        && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+      ) return
       if (!selectedId || useStore.getState().editingCell) return
       e.preventDefault()
       useStore.getState().pushHistory('Delete image')
@@ -44,6 +51,13 @@ export function ImageOverlay() {
   // Paste image from clipboard when not editing.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
+      // Pasting into a text field (chat attach, dialogs) belongs to that
+      // field, not the sheet.
+      const target = e.target as HTMLElement | null
+      if (
+        target
+        && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+      ) return
       if (useStore.getState().editingCell) return
       const items = e.clipboardData?.items
       if (!items) return
