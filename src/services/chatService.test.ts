@@ -626,3 +626,83 @@ describe('chatService — model-supplied metadata is stripped', () => {
     expect(reply?.actions?.[0].params).toEqual({ cell: 'A1', value: 42 })
   })
 })
+
+// ─── Audit fixes (docs/services-audit-2026-12-13.md) ────────────────────────
+
+describe('chatService — @mention sheet switching', () => {
+  beforeEach(() => {
+    workbook = createEmptyWorkbook('Chat Service Test')
+    workbook.sheets[0].name = 'Budget'
+    workbook.sheets.push(
+      { id: 'sheet-my-budget', name: 'My Budget', cells: {}, columnWidths: {}, rowHeights: {}, charts: [] },
+      { id: 'sheet-bobs', name: "Bob's Budget", cells: {}, columnWidths: {}, rowHeights: {}, charts: [] },
+    )
+    engine = new SpreadsheetEngine()
+    engine.loadWorkbook(workbook)
+    selection = null
+    messages.length = 0
+    serverStream.mockReset()
+    serverStream.mockResolvedValue(null)
+  })
+
+  const activeId = () => workbook.activeSheetId
+
+  it('switches for a multi-word sheet name mentioned mid-sentence', async () => {
+    await send('explain @My Budget please')
+    expect(activeId()).toBe('sheet-my-budget')
+  })
+
+  it('switches for a sheet name containing punctuation', async () => {
+    await send("explain @Bob's Budget please")
+    expect(activeId()).toBe('sheet-bobs')
+  })
+
+  it('switches when the mention ends the sentence', async () => {
+    await send('explain @My Budget.')
+    expect(activeId()).toBe('sheet-my-budget')
+  })
+
+  it('does not switch for an email address that merely contains a sheet name', async () => {
+    const before = activeId()
+    await send('email me at bob@MyBudget.com about this')
+    expect(activeId()).toBe(before)
+    // Even an exact sheet name inside an email domain must not switch.
+    await send('write to team@Budget.example please')
+    expect(activeId()).toBe(before)
+  })
+})
+
+describe('chatService — history placeholders excluded by identity, not position', () => {
+  beforeEach(() => {
+    workbook = createEmptyWorkbook('Chat Service Test')
+    engine = new SpreadsheetEngine()
+    engine.loadWorkbook(workbook)
+    selection = null
+    messages.length = 0
+    serverStream.mockReset()
+    serverStream.mockResolvedValue(null)
+  })
+
+  it('keeps every real message when no placeholders were appended', async () => {
+    messages.push({ id: 'u1', role: 'user', content: 'FIRST_MARKER', timestamp: Date.now() })
+    messages.push({ id: 'a1', role: 'assistant', content: 'second', timestamp: Date.now() })
+    messages.push({ id: 'u2', role: 'user', content: 'THIRD_MARKER', timestamp: Date.now() })
+
+    await processChatMessage('generate a lunar calendar', 'stream-1', makeDeps())
+
+    const hist = (serverStream.mock.calls[0][0] as { history: Array<{ content: string }> }).history
+    expect(hist.map((m) => m.content)).toEqual(['FIRST_MARKER', 'second', 'THIRD_MARKER'])
+  })
+
+  it('drops only the echo + streaming placeholder when they are present', async () => {
+    messages.push({ id: 'u1', role: 'user', content: 'FIRST_MARKER', timestamp: Date.now() })
+    messages.push({ id: 'a1', role: 'assistant', content: 'second', timestamp: Date.now() })
+    messages.push({ id: 'cur-user', role: 'user', content: 'generate a lunar calendar', timestamp: Date.now() })
+    messages.push({ id: 'stream-1', role: 'assistant', content: '', timestamp: Date.now() })
+
+    await processChatMessage('generate a lunar calendar', 'stream-1', makeDeps())
+
+    const hist = (serverStream.mock.calls[0][0] as { history: Array<{ content: string }> }).history
+    expect(hist.map((m) => m.content)).toEqual(['FIRST_MARKER', 'second'])
+  })
+})

@@ -222,32 +222,78 @@ export async function processChatMessage(
 
   try {
     // ─── @-mention sheet switching (pre-pipeline input normalization) ─────
-    const sheetMention = input.match(/@([A-Za-z0-9_ -]+)/)
-    if (sheetMention) {
-      const mentionedName = sheetMention[1].trim()
+    // Resolve against the actual sheet names instead of a regex capture: the
+    // old /@([A-Za-z0-9_ -]+)/ greedily ate trailing words ("@My Budget
+    // please" captured "My Budget please" and never matched) and could not
+    // match names with punctuation ("Bob's Budget"). Longest/exact-name
+    // match with token boundaries: the char before "@" must not be a word
+    // char (emails like bob@Budget.com must not switch sheets), and the
+    // char after the name must not continue a word or a domain.
+    {
       const workbook = getWorkbook()
-      const targetSheet = workbook.sheets.find(
-        (s) => s.name.toLowerCase() === mentionedName.toLowerCase()
-      )
-      if (targetSheet && targetSheet.id !== getActiveSheetId()) {
-        setActiveSheet(targetSheet.id)
+      const lowerInput = input.toLowerCase()
+      let best: { id: string; index: number; nameLength: number } | undefined
+      for (const sheet of workbook.sheets) {
+        const needle = `@${sheet.name.toLowerCase()}`
+        let index = lowerInput.indexOf(needle)
+        while (index !== -1) {
+          const before = index > 0 ? lowerInput[index - 1] : ''
+          const afterIndex = index + needle.length
+          const after = input[afterIndex] ?? ''
+          const beforeOk = !/[a-z0-9_]/i.test(before)
+          const afterOk = !/[a-z0-9_]/i.test(after)
+            && !(after === '.' && /[a-z0-9_]/i.test(input[afterIndex + 1] ?? ''))
+          if (beforeOk && afterOk) {
+            if (
+              !best
+              || index < best.index
+              || (index === best.index && needle.length > best.nameLength)
+            ) {
+              best = { id: sheet.id, index, nameLength: needle.length }
+            }
+            break
+          }
+          index = lowerInput.indexOf(needle, index + 1)
+        }
+      }
+      if (best && best.id !== getActiveSheetId()) {
+        setActiveSheet(best.id)
       }
     }
 
     // ─── Build pipeline context ──────────────────────────────────────────
     const sheet = getActiveSheet()
     const messages = getMessages()
-    // Drop the current turn's two placeholders (`.slice(0, -2)`), then condense
-    // older turns beyond the recent window into one summary line instead of
-    // silently discarding them (the old `.slice(-12)` dropped everything older).
+    // Drop the current turn's placeholders, then condense older turns beyond
+    // the recent window into one summary line instead of silently discarding
+    // them (the old `.slice(-12)` dropped everything older).
+    //
+    // Placeholder exclusion is by identity, not blind position: the store
+    // appends [user echo, streaming placeholder] before calling us, but the
+    // old `.slice(0, -2)` would also eat two real messages for any caller
+    // that did not. Find the streaming placeholder by id and drop the user
+    // echo immediately before it (matched on content); with no placeholder
+    // present, drop only a trailing user echo of this input, if any.
     //
     // F15(b): a past assistant turn that produced actions carries a compact,
     // factual outcome line (`[applied clear_sheet (a1b2); rejected …]`) appended
     // to its content, so the model can see what it previously did and whether it
     // succeeded. Kept short and param-free to minimise input-token cost.
-    const recent = messages
-      .filter((m) => m.role === 'user' || m.role === 'assistant')
-      .slice(0, -2)
+    const conversational = messages.filter((m) => m.role === 'user' || m.role === 'assistant')
+    let streamIndex = -1
+    for (let i = conversational.length - 1; i >= 0; i--) {
+      if (conversational[i].id === streamingMsgId) { streamIndex = i; break }
+    }
+    let historyEnd = streamIndex >= 0 ? streamIndex : conversational.length
+    if (
+      historyEnd > 0
+      && conversational[historyEnd - 1].role === 'user'
+      && conversational[historyEnd - 1].content === input
+    ) {
+      historyEnd -= 1
+    }
+    const recent = conversational
+      .slice(0, historyEnd)
       .map((m) => ({
         role: m.role as 'user' | 'assistant',
         content: appendActionOutcomes(m),
