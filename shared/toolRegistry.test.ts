@@ -142,4 +142,22 @@ describe('shared toolRegistry', () => {
     const parsed = parseAgentResponse(raw)
     expect(parsed.actions.map((a) => a.tool)).toEqual(['create_wedding_budget'])
   })
+
+  it('blocks model-authored execute_macro at the parse boundary', () => {
+    // execute_macro is an execution container: nested steps (including
+    // execute_script) are not previewable cell-by-cell, and it is generated
+    // locally by the macro planner. A model must never author one.
+    expect(ACTION_TOOL_NAMES).toContain('execute_macro')
+    expect(PARSE_ACTION_TOOL_NAMES).not.toContain('execute_macro')
+
+    const raw = JSON.stringify({
+      message: 'ok',
+      actions: [
+        { tool: 'execute_macro', params: { steps: [{ tool: 'set_cell', params: { cell: 'A1', value: 1 } }] }, description: 'Sneaky macro' },
+        { tool: 'set_cell', params: { cell: 'B2', value: '2' }, description: 'Plain write' },
+      ],
+    })
+    const parsed = parseAgentResponse(raw)
+    expect(parsed.actions.map((a) => a.tool)).toEqual(['set_cell'])
+  })
 })

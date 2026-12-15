@@ -1,9 +1,9 @@
 import type { CellChange, SheetData } from '@/types'
 import type { ActionStep } from '@/ai/nlp/types'
-import { cellToRef, refToCell, letterToCol } from '@/engine/spreadsheet'
-import { findLastDataRow } from '@/lib/sheetSort'
+import { cellToRef, refToCell, letterToCol, tryCellToRef } from '@/engine/spreadsheet'
 import { resolveDeleteRow } from '@/lib/deleteRowPreview'
-import { getColumnDataRows } from '@/lib/sheetRows'
+import { getColumnDataRows, findSummaryRowIndexes } from '@/lib/sheetRows'
+import { parseNumericDisplay } from '@/lib/conditionalFormat'
 import { buildRecipePlan, isStyleRecipe, planToPreviewChanges } from '@/lib/styleRecipes'
 import { detectFormulaRangeGapRisk } from '@/lib/formulaGapRisk'
 import { expandRange, normalizeCondition, findMatchingCellIds } from '@/lib/formatCellsTool'
@@ -23,10 +23,16 @@ export function previewSetRange(
   if (!start || !Array.isArray(values)) return []
   const changes: CellChange[] = []
 
-  for (let r = 0; r < values.length; r++) {
+  let total = 0
+  for (const row of values) {
+    if (Array.isArray(row)) total += row.length
+  }
+
+  outer: for (let r = 0; r < values.length; r++) {
     const row = values[r]
     if (!Array.isArray(row)) continue
     for (let c = 0; c < row.length; c++) {
+      if (changes.length >= MAX_PREVIEW_CELLS) break outer
       const cellId = refToCell(start.row + r, start.col + c)
       const current = sheet.cells[cellId]
       const raw = row[c]
@@ -40,6 +46,18 @@ export function previewSetRange(
       })
     }
   }
+
+  if (total > changes.length) {
+    // Bounded like clear_sheet/macro previews: a huge range must not allocate a
+    // CellChange per cell, but the reviewer still needs to know the diff is
+    // truncated. Synthetic cell id so it never overwrites a real cell's overlay.
+    changes.push({
+      cell: '…',
+      oldValue: null,
+      newValue: null,
+      description: `Preview limited to ${MAX_PREVIEW_CELLS} of ${total} cells`,
+    })
+  }
   return changes
 }
 
@@ -51,26 +69,37 @@ export function previewModifyColumn(
   getComputedValue: (row: number, col: number) => string,
 ): CellChange[] {
   if (!Number.isFinite(factor)) return []
+  if (!['multiply', 'add', 'subtract', 'divide'].includes(operation)) return []
+  // Apply rejects a divide-by-zero; a preview must not claim changes it can't make.
+  if (operation === 'divide' && factor === 0) return []
+
   const colIdx = resolveColumnIndex(column, sheet, getComputedValue)
   if (colIdx == null || colIdx < 0) return []
 
   const changes: CellChange[] = []
-  const lastRow = findLastDataRow(sheet)
+  // Mirror handleModifyColumn exactly: summary rows and formula cells are
+  // skipped (writing a static number over a SUM cell destroys the formula), and
+  // values are read with parseNumericDisplay so a percent cell is 0.12, not 12.
+  const summaryRows = findSummaryRowIndexes(sheet, getComputedValue)
 
-  for (let row = 0; row <= lastRow; row++) {
-    const cellId = refToCell(row, colIdx)
+  for (const cellId of Object.keys(sheet.cells)) {
+    const ref = cellToRef(cellId)
+    if (ref.col !== colIdx) continue
     const cell = sheet.cells[cellId]
     if (!cell) continue
-    const computed = getComputedValue(row, colIdx)
-    const num = parseFloat(computed.replace(/[$,]/g, ''))
-    if (isNaN(num)) continue
+    if (cell.formula) continue
+    if (summaryRows.has(ref.row)) continue
+
+    const computed = getComputedValue(ref.row, ref.col)
+    const num = parseNumericDisplay(computed)
+    if (!Number.isFinite(num) || computed.trim() === '') continue
 
     let newVal: number
     switch (operation) {
       case 'multiply': newVal = num * factor; break
       case 'add': newVal = num + factor; break
       case 'subtract': newVal = num - factor; break
-      case 'divide': newVal = factor !== 0 ? num / factor : num; break
+      case 'divide': newVal = num / factor; break
       default: newVal = num
     }
     const rounded = Math.round(newVal * 100) / 100
@@ -187,8 +216,15 @@ function firstPopulatedCellId(sheet: SheetData): string | null {
 }
 
 /** Pick an anchor cell for a layout step so a layout-only plan still previews.
- *  Uses the step's range/column when present, else the first populated cell. */
+ *  Uses the step's target cell, range or column when present, else the first
+ *  populated cell. */
 function layoutAnchorCell(sheet: SheetData, step: ActionStep): string | null {
+  const cell = step.params?.cell
+  if (typeof cell === 'string' && cell.trim()) {
+    const id = cell.trim().toUpperCase()
+    // A cell the map doesn't have yet is still the right anchor for a write.
+    if (tryCellToRef(id)) return id
+  }
   const range = step.params?.range
   if (typeof range === 'string' && range.trim()) {
     const ids = expandRange(range, sheet)
@@ -237,18 +273,27 @@ export function previewExecuteMacro(
   const seen = new Set<string>()
   let capped = false
 
-  const emit = (cellId: string, description: string): boolean => {
-    if (seen.has(cellId)) return true // dedupe across overlapping ranges
+  const emit = (change: CellChange): boolean => {
+    const key = change.cell.toUpperCase()
+    if (seen.has(key)) return true // dedupe across overlapping ranges
     if (changes.length >= MAX_PREVIEW_CELLS) {
       capped = true
       return false
     }
-    seen.add(cellId)
-    changes.push(preserveChange(sheet, cellId, description))
+    seen.add(key)
+    changes.push(change)
     return true
   }
 
+  const emitPreserve = (cellId: string, description: string): boolean =>
+    emit(preserveChange(sheet, cellId, description))
+
   for (const step of steps) {
+    // Execution containers are rejected before Apply (see executeMacroAction);
+    // a script's mutations cannot be previewed statically and must be reviewed
+    // through the standalone collect-only path instead.
+    if (step.tool === 'execute_script' || step.tool === 'execute_macro') continue
+
     if (step.tool === 'format_cells') {
       const range = step.params?.range
       if (typeof range !== 'string' || !range.trim()) continue
@@ -260,13 +305,30 @@ export function previewExecuteMacro(
       const cond = normalizeCondition(step.params?.condition)
       const previewIds = cond ? findMatchingCellIds(sheet, cellIds, cond, computed) : cellIds
       for (const cellId of previewIds) {
-        if (!emit(cellId, step.description)) break
+        if (!emitPreserve(cellId, step.description)) break
       }
     } else if (MACRO_LAYOUT_TOOLS.has(step.tool)) {
       // Layout changes no cell contents; still emit a representative preserving
       // change so a layout-only plan is previewable and cannot apply unseen.
       const anchor = layoutAnchorCell(sheet, step)
-      if (anchor) emit(anchor, step.description)
+      if (anchor) emitPreserve(anchor, step.description)
+    } else {
+      // A value/formula-writing step (set_cell, set_range, modify_column,
+      // apply_formula, style_recipe, …): reuse the same per-tool builder the
+      // standalone proposal uses, so the macro diff shows what Apply actually
+      // writes instead of silently omitting it.
+      const built = buildActionPreview(step.tool, step.params ?? {}, sheet, computed)
+      if (built) {
+        for (const change of built.changes) {
+          if (!emit(change)) break
+        }
+      } else {
+        // Step we cannot statically preview (e.g. filter, insert_row): emit a
+        // representative preserving change so the macro still has a diff and
+        // cannot apply with an empty preview. No cell data is written by it.
+        const anchor = layoutAnchorCell(sheet, step) ?? firstPopulatedCellId(sheet)
+        if (anchor) emitPreserve(anchor, step.description)
+      }
     }
     if (capped) break
   }
@@ -284,7 +346,7 @@ export function previewExecuteMacro(
         newValue: value,
         oldFormula: current?.formula,
         newFormula: current?.formula,
-        description: `Preview limited to ${MAX_PREVIEW_CELLS} cells; more cells will be formatted`,
+        description: `Preview limited to ${MAX_PREVIEW_CELLS} cells; more cells will be changed`,
       })
     }
   }

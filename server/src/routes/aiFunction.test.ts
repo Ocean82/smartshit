@@ -119,6 +119,24 @@ describe('/api/ai-function — usage metering', () => {
     expect(usedToday).toBe(0)
   })
 
+  it('redacts provider secrets in the failure log', async () => {
+    callProvider.mockRejectedValue(new Error('401 Incorrect API key sk-proj-abcdef1234567890'))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const res = await call()
+      expect(res.status).toBe(502)
+      // The client already gets a generic message; the server log must not
+      // persist the provider's echo of the key either.
+      const logged = [...errorSpy.mock.calls, ...warnSpy.mock.calls].flat().join(' ')
+      expect(logged).toContain('[redacted]')
+      expect(logged).not.toContain('sk-proj-abcdef1234567890')
+    } finally {
+      errorSpy.mockRestore()
+      warnSpy.mockRestore()
+    }
+  })
+
   it('does not meter Pro users', async () => {
     mockIsPro = true
     usedToday = 100

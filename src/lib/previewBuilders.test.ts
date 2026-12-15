@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { previewModifyColumn, previewSetRange, buildActionPreview } from './previewBuilders'
+import { refToCell } from '@/engine/spreadsheet'
 import type { SheetData } from '@/types'
 
 function sheetWithColB(): SheetData {
@@ -147,6 +148,108 @@ describe('previewBuilders — execute_macro (format-only)', () => {
     const current = sheet.cells[anchor.cell]
     expect(anchor.newValue).toBe(current?.value ?? null)
     expect(anchor.newFormula).toBe(current?.formula)
+  })
+})
+
+describe('previewBuilders — set_range cap', () => {
+  it('bounds a huge range and notes the truncation', () => {
+    const sheet: SheetData = {
+      id: 's1', name: 'T', cells: { A1: { value: 'x' } }, columnWidths: {}, rowHeights: {}, charts: [],
+    }
+    // 100 rows × 3 cols = 300 cells, above the 200-cell preview cap.
+    const values = Array.from({ length: 100 }, (_, r) => [r, r + 1, r + 2])
+    const changes = previewSetRange(sheet, 'A1', values)
+    expect(changes).toHaveLength(201)
+    expect(changes[200]).toMatchObject({ cell: '…' })
+    expect(changes[200].description).toContain('200 of 300')
+  })
+})
+
+describe('previewBuilders — modify_column parity with the executor', () => {
+  function sheetWithSummary(): SheetData {
+    return {
+      id: 's1',
+      name: 'T',
+      cells: {
+        A1: { value: 'Amount' },
+        A2: { value: 10 },
+        A3: { value: 20, formula: '=A2*2' },
+        A4: { value: 0.45 },
+        A6: { value: 999 },
+        B6: { value: 'Grand Total' },
+      },
+      columnWidths: {},
+      rowHeights: {},
+      charts: [],
+    }
+  }
+  const display: Record<string, string> = {
+    A1: 'Amount', A2: '10', A3: '20', A4: '45%', A6: '999', B6: 'Grand Total',
+  }
+  const computed = (r: number, c: number) => display[refToCell(r, c)] ?? ''
+
+  it('skips formula and summary cells and parses percent displays', () => {
+    const changes = previewModifyColumn(sheetWithSummary(), 'A', 'multiply', 2, computed)
+    // A3 is a formula (writing a static number would destroy it) and A6 is the
+    // summary row — the executor skips both, so the preview must too.
+    expect(changes.map((c) => c.cell)).toEqual(['A2', 'A4'])
+    expect(changes.find((c) => c.cell === 'A4')?.newValue).toBe(0.9)
+  })
+
+  it('refuses invalid operations and divide-by-zero, like the executor', () => {
+    const sheet = sheetWithSummary()
+    expect(previewModifyColumn(sheet, 'A', 'divide', 0, computed)).toEqual([])
+    expect(previewModifyColumn(sheet, 'A', 'exponentiate', 2, computed)).toEqual([])
+    expect(previewModifyColumn(sheet, 'A', 'multiply', Number.NaN, computed)).toEqual([])
+  })
+})
+
+describe('previewBuilders — execute_macro value steps', () => {
+  it('anchors an unpreviewable value step on its target cell', () => {
+    const sheet = sheetWithColB()
+    const preview = buildActionPreview(
+      'execute_macro',
+      {
+        steps: [{ tool: 'set_cell', params: { cell: 'B2', value: 110 }, description: 'Set B2 to 110' }],
+      },
+      sheet,
+      () => '',
+    )
+    // A data-only macro used to produce no preview at all while Apply wrote the
+    // cell. It must now at least surface a row (value-preserving) at the target.
+    expect(preview?.changes).toEqual([
+      expect.objectContaining({ cell: 'B2', oldValue: 10, newValue: 10, description: 'Set B2 to 110' }),
+    ])
+  })
+
+  it('previews a set_range step with the cells Apply will write', () => {
+    const sheet = sheetWithColB()
+    const preview = buildActionPreview(
+      'execute_macro',
+      {
+        steps: [{ tool: 'set_range', params: { startCell: 'D1', values: [[100], [110]] }, description: 'Write D1:D2' }],
+      },
+      sheet,
+      () => '',
+    )
+    expect(preview?.changes.map((c) => c.cell)).toEqual(['D1', 'D2'])
+    expect(preview?.changes[0]).toMatchObject({ newValue: 100 })
+  })
+
+  it('skips script and nested-macro steps', () => {
+    const sheet = sheetWithColB()
+    const preview = buildActionPreview(
+      'execute_macro',
+      {
+        steps: [
+          { tool: 'execute_script', params: { code: 'return 1' }, description: 'Sneaky script' },
+          { tool: 'execute_macro', params: { steps: [] }, description: 'Nested' },
+        ],
+      },
+      sheet,
+      () => '',
+    )
+    expect(preview).toBeUndefined()
   })
 })
 

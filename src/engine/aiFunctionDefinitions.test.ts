@@ -112,4 +112,35 @@ describe('AI.* transport gate (T3)', () => {
     expect(fetchSpy).toHaveBeenCalled()
     expect(results).toContain('FROM_SERVER')
   })
+
+  it('omits byok from the body when no usable key is configured', async () => {
+    setAuthStatus('signed-in')
+    const byokRead = vi.spyOn(userApiKey, 'getByokPayload').mockReturnValue(null)
+    const { registry } = setup()
+    registry.execute('AI.CATEGORIZE', 'A1', ['Starbucks coffee'], 's1')
+    await flush()
+    const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit]
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>
+    // The server schema is `.optional()`: `null` is rejected with a 400.
+    expect('byok' in body).toBe(false)
+    byokRead.mockRestore()
+  })
+
+  it('sends the byok payload when a usable key is configured', async () => {
+    setAuthStatus('signed-in')
+    const payload = {
+      provider: 'groq',
+      apiKey: 'gsk_test',
+      model: 'openai/gpt-oss-20b',
+      baseUrl: 'https://api.groq.com/openai/v1',
+    }
+    const byokRead = vi.spyOn(userApiKey, 'getByokPayload').mockReturnValue(payload)
+    const { registry } = setup()
+    registry.execute('AI.CATEGORIZE', 'A1', ['Starbucks coffee'], 's1')
+    await flush()
+    const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit]
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>
+    expect(body.byok).toEqual(payload)
+    byokRead.mockRestore()
+  })
 })

@@ -51,6 +51,17 @@ export function sanitizeActionParams(params: unknown): Record<string, unknown> {
   const clean: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(source)) {
     if (MODEL_UNTRUSTED_KEY_SET.has(key)) continue
+    // `execute_macro` carries nested tool calls. Sanitise each step's params too,
+    // so a model cannot hide `preview`/`confirmGaps`/`approval` inside a step
+    // that the top-level pass never inspects.
+    if (key === 'steps' && Array.isArray(value)) {
+      clean.steps = value.map((step) => {
+        if (!step || typeof step !== 'object' || Array.isArray(step)) return step
+        const record = step as Record<string, unknown>
+        return { ...record, params: sanitizeActionParams(record.params) }
+      })
+      continue
+    }
     clean[key] = value
   }
   return clean

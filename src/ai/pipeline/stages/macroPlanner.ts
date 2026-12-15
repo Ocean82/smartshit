@@ -69,6 +69,12 @@ export function createMacroPlannerStage(): PipelineStage {
         if (!parsed.understood || parsed.calls.length === 0) {
           return null
         }
+        // A script cannot be previewed cell-by-cell inside a single macro diff,
+        // and a nested macro would recurse the container. Defer to the normal
+        // path, where `execute_script` gets its collect-only review before Apply.
+        if (parsed.calls.some((c) => c.tool === 'execute_script' || c.tool === 'execute_macro')) {
+          return null
+        }
         steps.push(...callsToSteps(parsed.calls))
       }
 

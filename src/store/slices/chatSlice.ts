@@ -94,6 +94,11 @@ export interface ChatStoreAccess extends ChatState {
   undo: () => void
   /** Undo history; the chat slice reads only the top entry's id to guard the Undo toast. */
   undoStack: ReadonlyArray<{ id: string }>
+  /**
+   * Redo history. `pushHistory` clears it when an action starts; a failed Apply
+   * restores the pre-action stack because nothing was actually changed.
+   */
+  redoStack: ReadonlyArray<{ id: string }>
   applyAction: (actionId: string) => void
   importWorkbook: (workbook: WorkbookData, meta?: { fileName?: string; warnings?: string[]; asNewFile?: boolean }) => void
   setCellValue: (cellId: string, value: string | number | boolean | null, formula?: string) => void
@@ -564,11 +569,36 @@ export function createChatActions(
         // before/after diff) and their own rollback, so they must not also go
         // through pushHistory()'s microtask diff.
         const ownsHistory = action.prepared?.kind === 'script' || action.tool === 'execute_macro'
+
+        // A failed Apply must not leave a phantom undo entry behind: pushHistory
+        // snapshots BEFORE the mutation, so a failure means the entry describes
+        // no change (and its label claims changes that never happened). Capture
+        // the entry id and the pre-clear redo stack so failure can undo both.
+        let pushedHistoryId: string | null = null
+        let redoBefore: ReadonlyArray<{ id: string }> | null = null
         if (!ownsHistory) {
+          // The proposal's description already carries "(about N changes)" from
+          // the preview builder; strip it so the history label does not read
+          // "… (about 1 changes) (~1 changes)".
+          const baseDescription = action.description.replace(/\s*\(about \d+ changes\)$/, '')
           const historyLabel = estimatedChanges > 0
-            ? `AI Action: ${action.description} (~${estimatedChanges} changes)`
-            : `AI Action: ${action.description}`
+            ? `AI Action: ${baseDescription} (~${estimatedChanges} changes)`
+            : `AI Action: ${baseDescription}`
+          redoBefore = get().redoStack
           get().pushHistory(historyLabel)
+          pushedHistoryId = get().undoStack.at(-1)?.id ?? null
+        }
+
+        const rollbackHistory = () => {
+          if (!pushedHistoryId) return
+          set((s) => {
+            // The entry describes no change (its push snapshotted before the
+            // failed mutation), so drop it wherever it sits.
+            s.undoStack = s.undoStack.filter((e) => e.id !== pushedHistoryId)
+            // Only restore if nothing has populated the redo stack since (an
+            // Undo during the in-flight Apply owns the newer history).
+            if (redoBefore && s.redoStack.length === 0) s.redoStack = redoBefore
+          })
         }
 
         const finishAction = (result: ExecutionResult) => {
@@ -576,7 +606,10 @@ export function createChatActions(
           // A Reject that landed mid-flight wins: the badge must not flip back
           // to Applied when the work it cancelled completes anyway.
           if (storedStatus(actionId) === 'rejected') {
-            if (!result.success) pushAssistant(`⚠️ ${result.message}`)
+            if (!result.success) {
+              rollbackHistory()
+              pushAssistant(`⚠️ ${result.message}`)
+            }
             return
           }
           markActionStatus(actionId, result.success ? 'applied' : 'failed')
@@ -601,6 +634,7 @@ export function createChatActions(
               },
             })
           } else {
+            rollbackHistory()
             pushAssistant(`⚠️ ${result.message}`)
           }
         }

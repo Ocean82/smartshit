@@ -729,10 +729,23 @@ export function isReadProbeTool(tool: string): boolean {
 }
 
 /**
+ * Tools a model may NEVER author in structured output.
+ *
+ * `execute_macro` is an execution *container*: its nested `steps` are themselves
+ * tool calls, and a nested `execute_script` runs arbitrary sandboxed code that
+ * `previewExecuteMacro` cannot show cell-by-cell. It is generated locally by the
+ * macro planner / makeover (and is hidden from the prompt), so model-authored
+ * macros are always dropped rather than applied behind a partial preview.
+ */
+export const MODEL_UNSAFE_CONTAINER_TOOLS: readonly string[] = ['execute_macro']
+
+/**
  * Server parse allowlist: Apply tools plus read probes (probes never reach Apply UI).
+ * Hidden execution containers are excluded so a model cannot smuggle a nested
+ * script or a data write inside an `execute_macro` proposal.
  */
 export const PARSE_ACTION_TOOL_NAMES: string[] = [
-  ...ACTION_TOOL_NAMES,
+  ...ACTION_TOOL_NAMES.filter((t) => !MODEL_UNSAFE_CONTAINER_TOOLS.includes(t)),
   ...READ_PROBE_TOOL_NAMES,
 ]
 

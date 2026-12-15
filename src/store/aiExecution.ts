@@ -594,6 +594,17 @@ export async function executeMacroAction(
     return { success: false, message: 'execute_macro requires a non-empty steps array', modified: 0 };
   }
 
+  // Defence in depth: a macro must never carry a step whose side effects were
+  // not shown in the macro preview. Scripts require their own collect-only
+  // review; a nested macro would bypass that gate entirely.
+  if (steps.some((s) => s.tool === 'execute_script' || s.tool === 'execute_macro')) {
+    return {
+      success: false,
+      message: 'Script steps must be reviewed individually before they can run.',
+      modified: 0,
+    };
+  }
+
   const label = action.description || `Macro: ${steps.length} steps`;
   // FEAT-002 #3: capture the sheet active at Apply time BEFORE any step runs,
   // so every step formats that sheet even if the user switches tabs mid-run.

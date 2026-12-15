@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/react'
 import { useState, useCallback, useEffect, useRef } from 'react'
-import { loadUserApiKey } from '@/lib/userApiKey'
+import { getByokPayload } from '@/lib/userApiKey'
 import { useAuthStatus } from '@/lib/serverAccess'
 import { anonymousUsageState, computeIsPro, runPlanRequest, shouldFetchPlan } from './usageLogic'
 import { FREE_DAILY_LIMIT } from '../../shared/config'
@@ -155,8 +155,10 @@ function useTrackedUsage() {
   const attemptsRef = useRef(0)
   const [retryTick, setRetryTick] = useState(0)
 
-  // BYOK users bypass limits — they're paying for their own tokens
-  const hasByok = Boolean(loadUserApiKey()?.apiKey)
+  // BYOK users bypass limits — they're paying for their own tokens.
+  // Use the same usability check as the request path: a saved-but-broken config
+  // (e.g. custom provider with no HTTPS URL) does not actually bypass anything.
+  const hasByok = Boolean(getByokPayload())
 
   // Re-read storage when the account changes (login/logout/switch) so one user's
   // count never shows under another, and reconcile when the server reports the

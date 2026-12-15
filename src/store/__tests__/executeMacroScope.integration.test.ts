@@ -139,3 +139,39 @@ describe('executeMacroAction — target-sheet scope (FEAT-002)', () => {
     expect(useStore.getState().undoStack).toHaveLength(0)
   })
 })
+
+describe('executeMacroAction — unsafe steps', () => {
+  beforeEach(() => resetStore())
+
+  it('rejects a macro carrying an execute_script step without applying anything', async () => {
+    const action = makeMacroAction([
+      { tool: 'format_cells', params: { range: 'A1', bold: true }, description: 'bold A1' },
+      { tool: 'execute_script', params: { code: 'return 1' }, description: 'script' },
+    ])
+    const result = await executeMacroAction(action, get, set)
+
+    expect(result.success).toBe(false)
+    expect(result.message).toMatch(/reviewed individually/i)
+    // The earlier format step must not have run: the whole macro is refused.
+    expect(sheet(useStore.getState().activeSheetId).cells['A1']?.format?.bold).toBeUndefined()
+    expect(useStore.getState().undoStack).toHaveLength(0)
+  })
+
+  it('rejects a nested execute_macro step', async () => {
+    const action = makeMacroAction([
+      { tool: 'execute_macro', params: { steps: [] }, description: 'nested' },
+    ])
+    const result = await executeMacroAction(action, get, set)
+
+    expect(result.success).toBe(false)
+    expect(result.message).toMatch(/reviewed individually/i)
+    expect(useStore.getState().undoStack).toHaveLength(0)
+  })
+
+  it('rejects an empty steps array', async () => {
+    const action = makeMacroAction([])
+    const result = await executeMacroAction(action, get, set)
+    expect(result.success).toBe(false)
+    expect(useStore.getState().undoStack).toHaveLength(0)
+  })
+})

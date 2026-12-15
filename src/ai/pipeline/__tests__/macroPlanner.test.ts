@@ -99,4 +99,40 @@ describe('createMacroPlannerStage', () => {
     const result = await stage.process(makeContext('sort by amount then do something weird'))
     expect(result).toBeNull()
   })
+
+  it('passes through when a clause parses to execute_script', async () => {
+    // A script's writes cannot be previewed cell-by-cell inside the macro diff;
+    // it needs its own collect-only review before Apply.
+    vi.mocked(segmentClauses).mockReturnValue(['bold the headers', 'run this script'])
+    vi.mocked(parseMessage)
+      .mockReturnValueOnce({
+        understood: true,
+        calls: [{ tool: 'format_cells', params: { bold: true }, description: 'Bold headers' }],
+      })
+      .mockReturnValueOnce({
+        understood: true,
+        calls: [{ tool: 'execute_script', params: { code: 'return 1' }, description: 'Script' }],
+      })
+
+    const stage = createMacroPlannerStage()
+    const result = await stage.process(makeContext('bold the headers then run a script'))
+    expect(result).toBeNull()
+  })
+
+  it('passes through when a clause parses to a nested execute_macro', async () => {
+    vi.mocked(segmentClauses).mockReturnValue(['bold the headers', 'run the macro'])
+    vi.mocked(parseMessage)
+      .mockReturnValueOnce({
+        understood: true,
+        calls: [{ tool: 'format_cells', params: { bold: true }, description: 'Bold headers' }],
+      })
+      .mockReturnValueOnce({
+        understood: true,
+        calls: [{ tool: 'execute_macro', params: { steps: [] }, description: 'Macro' }],
+      })
+
+    const stage = createMacroPlannerStage()
+    const result = await stage.process(makeContext('bold the headers then run the macro'))
+    expect(result).toBeNull()
+  })
 })

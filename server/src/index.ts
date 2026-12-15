@@ -11,6 +11,7 @@ import {
   captureError,
   flushErrorReporting,
   isErrorReportingEnabled,
+  redactSecrets,
 } from './errorReporting.js'
 import { createOnnxRouter } from './api/onnx-infer.js'
 import { SessionPool } from './onnx/sessionPool.js'
@@ -501,7 +502,7 @@ async function callServerProviders(
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       providerErrors.push(`${provider}: ${msg}`)
-      console.warn(`[llm] provider ${provider} failed:`, msg)
+      console.warn(`[llm] provider ${provider} failed:`, redactSecrets(msg))
       recordFailure(provider)
 
       if (provider === 'groq') {
@@ -611,7 +612,7 @@ async function runLlmChat(params: {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       providerErrors.push(`byok(${body.byok!.provider}): ${msg}`)
-      console.warn(`[llm] BYOK provider failed:`, msg)
+      console.warn(`[llm] BYOK provider failed:`, redactSecrets(msg))
     }
   }
 
@@ -645,7 +646,8 @@ async function runLlmChat(params: {
   // ─── Phase 3: All providers failed — return fallback ───────────────────────
   if (allProvidersFailed(byokSucceeded, usedProvider)) {
     if (providerErrors.length) {
-      console.warn('[llm] all providers failed:', providerErrors.join(' | '))
+      // Provider error text can echo a (masked) key or a key= URL.
+      console.warn('[llm] all providers failed:', redactSecrets(providerErrors.join(' | ')))
     }
     return {
       message: intent.message || (hasDeterministicFallback(body.context)
@@ -987,7 +989,7 @@ app.post('/api/chat/stream', requireAuth, chatRateLimiter, validateBody(chatStre
     if (!isPro) await releaseUsage(userId)
 
     if (!res.writableEnded) {
-      const message = err instanceof Error ? err.message : 'Unknown error'
+      const message = redactSecrets(err instanceof Error ? err.message : 'Unknown error')
       sendSseComplete(res, {
         message: `${intent.message || 'Something went wrong.'}\n\n(${message})`,
         actions: llmOnly ? [] : intent.actions,
@@ -1098,7 +1100,7 @@ app.post('/api/chat', requireAuth, chatRateLimiter, validateBody(chatBodySchema)
     // The reserve at the gate billed nothing on a failed turn — undo it.
     if (!isPro) await releaseUsage(userId)
 
-    const message = err instanceof Error ? err.message : 'Unknown error'
+    const message = redactSecrets(err instanceof Error ? err.message : 'Unknown error')
     res.json({
       message: `${intent.message || 'Something went wrong.'}\n\n(${message})`,
       actions: llmOnly ? [] : intent.actions,

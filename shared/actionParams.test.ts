@@ -58,6 +58,24 @@ describe('sanitizeActionParams', () => {
     sanitizeActionParams(params)
     expect(params.previewChanges).toEqual([])
   })
+
+  it('sanitises nested execute_macro step params', () => {
+    const clean = sanitizeActionParams({
+      steps: [
+        {
+          tool: 'execute_script',
+          params: { code: 'return 1', preview: { changes: [] }, confirmGaps: true, approval: true },
+        },
+        { tool: 'set_cell', params: { cell: 'A1', value: 1 } },
+      ],
+    })
+    expect(clean).toEqual({
+      steps: [
+        { tool: 'execute_script', params: { code: 'return 1' } },
+        { tool: 'set_cell', params: { cell: 'A1', value: 1 } },
+      ],
+    })
+  })
 })
 
 describe('isModelUntrustedParamKey', () => {

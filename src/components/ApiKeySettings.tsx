@@ -7,6 +7,7 @@ import {
   clearUserApiKey,
   getAllProviders,
   getProviderDefaults,
+  getByokConfigError,
   type ByokProvider,
   type UserApiKeyConfig,
 } from '@/lib/userApiKey'
@@ -36,15 +37,18 @@ export function ApiKeySettings() {
   }
 
   function handleSave() {
-    if (!apiKey.trim()) return
-    const newConfig: UserApiKeyConfig = {
+    const draft: UserApiKeyConfig = {
       provider,
       apiKey: apiKey.trim(),
       model: model.trim() || undefined,
       baseUrl: baseUrl.trim() || undefined,
     }
-    saveUserApiKey(newConfig)
-    setConfig(newConfig)
+    // Never persist a config the request path would refuse to send; it would
+    // leave the panel claiming "Using your key" while every call silently fell
+    // back to the server-funded model.
+    if (getByokConfigError(draft)) return
+    saveUserApiKey(draft)
+    setConfig(draft)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -59,6 +63,16 @@ export function ApiKeySettings() {
   }
 
   const hasKey = Boolean(config?.apiKey)
+
+  // Live validation of the form against the server's BYOK requirements. Empty
+  // key is handled by the disabled button (not an error message yet).
+  const draftConfig: UserApiKeyConfig = {
+    provider,
+    apiKey: apiKey.trim(),
+    model: model.trim() || undefined,
+    baseUrl: baseUrl.trim() || undefined,
+  }
+  const configError = apiKey.trim() ? getByokConfigError(draftConfig) : null
 
   return (
     <div className="border-t border-gray-100">
@@ -126,11 +140,14 @@ export function ApiKeySettings() {
           )}
 
           {/* Actions */}
+          {configError && (
+            <p className="text-[10px] text-red-600 leading-tight" role="alert">{configError}</p>
+          )}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleSave}
-              disabled={!apiKey.trim()}
+              disabled={!apiKey.trim() || Boolean(configError)}
               className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               {saved ? <Check size={11} /> : <Key size={11} />}

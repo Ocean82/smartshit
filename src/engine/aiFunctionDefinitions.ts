@@ -158,7 +158,10 @@ async function callAIFunctionDirect(
   const res = await fetch(`${API_BASE}/api/ai-function`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ function: functionName, args, byok }),
+    // Omit `byok` entirely when unset: the server schema is `.optional()`, which
+    // accepts `undefined` but rejects `null` (400), which would silently force
+    // every single call onto the local fallback.
+    body: JSON.stringify({ function: functionName, args, ...(byok ? { byok } : {}) }),
     signal: AbortSignal.timeout(30_000),
   })
 
