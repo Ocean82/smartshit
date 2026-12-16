@@ -126,6 +126,17 @@ export function getColumnDataRows(
   return { firstRow, lastRow, excludedRows: summaryRows }
 }
 
+/**
+ * First row after the column's data that is not a summary row. Appending a
+ * total formula below the data must skip an existing "Total" row instead of
+ * overwriting it.
+ */
+export function getNextDataRow(bounds: ColumnDataBounds): number {
+  let row = bounds.lastRow + 1
+  while (bounds.excludedRows.has(row)) row += 1
+  return row
+}
+
 /** Check if row 0 looks like a header for the given column (non-numeric text). */
 function isHeaderRow(sheet: SheetData, colIdx: number): boolean {
   const cellId = refToCell(0, colIdx)

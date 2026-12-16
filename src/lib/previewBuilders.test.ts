@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { previewModifyColumn, previewSetRange, buildActionPreview } from './previewBuilders'
+import { previewApplyFormula, previewModifyColumn, previewSetRange, buildActionPreview } from './previewBuilders'
 import { refToCell } from '@/engine/spreadsheet'
 import type { SheetData } from '@/types'
 
@@ -81,6 +81,35 @@ describe('previewBuilders', () => {
         cell: 'B4',
         newFormula: '=SUM(B2:B3)',
       }),
+    ])
+  })
+
+  it('previewApplyFormula skips an existing Total row when targeting a bare column', () => {
+    const sheet: SheetData = {
+      id: 's1',
+      name: 'T',
+      cells: {
+        A1: { value: 'Amount' },
+        A2: { value: 10 },
+        A3: { value: 20 },
+        A4: { value: 30 },
+        A5: { value: 'Total' },
+        B5: { value: null, formula: '=SUM(A2:A4)' },
+      },
+      columnWidths: {},
+      rowHeights: {},
+      charts: [],
+    }
+    const changes = previewApplyFormula(
+      sheet,
+      { column: 'A', formula: 'SUM' },
+      (r, c) => {
+        const cell = sheet.cells[refToCell(r, c)]
+        return cell?.value == null ? '' : String(cell.value)
+      },
+    )
+    expect(changes).toEqual([
+      expect.objectContaining({ cell: 'A6', newFormula: '=SUM(A2:A4)' }),
     ])
   })
 })

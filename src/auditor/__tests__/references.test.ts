@@ -89,9 +89,10 @@ describe('auditor reference extraction', () => {
     expect(getErrorType('#CALC!')).toBe('#CALC!')
   })
 
-  it('extractRangeRefs skips other-sheet, absolute, and quoted ranges', () => {
+  it('extractRangeRefs keeps relative and absolute ranges, skipping other-sheet and quoted ones', () => {
     expect(extractRangeRefs('SUM(A1:A5)+SUM(Other!B1:B5)+SUM($C$1:$C$5)&"D1:D5"')).toEqual([
       { range: 'A1:A5', start: 'A1', end: 'A5' },
+      { range: '$C$1:$C$5', start: 'C1', end: 'C5' },
     ])
   })
 })

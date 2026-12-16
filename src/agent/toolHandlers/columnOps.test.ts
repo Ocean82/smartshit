@@ -66,6 +66,26 @@ describe('detectFormulaRangeGapRisk', () => {
   })
 })
 
+describe('handleApplyFormula summary-row safety', () => {
+  it('never overwrites an existing Total row when applying to a bare column', () => {
+    const sheet = createEmptySheet('S')
+    sheet.cells = {
+      A1: { value: 'Amount' },
+      A2: { value: 10 },
+      A3: { value: 20 },
+      A4: { value: 30 },
+      A5: { value: 'Total' },
+      B5: { value: null, formula: '=SUM(A2:A4)' },
+    }
+    const ctx = makeCtx(sheet)
+    const result = handleApplyFormula({ column: 'A', formula: 'SUM' }, ctx, sheet)
+    expect(result.success).toBe(true)
+    expect(sheet.cells.A5?.value).toBe('Total')
+    expect(sheet.cells.A5?.formula).toBeUndefined()
+    expect(sheet.cells.A6?.formula).toBe('=SUM(A2:A4)')
+  })
+})
+
 describe('handleApplyFormula range-gap safety', () => {
   it('blocks gap-risk formulas unless confirmGaps is set', () => {
     const sheet = createEmptySheet('S')

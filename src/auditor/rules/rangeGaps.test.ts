@@ -44,6 +44,16 @@ describe('range-gaps rule', () => {
     expect(findingsOf(cells, RULE)).toEqual([])
   })
 
+  it('does not flag contiguous multi-area ranges as excluding each other', () => {
+    const cells = { ...fill('A', 1, 6, (r) => r), C1: { value: null, formula: '=SUM(A1:A3,A4:A6)' } }
+    expect(findingsOf(cells, RULE)).toEqual([])
+  })
+
+  it('does not flag multi-area ranges spanning one empty row', () => {
+    const cells = { ...data(1, 3), ...fill('A', 5, 7, (r) => r), C1: { value: null, formula: '=SUM(A1:A3,A5:A7)' } }
+    expect(findingsOf(cells, RULE)).toEqual([])
+  })
+
   it('checks every edge of a two-dimensional range', () => {
     const cells: Record<string, { value: number | null; formula?: string }> = {}
     for (let r = 1; r <= 4; r++) for (const c of 'ABC') cells[`${c}${r}`] = { value: r }

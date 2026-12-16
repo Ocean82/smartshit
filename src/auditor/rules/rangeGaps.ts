@@ -7,8 +7,8 @@
  * - Neighbours that are numbers or item formulas count as data. Totals (other
  *   aggregates) and cells that read the formula cell do not.
  * - A single empty row or column between the range and the data is looked
- *   across, except when that data already belongs to another aggregate, which
- *   usually means a separate section.
+ *   across, except when that data already belongs to any aggregate range
+ *   (another formula or another area of the same formula).
  * - A year (1900 to 2100) above or left of the range is taken as a header, not data.
  * - Only a plain-number neighbour directly next to the range gets an automatic
  *   fix. Anything else (item formulas, data past a gap) is reported only.
@@ -66,8 +66,8 @@ export const rangeGapsRule: AuditRule = {
   run(ctx: AuditContext): AuditFinding[] {
     const findings: AuditFinding[] = []
 
-    // Every aggregate range on the sheet, to recognise data that another total already covers.
-    const aggregateRanges: Array<{ owner: string; bounds: Bounds }> = []
+    // Every aggregate range on the sheet, to recognise data a total already covers.
+    const aggregateRanges: Array<{ bounds: Bounds }> = []
     const perCell = new Map<string, Array<{ range: string; textStart: number; bounds: Bounds }>>()
     for (const cell of ctx.formulaCells) {
       if (!cell.formula || !AGGREGATE_PATTERN.test(cell.formula)) continue
@@ -80,14 +80,17 @@ export const rangeGapsRule: AuditRule = {
         const textStart = ref.textStart
         const bounds = { minRow: ref.startRow, maxRow: ref.endRow, minCol: ref.startCol, maxCol: ref.endCol }
         ranges.push({ range, textStart, bounds })
-        aggregateRanges.push({ owner: cell.cellId, bounds })
+        aggregateRanges.push({ bounds })
       }
       if (ranges.length > 0) perCell.set(cell.cellId, ranges)
     }
 
-    const coveredByOther = (owner: string, row: number, col: number) =>
+    // A neighbour inside any aggregate range is already covered. This includes
+    // another area of the same formula (e.g. SUM(A1:A3,A4:A6)), so contiguous
+    // multi-area ranges do not report each other's cells as excluded.
+    const coveredByAnyRange = (row: number, col: number) =>
       aggregateRanges.some((r) =>
-        r.owner !== owner && row >= r.bounds.minRow && row <= r.bounds.maxRow && col >= r.bounds.minCol && col <= r.bounds.maxCol)
+        row >= r.bounds.minRow && row <= r.bounds.maxRow && col >= r.bounds.minCol && col <= r.bounds.maxCol)
 
     /** Whether `neighbour` is data the formula cell should plausibly include. */
     const isData = (neighbour: CellInfo | null, formulaCell: CellInfo, side: Side): neighbour is CellInfo => {
@@ -114,7 +117,8 @@ export const rangeGapsRule: AuditRule = {
 
           let distance = 0
           let neighbours: CellInfo[] = []
-          if (nearCells.every((c) => isData(c, cell, side))) {
+          if (nearCells.every((c) => isData(c, cell, side)) &&
+            !near.some((p) => coveredByAnyRange(p.row, p.col))) {
             distance = 1
             neighbours = nearCells as CellInfo[]
           } else if (nearCells.every((c) => c === null)) {
@@ -122,7 +126,7 @@ export const rangeGapsRule: AuditRule = {
             const far = linePositions(side, bounds, 2)
             const farCells = far.map((p) => ctx.getCellAt(p.row, p.col))
             if (far.length > 0 && farCells.every((c) => isData(c, cell, side)) &&
-              !far.some((p) => coveredByOther(cell.cellId, p.row, p.col))) {
+              !far.some((p) => coveredByAnyRange(p.row, p.col))) {
               distance = 2
               neighbours = farCells as CellInfo[]
             }

@@ -214,15 +214,16 @@ function lowerBound(sorted: number[], target: number): number {
 }
 
 /**
- * Unqualified, relative range references (e.g., "A1:A10") from a formula.
- * Absolute and other-sheet ranges are skipped: range-gap fixes rewrite the
- * range text and checks look at the current sheet.
+ * Unqualified range references (e.g., "A1:A10" or "$A$1:$A$10") from a formula.
+ * Absolute anchors are stripped from `start`/`end` while `range` keeps the
+ * original text. Other-sheet and quoted ranges are skipped: range-gap fixes
+ * rewrite the range text and checks look at the current sheet.
  */
 export function extractRangeRefs(formula: string): Array<{ range: string; start: string; end: string }> {
   return extractFormulaRefs(formula)
-    .filter((ref) => ref.sheet === null && /^[A-Z]+\d+:[A-Z]+\d+$/i.test(ref.text))
+    .filter((ref) => ref.sheet === null && /^\$?[A-Z]+\$?\d+:\$?[A-Z]+\$?\d+$/i.test(ref.text))
     .map((ref) => {
-      const [start, end] = ref.text.toUpperCase().split(':')
+      const [start, end] = ref.text.replace(/\$/g, '').toUpperCase().split(':')
       return { range: ref.text, start, end }
     })
 }

@@ -2,7 +2,7 @@ import type { CellChange, SheetData } from '@/types'
 import type { ActionStep } from '@/ai/nlp/types'
 import { cellToRef, refToCell, letterToCol, tryCellToRef } from '@/engine/spreadsheet'
 import { resolveDeleteRow } from '@/lib/deleteRowPreview'
-import { getColumnDataRows, findSummaryRowIndexes } from '@/lib/sheetRows'
+import { getColumnDataRows, getNextDataRow, findSummaryRowIndexes } from '@/lib/sheetRows'
 import { parseNumericDisplay } from '@/lib/conditionalFormat'
 import { buildRecipePlan, isStyleRecipe, planToPreviewChanges } from '@/lib/styleRecipes'
 import { detectFormulaRangeGapRisk } from '@/lib/formulaGapRisk'
@@ -132,7 +132,7 @@ export function previewApplyFormula(
     const colIdx = letterToCol(target)
     const bounds = getColumnDataRows(sheet, colIdx, getComputedValue)
     if (!bounds) return []
-    cellId = refToCell(bounds.lastRow + 1, colIdx)
+    cellId = refToCell(getNextDataRow(bounds), colIdx)
     fullFormula = formula.includes('(')
       ? formula
       : `${formula}(${target}${bounds.firstRow + 1}:${target}${bounds.lastRow + 1})`

@@ -4,7 +4,7 @@
 import type { SheetData } from '@/types'
 import { refToCell, cellToRef, letterToCol } from '@/engine/spreadsheet'
 import { findHeaderRow } from '@/lib/sheetSort'
-import { getColumnDataRows, findSummaryRowIndexes } from '@/lib/sheetRows'
+import { getColumnDataRows, getNextDataRow, findSummaryRowIndexes } from '@/lib/sheetRows'
 import { parseNumericDisplay } from '@/lib/conditionalFormat'
 import { detectFormulaRangeGapRisk } from '@/lib/formulaGapRisk'
 import type { ToolHandler, BulkUpdates } from './types'
@@ -130,7 +130,7 @@ function applyFormulaToColumn(
     return { success: false, message: `Column ${colLetter} has no data to summarise`, modified: 0 }
   }
 
-  const targetRow = bounds.lastRow + 1
+  const targetRow = getNextDataRow(bounds)
   const cellId = refToCell(targetRow, colIdx)
   const fullFormula = formula.includes('(')
     ? formula
