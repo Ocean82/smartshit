@@ -12,28 +12,82 @@
     <meta name="application-name" content="smartsht" />
     <meta name="description" content="Your total skipped a row and nothing looked wrong. Drop in an Excel or Google Sheets file to catch skipped sums, typed-over formulas and #REF! errors. Free to start." />
     <meta name="author" content="smartsht" />
-    <meta name="robots" content="noindex, nofollow" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
 
     <!-- Open Graph -->
-    <meta property="og:title" content="smartsh!t — Check Your Spreadsheet Before You Share It" />
+    <meta property="og:title" content="smartsht — Check Your Spreadsheet Before You Share It" />
     <meta property="og:description" content="Your total skipped a row and nothing looked wrong. Drop in a file to catch skipped sums and typed-over formulas. Free, runs in your browser." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://smartsht.com/app" />
     <meta property="og:image" content="https://smartsht.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="smartsh!t Auditor panel beside a budget sheet, showing a health score and possible formula issues" />
+    <meta property="og:image:alt" content="smartsht Excel formula auditor showing spreadsheet health score and range gap findings" />
     <meta property="og:site_name" content="smartsht" />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="smartsh!t — Check Your Spreadsheet Before You Share It" />
+    <meta name="twitter:title" content="smartsht — Check Your Spreadsheet Before You Share It" />
     <meta name="twitter:description" content="Your total skipped a row and nothing looked wrong. Drop in a file to catch skipped sums and typed-over formulas. Free, runs in your browser." />
     <meta name="twitter:image" content="https://smartsht.com/og-image.png" />
-    <meta name="twitter:image:alt" content="smartsh!t Auditor panel beside a budget sheet, showing a health score and possible formula issues" />
+    <meta name="twitter:image:alt" content="smartsht Excel formula auditor showing spreadsheet health score and range gap findings" />
 
     <link rel="canonical" href="https://smartsht.com/app" />
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://smartsht.com/#organization",
+          "name": "smartsht",
+          "url": "https://smartsht.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://smartsht.com/logo.png",
+            "width": 512,
+            "height": 512
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://smartsht.com/#app",
+          "name": "smartsht",
+          "url": "https://smartsht.com/app",
+          "installUrl": "https://smartsht.com/app",
+          "applicationCategory": "BusinessApplication",
+          "operatingSystem": "Web",
+          "browserRequirements": "Requires JavaScript. Modern evergreen browser.",
+          "isAccessibleForFree": true,
+          "description": "A browser-based Excel formula auditor and spreadsheet companion. Check workbooks for possible formula issues, skipped SUM ranges and #REF! errors, categorize bank CSV exports, and fix or build sheets in a built-in editor. Audits run locally in your browser.",
+          "featureList": [
+            "Excel formula auditing",
+            "SUM range gap detection",
+            "Bank CSV categorization",
+            "Local browser execution",
+            "Spreadsheet formulas and functions",
+            "AI spreadsheet assistant",
+            "Excel and CSV import/export",
+            "Charts and pivot tables",
+            "119 ready-made templates"
+          ],
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": "https://smartsht.com/app"
+          },
+          "screenshot": "https://smartsht.com/screenshot.png",
+          "image": "https://smartsht.com/screenshot.png",
+          "publisher": { "@id": "https://smartsht.com/#organization" }
+        }
+      ]
+    }
+    </script>
+
     <!-- Paths are relative to Vite's base (/app/); do NOT hardcode /app/ here or
          the build emits /app/app/... . `base: '/app/'` in vite.config prepends it. -->
     <link rel="manifest" href="manifest.json" />
@@ -43,7 +97,7 @@
     <link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="pwa-icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
-    <title>smartsh!t — Check Your Spreadsheet Before You Share It</title>
+    <title>smartsht — Check Your Spreadsheet Before You Share It</title>
   </head>
   <body>
     <div id="root"></div>

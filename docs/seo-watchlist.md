@@ -6,8 +6,8 @@ Set up 2026-12-09, after the click-oriented title and description rewrite (commi
 
 | Page | Query to look for | Title shipped |
 |---|---|---|
-| `/` | check excel file for errors, spreadsheet checker | Find Spreadsheet Errors Before You Hit Send |
-| `/formula-auditor` | excel formula checker, excel error checker | Free Excel Formula Checker & Spreadsheet Auditor |
+| `/` | excel formula checker, excel formula audit, spreadsheet auditor | Free Excel Formula Checker & Spreadsheet Auditor |
+| `/formula-auditor` | excel formula auditor, excel error checker | Excel Formula Auditor & Spreadsheet Error Checker |
 | `/excel-sum-not-adding-up` | excel sum not adding up | Excel SUM Not Adding Up? 8 Causes and How to Fix Them (unchanged title) |
 | `/excel-sum-missing-rows` | excel sum not including all rows | Excel SUM Skipping Rows? Find the Short Range |
 | `/excel-numbers-stored-as-text` | numbers stored as text excel | Numbers Stored as Text in Excel? Find Them |
@@ -45,3 +45,5 @@ Reading the numbers:
 |---|---|---|---|
 | 2026-12-08 | all landing pages | Titles and descriptions rewritten (`14c70f8`) | pending |
 | 2026-12-09 | home, formula-auditor, works-with, templates, bank | Excel and Google Sheets named less often in body copy | pending |
+| 2026-12-16 | all public pages | Brand spelling standardized to `smartsht`; homepage title, description, H1, hero file-picker/trust badges, and editor section moved below the auditor workflow | pending |
+| 2026-12-16 | all landing pages and `/app` | Added SoftwareApplication schema and exact homepage FAQPage schema; keyword-relevant image alt text; `/app` made indexable and added to sitemap alongside all guide routes; `/formula-auditor` title made distinct from homepage | pending |

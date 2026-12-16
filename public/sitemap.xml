@@ -3,77 +3,88 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://smartsht.com/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://smartsht.com/og-image.png</image:loc>
-      <image:title>smartsht Auditor panel with a health score</image:title>
-      <image:caption>The smartsht Auditor beside a budget sheet, listing possible formula issues</image:caption>
+      <image:title>smartsht Excel formula auditor showing spreadsheet health score and range gap findings</image:title>
+      <image:caption>smartsht Excel formula auditor showing spreadsheet health score and range gap findings beside a budget sheet</image:caption>
     </image:image>
     <image:image>
       <image:loc>https://smartsht.com/screenshot.png</image:loc>
-      <image:title>smartsht review of an Excel budget</image:title>
-      <image:caption>A budget sheet with the Auditor panel open, showing a score of 88 out of 100</image:caption>
+      <image:title>smartsht Excel formula auditor showing spreadsheet health score and range gap findings</image:title>
+      <image:caption>smartsht Excel formula auditor showing a budget sheet health score and skipped SUM range findings</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://smartsht.com/app</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://smartsht.com/formula-auditor</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://smartsht.com/auditor-panel.png</image:loc>
+      <image:title>smartsht Excel formula auditor showing spreadsheet health score and SUM range gap findings</image:title>
+      <image:caption>smartsht Excel formula auditor showing spreadsheet health score and SUM range gap findings in a budget sheet</image:caption>
     </image:image>
   </url>
   <url>
     <loc>https://smartsht.com/works-with-excel-and-sheets</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://smartsht.com/formula-auditor</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://smartsht.com/bank-csv-categorizer</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://smartsht.com/spreadsheet-templates</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://smartsht.com/excel-sum-not-adding-up</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://smartsht.com/excel-numbers-stored-as-text</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://smartsht.com/excel-sum-missing-rows</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://smartsht.com/excel-inconsistent-formula</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://smartsht.com/vlookup-returns-wrong-value</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://smartsht.com/excel-circular-reference-warning</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -85,7 +96,7 @@
   </url>
   <url>
     <loc>https://smartsht.com/privacy</loc>
-    <lastmod>2026-10-06</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

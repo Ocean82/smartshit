@@ -1,38 +1,38 @@
 # robots.txt for smartsht.com
 User-agent: *
 Allow: /
-Disallow: /app
+Disallow: /shared/
 Disallow: /api/
 Disallow: /cdn-cgi/
 
-# Allow AI search crawlers to read the landing page for AI Overviews / citations
+# Allow AI search crawlers to read public pages for AI Overviews / citations
 User-agent: GPTBot
 Allow: /
-Disallow: /app
+Disallow: /shared/
 Disallow: /api/
 Disallow: /cdn-cgi/
 
 User-agent: Google-Extended
 Allow: /
-Disallow: /app
+Disallow: /shared/
 Disallow: /api/
 Disallow: /cdn-cgi/
 
 User-agent: ChatGPT-User
 Allow: /
-Disallow: /app
+Disallow: /shared/
 Disallow: /api/
 Disallow: /cdn-cgi/
 
 User-agent: ClaudeBot
 Allow: /
-Disallow: /app
+Disallow: /shared/
 Disallow: /api/
 Disallow: /cdn-cgi/
 
 User-agent: Claude-SearchBot
 Allow: /
-Disallow: /app
+Disallow: /shared/
 Disallow: /api/
 Disallow: /cdn-cgi/
 

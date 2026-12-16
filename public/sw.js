@@ -1,5 +1,5 @@
 /**
- * Service Worker for smartsh!t PWA.
+ * Service Worker for smartsht PWA.
  *
  * Strategy:
  * - Navigations / app HTML → network-first (stale Clerk client breaks auth)
