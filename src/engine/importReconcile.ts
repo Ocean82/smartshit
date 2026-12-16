@@ -11,12 +11,22 @@ import { externalWorkbookRefs } from '@/lib/formulaRefs'
 
 export type KeptReason = 'external' | 'volatile' | 'error' | 'unsupported' | 'mismatch'
 
+/** A formula kept because the engine does not implement a function it calls. */
+export interface ImportUnsupportedCell {
+  sheetName: string
+  cellId: string
+  /** Function names called by the formula, in first-seen order. */
+  functions: string[]
+}
+
 export interface ImportReconcileReport {
   /** Formulas that run live (matched Excel, or had no saved value to compare). */
   live: number
   kept: Record<KeptReason, number>
   /** Linked workbook file names (or `workbook N`), unique, in first-seen order. */
   externalFiles: string[]
+  /** Cells kept as `unsupported`, with the functions that could not run. */
+  unsupportedCells: ImportUnsupportedCell[]
   /** Set when the file has more than the cap of formulas: all of them kept Excel's value, unchecked. */
   tooLarge?: number
 }
@@ -42,7 +52,12 @@ export interface ReconcileEngine {
 }
 
 const VOLATILE_RE = /\b(?:NOW|TODAY|RAND|RANDBETWEEN|RANDARRAY|OFFSET|INDIRECT)\s*\(/i
+/** Error text Excel itself saves as a value. */
 const ERROR_TEXT_RE = /^#(?:DIV\/0!|N\/A|NAME\?|NULL!|NUM!|REF!|VALUE!|SPILL!|CALC!|GETTING_DATA)$/
+/** Error text the engine can return; `#N/IMPL!` means it has no implementation for the function. */
+const ENGINE_ERROR_RE = /^#(?:DIV\/0!|N\/A|NAME\?|NULL!|NUM!|REF!|VALUE!|SPILL!|CALC!|GETTING_DATA|N\/IMPL!)$/
+/** Engine errors that mean "this function is not implemented", not "the result is different". */
+const UNSUPPORTED_ERRORS = new Set(['#NAME?', '#N/IMPL!'])
 const MAX_PASSES = 3
 const REJUDGE_LIMIT = 500
 
@@ -69,7 +84,7 @@ export function valuesMatch(saved: string | number | boolean | null | undefined,
 
 /** Error text of an engine result (`#NAME?`), or null when the result is not an error. */
 function engineError(live: unknown): string | null {
-  if (typeof live === 'string') return ERROR_TEXT_RE.test(live) ? live : null
+  if (typeof live === 'string') return ENGINE_ERROR_RE.test(live) ? live : null
   if (typeof live === 'object' && live !== null && !(live instanceof Date)) {
     const v = (live as { value?: unknown }).value
     return typeof v === 'string' && v.startsWith('#') ? v : '#ERROR!'
@@ -81,8 +96,20 @@ function stripStrings(formula: string): string {
   return formula.replace(/"(?:[^"]|"")*"/g, '""')
 }
 
+/** Function names called by `formula`, in first-seen order (strings are ignored). */
+function formulaFunctionNames(formula: string): string[] {
+  const names: string[] = []
+  const code = stripStrings(formula)
+  const re = /([A-Za-z_][A-Za-z0-9_.]*)\s*\(/g
+  for (let match = re.exec(code); match; match = re.exec(code)) {
+    if (!names.includes(match[1])) names.push(match[1])
+  }
+  return names
+}
+
 interface Candidate {
   sheetId: string
+  sheetName: string
   cellId: string
   row: number
   col: number
@@ -99,6 +126,7 @@ export function reconcileImportedFormulas(
     live: 0,
     kept: { external: 0, volatile: 0, error: 0, unsupported: 0, mismatch: 0 },
     externalFiles: [],
+    unsupportedCells: [],
   }
   let total = 0
   for (const sheet of workbook.sheets) {
@@ -121,11 +149,12 @@ export function reconcileImportedFormulas(
         continue
       }
       const saved = cell.value
+      // A formula with no saved value runs live in loadSheet, volatile or not.
+      if (saved === null || saved === undefined) { report.live++; continue }
       if (VOLATILE_RE.test(stripStrings(formula))) { report.kept.volatile++; continue }
       if (typeof saved === 'string' && ERROR_TEXT_RE.test(saved)) { report.kept.error++; continue }
-      if (saved === null || saved === undefined) { report.live++; continue }
       const ref = cellToRef(cellId)
-      candidates.push({ sheetId: sheet.id, cellId, row: ref.row, col: ref.col, original: cell, kept: null })
+      candidates.push({ sheetId: sheet.id, sheetName: sheet.name, cellId, row: ref.row, col: ref.col, original: cell, kept: null })
       cells ??= { ...sheet.cells }
       cells[cellId] = { ...cell, value: null }
     }
@@ -151,7 +180,17 @@ export function reconcileImportedFormulas(
         const c = pending[i]
         const live = results[i]
         if (valuesMatch(c.original.value, live)) continue
-        keep(c, engineError(live) === '#NAME?' ? 'unsupported' : 'mismatch')
+        const error = engineError(live)
+        if (error && UNSUPPORTED_ERRORS.has(error)) {
+          keep(c, 'unsupported')
+          report.unsupportedCells.push({
+            sheetName: c.sheetName,
+            cellId: c.cellId,
+            functions: formulaFunctionNames(c.original.formula!),
+          })
+        } else {
+          keep(c, 'mismatch')
+        }
         failed.push(c)
       }
       if (!failed.length) break
@@ -218,6 +257,14 @@ export function describeImportReport(report: ImportReconcileReport): string[] {
       )
     }
     notes.push(parts.join(' '))
+  }
+  if (report.unsupportedCells.length > 0) {
+    const shown = report.unsupportedCells.slice(0, 3).map((c) => {
+      const functions = c.functions.length ? ` (${c.functions.join(', ')})` : ''
+      return `${c.sheetName}!${c.cellId}${functions}`
+    })
+    const more = report.unsupportedCells.length - shown.length
+    notes.push(`Unsupported: ${shown.join(', ')}${more > 0 ? ` and ${more} more` : ''}.`)
   }
   if (kept.external > 0) {
     const shown = report.externalFiles.slice(0, 3)

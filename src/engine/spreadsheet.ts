@@ -139,8 +139,9 @@ export class SpreadsheetEngine {
             // Only evaluate formula if we don't have a pre-computed value
             try {
               this.wb.setFormula(sheetName, r, c, this.expandFormula(cellData.formula, sheet.id));
-            } catch {
-              // Formula evaluation failed — leave cell empty in engine
+            } catch (e) {
+              // Leave the cell empty in the engine, but do not hide a formula the engine rejected.
+              console.error(`[engine] Could not evaluate formula ${sheet.name}!${cellId}: ${cellData.formula}`, e);
             }
           }
         } else if (cellData.value !== null && cellData.value !== undefined) {
@@ -172,7 +173,8 @@ export class SpreadsheetEngine {
     if (!sheetName) return null;
     try {
       return this.wb.evaluateCell(sheetName, row + 1, col + 1);
-    } catch {
+    } catch (e) {
+      console.error(`[engine] Could not read cell ${sheetId}!${refToCell(row, col)}:`, e);
       return null;
     }
   }
@@ -344,7 +346,8 @@ export class SpreadsheetEngine {
       }
       try {
         return sheet ? sheet.getValue(row + 1, col + 1) : null;
-      } catch {
+      } catch (e) {
+        console.error(`[engine] Could not evaluate cell ${sheetId}!${refToCell(row, col)}:`, e);
         return null;
       }
     });

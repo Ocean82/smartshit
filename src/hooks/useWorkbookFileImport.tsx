@@ -77,7 +77,11 @@ export function useWorkbookFileImport({ verb = 'Open', onDone }: WorkbookFileImp
           timestamp: Date.now(),
         })
       }
-      if (meta.warnings.length) recordTelemetry('importTruncationEvents', `File import: ${file.name}`)
+      // The reconcile notes are appended to `meta.warnings` inside importWorkbook (after parsing),
+      // so read the store's final list rather than the pre-reconcile object.
+      const importNotes = useStore.getState().lastImportNotes
+      const warnings = importNotes && importNotes.workbookId === workbook.id ? importNotes.notes : meta.warnings
+      if (warnings.length) recordTelemetry('importTruncationEvents', `File import: ${file.name}`)
       imported = true
       trackFunnel('file_imported') // user-picked files only; the sample and shared copies are not counted
     } catch {

@@ -14,6 +14,7 @@ import { normalizeCsvDates } from '@/io/csvDates'
 import { parseMergeRange } from '@/lib/merge'
 import { findHeaderRow } from '@/lib/sheetSort'
 import { externalWorkbookRefs } from '@/lib/formulaRefs'
+import { canonicalizeImportedFormula } from '@/lib/formulaLocale'
 
 export interface WorkbookImportMeta {
   appliedMaxRows: number
@@ -80,7 +81,7 @@ function parseSheetRows(
         cells[cellId] = { value }
       } else if (typeof value === 'string') {
         if (value.startsWith('=')) {
-          cells[cellId] = { value: null, formula: value }
+          cells[cellId] = { value: null, formula: canonicalizeImportedFormula(value) }
         } else {
           // Try to coerce string to number only if it looks numeric
           const num = Number(value)
@@ -310,6 +311,8 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
 
   const sheetLimitHits: WorkbookImportMeta['sheetLimitHits'] = []
   let formulaCellsWithoutCachedValue = 0
+  let arrayFormulaFollowers = 0
+  const arrayFormulaRanges = new Set<string>()
   let styleObjectsSeen = 0
   let visualStylesApplied = 0
   // Number formats are valid, intentionally non-visual styling. Tracked
@@ -343,10 +346,13 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
 
           // Extract formula — preserve Excel's computed value as fallback
           if (rawCell.f) {
-            const formula = nameExternalLinks('=' + rawCell.f, externalLinkNames)
+            const rawFormula = '=' + rawCell.f
+            const formula = canonicalizeImportedFormula(nameExternalLinks(rawFormula, externalLinkNames))
             // rawCell.v holds the value Excel computed before saving. A cached error keeps its text (#DIV/0!), not SheetJS's numeric code.
             // t 'z' is an empty <v/> (file never calculated): SheetJS reports v 0, but there is no saved value.
-            const computedValue = rawCell.t === 'z' ? null : (rawCell.t === 'e' && typeof rawCell.w === 'string' ? rawCell.w : rawCell.v) ?? null
+            // A CSV formula has no computed value: SheetJS stores the formula text itself in v.
+            const cached = rawCell.t === 'z' ? null : (rawCell.t === 'e' && typeof rawCell.w === 'string' ? rawCell.w : rawCell.v)
+            const computedValue = cached === null || cached === undefined || cached === rawFormula || cached === formula ? null : cached
             if (computedValue === null) formulaCellsWithoutCachedValue += 1
             if (!sheet.cells[cellId]) {
               sheet.cells[cellId] = { value: computedValue, formula }
@@ -358,6 +364,11 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
                 sheet.cells[cellId].value = computedValue
               }
             }
+          } else if (rawCell.F) {
+            // SheetJS marks the non-anchor cells of an array/spill formula with F but no f.
+            // They are imported as static values; there is no formula to keep.
+            arrayFormulaFollowers += 1
+            arrayFormulaRanges.add(rawCell.F)
           }
 
           // Extract number format from rawCell.z (available even without cellStyles)
@@ -558,6 +569,12 @@ export async function importWorkbookFromFileWithMeta(file: File): Promise<Workbo
   if (formulaCellsWithoutCachedValue > 0) {
     warnings.push(
       `${formulaCellsWithoutCachedValue} formula${formulaCellsWithoutCachedValue === 1 ? '' : 's'} had no Excel cached value; live evaluation may differ from Excel.`,
+    )
+  }
+  if (arrayFormulaFollowers > 0) {
+    const ranges = arrayFormulaRanges.size
+    warnings.push(
+      `${arrayFormulaFollowers} cell${arrayFormulaFollowers === 1 ? '' : 's'} from ${ranges} array/spill formula${ranges === 1 ? '' : 's'} ${arrayFormulaFollowers === 1 ? 'was' : 'were'} imported as ${arrayFormulaFollowers === 1 ? 'a static value' : 'static values'}; only the top-left cell keeps the formula, so editing it will not update the rest.`,
     )
   }
   // Only warn when style objects were present but nothing at all could be

@@ -88,9 +88,10 @@ export function applyWorkbookImportEffects(
   })
 
   if (honestyNotes.length > 0) {
+    const message = honestyNotes.join(' ')
     get().showToast({
       type: 'warning',
-      message: honestyNotes[0].length > 120 ? `${honestyNotes[0].slice(0, 117)}…` : honestyNotes[0],
+      message: message.length > 240 ? `${message.slice(0, 237)}…` : message,
       duration: 8000,
     })
   }
@@ -135,8 +136,8 @@ export function applyWorkbookImportEffects(
             get().setActivePanel('auditor')
           }
 }
-      } catch {
-        // Audit failure is non-fatal
+      } catch (e) {
+        console.error('[import] Background audit failed:', e)
       }
     }, 500)
   }

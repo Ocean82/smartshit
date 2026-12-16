@@ -5,6 +5,7 @@ import { createEmptyWorkbook } from '@/engine/spreadsheet'
 const report = (over: Omit<Partial<ImportReconcileReport>, 'kept'> & { kept?: Partial<ImportReconcileReport['kept']> } = {}): ImportReconcileReport => ({
   live: 0,
   externalFiles: [],
+  unsupportedCells: [],
   ...over,
   kept: { external: 0, volatile: 0, error: 0, unsupported: 0, mismatch: 0, ...over.kept },
 })
@@ -64,6 +65,21 @@ describe('describeImportReport', () => {
       "5 formulas link to other workbooks (a.xlsx, b.xlsx, c.xlsx and 2 more). smartsh!t cannot read those files, so they keep Excel's last saved value.",
     ])
   })
+  it('names the unsupported cell and function, then counts the rest', () => {
+    const notes = describeImportReport(report({
+      kept: { unsupported: 3 },
+      unsupportedCells: [
+        { sheetName: 'Sheet1', cellId: 'B2', functions: ['MADEUP'] },
+        { sheetName: 'Sheet1', cellId: 'C3', functions: ['AGGREGATE'] },
+        { sheetName: 'Budget', cellId: 'D4', functions: ['FOO', 'BAR'] },
+        { sheetName: 'Budget', cellId: 'E5', functions: ['BAZ'] },
+      ],
+    }))
+    expect(notes).toEqual([
+      "3 formulas kept Excel's saved value (3 unsupported function); they will not recalculate until you edit them. Open the Auditor to see which cells.",
+      'Unsupported: Sheet1!B2 (MADEUP), Sheet1!C3 (AGGREGATE), Budget!D4 (FOO, BAR) and 1 more.',
+    ])
+  })
 })
 
 describe('describeImportReport above the formula cap', () => {
@@ -96,3 +112,57 @@ describe('reconcileImportedFormulas and AI formulas', () => {
     expect(Object.values(report.kept).every((n) => n === 0)).toBe(true)
   })
 })
+
+describe('reconcileImportedFormulas classification', () => {
+  it('counts a volatile formula with no cached value as live, because it runs live', () => {
+    const workbook = createEmptyWorkbook('volatile')
+    workbook.sheets[0].cells.A1 = { value: null, formula: '=TODAY()' }
+    const engine: ReconcileEngine = {
+      loadWorkbook: () => { throw new Error('a null-cached formula needs no probe') },
+      evaluateCells: () => { throw new Error('a null-cached formula needs no probe') },
+      setCellValue: () => {},
+      isAIFormula: () => false,
+    }
+
+    const { report } = reconcileImportedFormulas(engine, workbook)
+
+    expect(report.live).toBe(1)
+    expect(report.kept.volatile).toBe(0)
+  })
+
+  it('keeps a volatile formula that has a cached value', () => {
+    const workbook = createEmptyWorkbook('volatile')
+    workbook.sheets[0].cells.A1 = { value: 45000, formula: '=TODAY()' }
+    const engine: ReconcileEngine = {
+      loadWorkbook: () => {},
+      evaluateCells: () => [new Date()],
+      setCellValue: () => {},
+      isAIFormula: () => false,
+    }
+
+    const { report } = reconcileImportedFormulas(engine, workbook)
+
+    expect(report.live).toBe(0)
+    expect(report.kept.volatile).toBe(1)
+  })
+
+  it('treats #N/IMPL! as an unsupported function and records the cell and function', () => {
+    const workbook = createEmptyWorkbook('unsupported')
+    workbook.sheets[0].cells.A1 = { value: 5, formula: '=MADEUP(A1)' }
+    const engine: ReconcileEngine = {
+      loadWorkbook: () => {},
+      evaluateCells: () => ['#N/IMPL!'],
+      setCellValue: () => {},
+      isAIFormula: () => false,
+    }
+
+    const { report } = reconcileImportedFormulas(engine, workbook)
+
+    expect(report.kept.unsupported).toBe(1)
+    expect(report.kept.mismatch).toBe(0)
+    expect(report.unsupportedCells).toEqual([
+      { sheetName: workbook.sheets[0].name, cellId: 'A1', functions: ['MADEUP'] },
+    ])
+  })
+})
+

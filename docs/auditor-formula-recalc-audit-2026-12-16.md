@@ -11,7 +11,7 @@ original audit changed no production code; Section 2 fixes were applied later
 on 2026-12-16 (marked FIXED below).
 
 ✅ DONE = probe confirmed the defect (or confirmed a hypothesis wrong).
-✅ FIXED = defect addressed with regression tests (see Section 5).
+✅ FIXED = defect addressed with regression tests (see Sections 5 and 6).
 ⬜ OPEN = still not fixed.
 
 ---
@@ -145,7 +145,7 @@ Probe results (`null` = no warning):
 
 ## 3. Silent failures on imported Excel formulas
 
-### ✅ DONE C1 — volatile/unsupported formulas with **no cached value** are reported as "kept" but actually recalculate live
+### ✅ DONE → ✅ FIXED C1 — volatile/unsupported formulas with **no cached value** are reported as "kept" but actually recalculate live
 
 `src/io/xlsx.ts:349-352` stores `{value:null, formula:'=TODAY()'}` for a cell
 with no saved value (CSV always produces `{value:null, formula}` at
@@ -159,7 +159,15 @@ Probe (real WASM): report
 stored cell `{value:null,formula:'=TODAY()'}`; after `loadWorkbook`,
 `getCellValue` returned a `Date`. **The note is factually wrong.**
 
-### ✅ DONE C2 — unsupported detection is a single error-string heuristic
+**✅ FIXED 2026-12-16:** the null/undefined value check now runs before the
+volatile check in `reconcileImportedFormulas` (`src/engine/importReconcile.ts`),
+so a null-cached volatile formula is counted as `live` (it still runs live in
+`loadSheet`), while a volatile formula with a saved value stays `kept.volatile`.
+Tests: `importReconcile.test.ts` (null-cached volatile → live; cached volatile →
+kept) and `importReconcile.realengine.test.ts` (real WASM returns a `Date` for
+the live cell and reports `live: 1`).
+
+### ✅ DONE → ✅ FIXED C2 — unsupported detection is a single error-string heuristic
 
 `src/engine/importReconcile.ts:154` classifies only `#NAME?` as `unsupported`;
 `engineError` at `:71-78` maps any other `#…` string/object to `'#ERROR!'` and
@@ -175,7 +183,28 @@ allowlist**. Also `src/lib/formulaLocale.ts:93-103` (`canonicalizeFormula`) is
 never called from the import path (`src/io/xlsx.ts:345-346` only prepends `=`),
 so a stored `=SUMME(A1;2,5)`/semicolon formula is misclassified.
 
-### ✅ DONE C3 — array/spill followers lose their formula with no warning
+**✅ FIXED 2026-12-16:**
+- `#N/IMPL!` is now an engine error (`ENGINE_ERROR_RE`) treated like `#NAME?`
+  as `unsupported` (`UNSUPPORTED_ERRORS` in `src/engine/importReconcile.ts`);
+  saved Excel error values (`ERROR_TEXT_RE`) are unchanged.
+- The report gains `unsupportedCells` (`sheetName`, `cellId`, `functions`),
+  populated from the formula's function calls, and `describeImportReport`
+  appends `Unsupported: Sheet1!B2 (MADEUP), ...` (first 3 then `and N more`).
+- New `canonicalizeImportedFormula` in `src/lib/formulaLocale.ts` is called in
+  the `src/io/xlsx.ts` import path for both cell and CSV formulas. It only
+  converts when a `;` separator outside quotes or a genuinely translated
+  function name (`SUMME`, not `MAX`) is present, so a canonical OOXML
+  `=SUM(1,5)` is not rewritten in a comma locale. CSV formula text stored in
+  `rawCell.v` is treated as no cached value, so CSV formulas go live.
+- Tests: `importReconcile.test.ts`, `importReconcile.realengine.test.ts`
+  (`#N/IMPL!` → unsupported, `Sheet1!A1 (MADEUP)` diagnostics),
+  `formulaLocale.test.ts`, and `xlsx.test.ts` (localized XLSX/CSV formulas,
+  canonical formula left alone under de-DE).
+
+**⬜ OPEN:** no import-time supported-function allowlist was added; detection
+remains engine-result based.
+
+### ✅ DONE → ✅ FIXED C3 — array/spill followers lose their formula with no warning
 
 `src/io/xlsx.ts:345` reads only `rawCell.f`. SheetJS marks array-range
 followers with `F` and **no** `f` (verified with `XLSX.write`/`XLSX.read` on a
@@ -185,21 +214,34 @@ synthetic `A1:A2` array formula: `A2 = {t:'n', v:2, F:'A1:A2'}`). Probe through
 list at `src/io/xlsx.ts:554-571` only covers sheet truncation, "no cached
 value", and styles — there is no "formula dropped" category.
 
-### ✅ DONE C4 — the only user-facing warning is a count, and it is absent from previews/telemetry
+**✅ FIXED 2026-12-16:** `src/io/xlsx.ts` detects `rawCell.F` without
+`rawCell.f`, counts followers and distinct ranges, and adds a warning such as
+`1 cell from 1 array/spill formula was imported as a static value; only the
+top-left cell keeps the formula, so editing it will not update the rest.`
+Test: `src/io/xlsx.test.ts` ("warns when array/spill followers are flattened to
+static values").
+
+### ✅ FIXED (partial) C4 — the only user-facing warning is a count, and it is absent from previews/telemetry
 
 - `src/store/useStore.ts:352-377` appends `describeImportReport` notes to
   `meta.warnings` **after** parsing; `src/store/importOrchestration.ts:65-71`
   puts all notes in the chat message, but `:90-95` shows **only the first** in
-  the warning toast.
+  the warning toast. **✅ FIXED 2026-12-16:** the warning toast now joins every
+  note (truncated at 240 chars); test in `importOrchestration.test.ts`.
 - `src/ai/filePreview.ts:10,19` uses the *pre-reconcile* `meta.warnings`, so
   attachment previews never mention unsupported/volatile formulas
-  (`src/components/ChatPanel.tsx:751-757,864-898`).
+  (`src/components/ChatPanel.tsx:751-757,864-898`). **✅ FIXED 2026-12-16:**
+  `buildFilePreview` appends `describeImportReport` notes from a dedicated lazy
+  `SpreadsheetEngine` singleton; the preview workbook stays unreconciled so
+  stored values still feed the context. Test: `src/ai/filePreview.test.ts`.
 - `src/engine/importReconcile.ts:107` (cap 50,000, `:29`) and `:145-168`
   (rejudge only ≤500 failures) freeze formulas without per-cell diagnostics.
+  **⬜ OPEN.**
 - The note says "Open the Auditor to see which cells"
   (`src/engine/importReconcile.ts:217`), but `src/components/panels/AuditPanelContent.tsx:185-194`
   returns early when the auditor is off, and the only rule listing these cells
   is `src/auditor/rules/savedValueFormulas.ts:14-34` at **info** severity.
+  **⬜ OPEN.**
 - Swallowed errors with no user message or telemetry:
   `src/engine/spreadsheet.ts:140-144` (`setFormula` catch → blank cell),
   `:173-177` (`getCellValue` → `null`), `:191-193`, `:331-336`
@@ -207,6 +249,14 @@ value", and styles — there is no "formula dropped" category.
   (empty `catch {}`). Telemetry at
   `src/store/useWorkbookFileImport.tsx:80` checks the original `meta.warnings`,
   not the reconcile notes appended later.
+  **✅ FIXED 2026-12-16:** `loadSheet`'s `setFormula` catch, `getCellValue`, and
+  `evaluateCells` per-cell catch now log with sheet/cell context
+  (`src/engine/spreadsheet.ts`); `importOrchestration.ts` logs background audit
+  failures with `console.error`; `useWorkbookFileImport.tsx` reads
+  `lastImportNotes` (when the workbook IDs match) so post-reconcile warnings
+  count toward telemetry.
+  **⬜ OPEN:** rejected per-cell formulas are logged but not surfaced to the
+  user as a warning.
 
 ---
 
@@ -240,3 +290,31 @@ Tests: new `src/lib/formulaGapRisk.test.ts`; updated
 Verification: client unit suite 3680 passed (261 files); real-WASM integration
 suite 111 passed, 2 skipped (8 files, 1 skipped); `tsc --noEmit` clean;
 `eslint . --max-warnings=0` clean.
+
+## 6. Section 3 fixes applied — 2026-12-16
+
+| Area | Change | Files |
+|---|---|---|
+| C1 null-cached volatile | Null/undefined saved value checked before volatile; counted `live` because it runs live | `src/engine/importReconcile.ts` |
+| C2 unsupported `#N/IMPL!` | Added `ENGINE_ERROR_RE` + `UNSUPPORTED_ERRORS` (`#NAME?`, `#N/IMPL!`); saved `ERROR_TEXT_RE` unchanged | `src/engine/importReconcile.ts` |
+| C2 unsupported diagnostics | `unsupportedCells` with sheet, cell ID, function names; `describeImportReport` adds `Unsupported: Sheet!B2 (MADEUP)...` (max 3 + count) | `src/engine/importReconcile.ts` |
+| C2 locale on import | New `canonicalizeImportedFormula` (only for `;` outside quotes or genuinely translated names); used for cell + CSV formulas; CSV formula text treated as no cached value | `src/lib/formulaLocale.ts`, `src/io/xlsx.ts` |
+| C3 array/spill followers | Detect `rawCell.F` without `rawCell.f`; count cells/ranges; add explicit static-value flatten warning | `src/io/xlsx.ts` |
+| C4 toast | Warning toast joins all import notes (truncated at 240 chars) | `src/store/importOrchestration.ts` |
+| C4 preview | Append post-reconcile reconcile notes using a dedicated lazy `SpreadsheetEngine`; preview workbook stays unreconciled | `src/ai/filePreview.ts` |
+| C4 logging/telemetry | Log engine formula/read/evaluate catches with sheet/cell context; log background audit failure; telemetry reads `lastImportNotes` when workbook IDs match | `src/engine/spreadsheet.ts`, `src/store/importOrchestration.ts`, `src/hooks/useWorkbookFileImport.tsx` |
+
+Tests: new `src/ai/filePreview.test.ts`; updated
+`src/engine/importReconcile.test.ts`,
+`src/engine/importReconcile.realengine.test.ts`, `src/io/xlsx.test.ts`,
+`src/lib/formulaLocale.test.ts`,
+`src/store/__tests__/importOrchestration.test.ts`.
+
+Verification: client unit suite 3694 passed (262 files); real-WASM integration
+suite 113 passed, 2 skipped (8 files passed, 1 skipped); `tsc --noEmit` clean;
+`eslint . --max-warnings=0` clean.
+
+Remaining ⬜ OPEN from Section 3: per-cell diagnostics for the 50k formula cap
+and ≤500 rejudge limit; "Open the Auditor" guidance when the auditor is off /
+info-severity-only rule; no user-facing warning for per-cell engine-rejected
+formulas (now logged). No import-time supported-function allowlist added.

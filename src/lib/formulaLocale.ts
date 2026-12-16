@@ -89,6 +89,53 @@ function convertOutsideQuotes(formula: string, convert: (code: string) => string
 
 const usesDecimalComma = (locale: string) => decimalMarkOf(locale) === ','
 
+/** A `;` outside quoted text or an array constant; canonical formulas never use one as a separator. */
+function hasLocalSeparator(text: string): boolean {
+  let found = false
+  convertOutsideQuotes(text, (code) => {
+    if (!found && code.includes(';')) found = true
+    return code
+  })
+  return found
+}
+
+/** A function name the table genuinely translates (`SUMME`, not `MAX`, which is the same in both). */
+function hasTranslatedFunctionName(text: string, table: NameTable): boolean {
+  let found = false
+  convertOutsideQuotes(text, (code) => {
+    code.replace(NAME_TOKEN, (match, word: string, paren: string | undefined) => {
+      if (!paren) return match
+      const english = table.toEnglish.get(word.toLocaleUpperCase(table.language))
+      if (english && table.toLocal.get(english) !== english) found = true
+      return match
+    })
+    return code
+  })
+  return found
+}
+
+/**
+ * A formula read from an imported file, as the canonical formula.
+ *
+ * OOXML stores formulas canonically (English names, `,` separators, `.` decimals) even for a user in
+ * a comma locale, so a canonical formula must pass through untouched: `=SUM(1,5)` is two arguments,
+ * not the number `1.5`. Only a `;` separator or a genuinely translated name (`SUMME`, not `MAX`)
+ * marks the text as written in the user's own notation; then the same conversion as typed input
+ * applies. This keeps a localized formula stored by a non-Excel writer working without rewriting the
+ * numbers of a canonical one.
+ */
+export function canonicalizeImportedFormula(text: string, locale: string = userLocale()): string {
+  const names = functionNameTable(locale)
+  const localNames = names ? hasTranslatedFunctionName(text, names) : false
+  if (!localNames && !hasLocalSeparator(text)) return text
+  if (usesDecimalComma(locale)) return canonicalizeFormula(text, locale)
+  // A dot-decimal locale never writes `;`, so only separators and names need normalizing.
+  return convertOutsideQuotes(text, (code) => {
+    const comma = code.replace(/;/g, ',')
+    return names ? translateNames(comma, names, 'toEnglish') : comma
+  })
+}
+
 /** What a user in `locale` typed or pasted, as the canonical formula. Unchanged where nothing differs from English. */
 export function canonicalizeFormula(text: string, locale: string = userLocale()): string {
   const commaDecimal = usesDecimalComma(locale)

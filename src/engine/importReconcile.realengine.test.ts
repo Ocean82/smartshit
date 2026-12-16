@@ -78,6 +78,33 @@ describe('reconcileImportedFormulas (real engine)', () => {
     expect(sheetOf(workbook).cells.D1.value).toBe(9)
   })
 
+  it('(b) a volatile formula with no cached value goes live instead of being reported as kept', () => {
+    const wb = {
+      id: 'w', name: 'w', activeSheetId: 's', createdAt: 0, updatedAt: 0,
+      sheets: [{ id: 's', name: 'Sheet1', cells: { A1: { value: null, formula: '=TODAY()' } }, columnWidths: {}, rowHeights: {}, charts: [] }],
+    } as unknown as WorkbookData
+    const eng = new SpreadsheetEngine()
+    const { workbook, report } = eng.reconcileImportedFormulas(wb)
+    expect(report.live).toBe(1)
+    expect(report.kept.volatile).toBe(0)
+    expect(sheetOf(workbook).cells.A1.value).toBeNull()
+    eng.loadWorkbook(workbook)
+    expect(eng.getCellValue('s', 0, 0)).toBeInstanceOf(Date)
+  })
+
+  it('(b) names the unsupported cell and function', () => {
+    const wb = {
+      id: 'w', name: 'w', activeSheetId: 's', createdAt: 0, updatedAt: 0,
+      sheets: [{ id: 's', name: 'Sheet1', cells: { A1: { value: 5, formula: '=MADEUP(1)' } }, columnWidths: {}, rowHeights: {}, charts: [] }],
+    } as unknown as WorkbookData
+    const { report } = new SpreadsheetEngine().reconcileImportedFormulas(wb)
+    expect(report.kept.unsupported).toBe(1)
+    expect(report.unsupportedCells).toEqual([
+      { sheetName: 'Sheet1', cellId: 'A1', functions: ['MADEUP'] },
+    ])
+    expect(describeImportReport(report).join(' ')).toContain('Sheet1!A1 (MADEUP)')
+  })
+
   it('(c) external-workbook formulas are kept and counted with the file name', async () => {
     const wb = await importFixture('external-link.xlsx')
     const { workbook, report } = new SpreadsheetEngine().reconcileImportedFormulas(wb)

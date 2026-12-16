@@ -72,6 +72,27 @@ describe('importOrchestration', () => {
     )
   })
 
+  it('shows every import note in the warning toast, not just the first', () => {
+    const wb = createEmptyWorkbook('Budget')
+    wb.sheets[0].cells = { A1: { value: 'x' } }
+    const access = makeAccess(wb)
+    applyWorkbookImportEffects(
+      (fn) => { fn(access) },
+      () => access,
+      wb,
+      {
+        fileName: 'budget.xlsx',
+        warnings: ['1 formula is live.', 'Unsupported: Sheet1!B2 (MADEUP).'],
+      },
+    )
+    const toast = (access.showToast as ReturnType<typeof vi.fn>).mock.calls
+      .map(([t]) => t.message as string)
+      .find((m) => m.includes('Unsupported'))
+    expect(toast).toBeDefined()
+    expect(toast).toContain('1 formula is live.')
+    expect(toast).toContain('Unsupported: Sheet1!B2 (MADEUP).')
+  })
+
   it('stays on the sheet and toasts instead of opening insights', () => {
     vi.useFakeTimers()
     const wb = createEmptyWorkbook('Big')

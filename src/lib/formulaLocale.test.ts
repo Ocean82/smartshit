@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { canonicalizeFormula, localizeFormula } from './formulaLocale'
+import { afterEach, describe, expect, it } from 'vitest'
+import { canonicalizeFormula, canonicalizeImportedFormula, localizeFormula } from './formulaLocale'
+import { clearFunctionNames, registerFunctionNames } from './functionNames'
 
 const de = 'de-DE'
 const us = 'en-US'
@@ -39,6 +40,31 @@ describe('canonicalizeFormula (what a user typed, as the stored formula)', () =>
     for (const f of ['=ROUND(A1*1.5,0)', '=SUM(A1;B1)', '=A1*1,5', '=IF(A1>0,,1)']) {
       expect(canonicalizeFormula(f, us)).toBe(f)
     }
+  })
+})
+
+describe('canonicalizeImportedFormula (a formula read from a file)', () => {
+  afterEach(() => clearFunctionNames())
+
+  it('leaves a canonical formula untouched in a comma locale', () => {
+    registerFunctionNames('de', { SUM: 'SUMME', MAX: 'MAX' })
+    expect(canonicalizeImportedFormula('=SUM(1,5)', de)).toBe('=SUM(1,5)')
+    expect(canonicalizeImportedFormula('=MAX(1,5)', de)).toBe('=MAX(1,5)')
+  })
+
+  it('canonicalizes a formula with a semicolon separator', () => {
+    expect(canonicalizeImportedFormula('=SUM(A1;B1)', us)).toBe('=SUM(A1,B1)')
+    registerFunctionNames('de', { SUM: 'SUMME' })
+    expect(canonicalizeImportedFormula('=SUMME(A1;2,5)', de)).toBe('=SUM(A1,2.5)')
+  })
+
+  it('translates a localized name even without a semicolon', () => {
+    registerFunctionNames('de', { SUM: 'SUMME' })
+    expect(canonicalizeImportedFormula('=SUMME(A1)', de)).toBe('=SUM(A1)')
+  })
+
+  it('ignores a semicolon inside quoted text', () => {
+    expect(canonicalizeImportedFormula('="a;b"', de)).toBe('="a;b"')
   })
 })
 

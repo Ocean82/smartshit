@@ -11,6 +11,8 @@ import { readFileSync } from 'node:fs'
 import * as XLSX from 'xlsx'
 import { importWorkbookFromFileWithMeta, buildXlsxWorkbook } from './xlsx'
 import { createEmptyWorkbook } from '@/engine/spreadsheet'
+import { setUserLocale } from '@/lib/userLocale'
+import { registerFunctionNames, clearFunctionNames } from '@/lib/functionNames'
 
 /** Minimal File shim: the importer only needs `name` and `arrayBuffer()`. */
 function fakeFile(name: string, buffer: ArrayBuffer): File {
@@ -31,6 +33,8 @@ function xlsxBuffer(rows: (string | number | null)[][], sheetName = 'Sheet1'): A
 afterEach(() => {
   // Ensure no test leaked a polluted prototype into the rest of the suite
   delete (Object.prototype as Record<string, unknown>).polluted
+  clearFunctionNames()
+  setUserLocale(null)
 })
 
 describe('workbook import', () => {
@@ -118,11 +122,79 @@ describe('workbook import', () => {
     expect(cells.C2?.formula).toBe('=SUM([Budget2025.xlsx]Sheet1!A1:A3)+B1')
   })
 
+  it('warns when array/spill followers are flattened to static values', async () => {
+    const book = XLSX.utils.book_new()
+    const ws = {
+      '!ref': 'A1:B2',
+      A1: { t: 'n', v: 1, f: 'SUM(B1:B2)', F: 'A1:A2' },
+      A2: { t: 'n', v: 2, F: 'A1:A2' },
+      B1: { t: 'n', v: 3 },
+      B2: { t: 'n', v: 4 },
+    } as unknown as XLSX.WorkSheet
+    XLSX.utils.book_append_sheet(book, ws, 'Sheet1')
+    const buffer = XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
+
+    const { workbook, meta } = await importWorkbookFromFileWithMeta(fakeFile('array.xlsx', buffer))
+
+    expect(workbook.sheets[0].cells.A1).toEqual({ value: 1, formula: '=SUM(B1:B2)' })
+    expect(workbook.sheets[0].cells.A2).toEqual({ value: 2 })
+    expect(meta.warnings).toContain(
+      '1 cell from 1 array/spill formula was imported as a static value; only the top-left cell keeps the formula, so editing it will not update the rest.',
+    )
+  })
+
   it('stores the error text for a cached error formula', async () => {
     const bytes = readFileSync(new URL('./fixtures/cached-mismatch.xlsx', import.meta.url))
     const file = fakeFile('cached-mismatch.xlsx', bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)
     const { workbook } = await importWorkbookFromFileWithMeta(file)
     expect(workbook.sheets[0].cells.D1).toEqual({ value: '#DIV/0!', formula: '=1/0' })
+  })
+
+  it('canonicalizes a localized XLSX formula without touching canonical ones', async () => {
+    registerFunctionNames('de', { SUM: 'SUMME' })
+    setUserLocale('de-DE')
+    const book = XLSX.utils.book_new()
+    const ws = {
+      '!ref': 'A1:C1',
+      A1: { t: 'n', v: 1 },
+      B1: { t: 'n', v: 5 },
+      C1: { t: 'n', v: 6, f: 'SUMME(A1;B1)' },
+    } as unknown as XLSX.WorkSheet
+    XLSX.utils.book_append_sheet(book, ws, 'Sheet1')
+    const buffer = XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
+
+    const { workbook } = await importWorkbookFromFileWithMeta(fakeFile('localized.xlsx', buffer))
+
+    expect(workbook.sheets[0].cells.C1).toEqual({ value: 6, formula: '=SUM(A1,B1)' })
+  })
+
+  it('leaves a canonical formula with a comma-separated argument list alone in a comma locale', async () => {
+    registerFunctionNames('de', { SUM: 'SUMME' })
+    setUserLocale('de-DE')
+    const book = XLSX.utils.book_new()
+    const ws = {
+      '!ref': 'A1:C1',
+      A1: { t: 'n', v: 1 },
+      B1: { t: 'n', v: 5 },
+      C1: { t: 'n', v: 6, f: 'SUM(A1,B1)' },
+    } as unknown as XLSX.WorkSheet
+    XLSX.utils.book_append_sheet(book, ws, 'Sheet1')
+    const buffer = XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
+
+    const { workbook } = await importWorkbookFromFileWithMeta(fakeFile('canonical.xlsx', buffer))
+
+    expect(workbook.sheets[0].cells.C1?.formula).toBe('=SUM(A1,B1)')
+  })
+
+  it('canonicalizes a localized CSV formula and drops the formula text cached as its value', async () => {
+    registerFunctionNames('de', { SUM: 'SUMME' })
+    setUserLocale('de-DE')
+    const csv = '1,2\n=SUMME(A1;B1),3\n'
+    const buffer = new TextEncoder().encode(csv).buffer as ArrayBuffer
+
+    const { workbook } = await importWorkbookFromFileWithMeta(fakeFile('localized.csv', buffer))
+
+    expect(workbook.sheets[0].cells.A2).toEqual({ value: null, formula: '=SUM(A1,B1)' })
   })
 
   it('does not warn about styles on a plain unstyled workbook', async () => {
