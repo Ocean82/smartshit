@@ -24,4 +24,8 @@ export interface TemplateSpec {
   label: string;
   cells: Record<string, TemplateCellSpec>;
   formats: TemplateFormatSpec[];
+  /** Column widths keyed by column letter (A, B, …) in Excel character units. */
+  columnWidths?: Record<string, number>;
+  /** Number of leading rows to freeze (the header row). */
+  frozenRows?: number;
 }

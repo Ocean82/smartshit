@@ -318,6 +318,16 @@ export function buildExecutionContext(
         s.workbook.updatedAt = Date.now();
       });
     },
+    setFreeze: (rows, cols) => {
+      if (rows < 0 || cols < 0) return;
+      set((s: AppState) => {
+        const sh = resolveTargetSheet(s);
+        if (!sh) return;
+        sh.frozenRows = rows;
+        sh.frozenCols = cols;
+        s.workbook.updatedAt = Date.now();
+      });
+    },
     setRowHeight: (row, height) => {
       if (row < 0) return;
       set((s: AppState) => {

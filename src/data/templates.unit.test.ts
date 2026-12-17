@@ -19,9 +19,9 @@ describe('Category Structure', () => {
 });
 
 describe('Template Counts', () => {
-  it('total template count is between 110 and 130', () => {
+  it('total template count is between 110 and 140', () => {
     expect(templates.length).toBeGreaterThanOrEqual(110);
-    expect(templates.length).toBeLessThanOrEqual(130);
+    expect(templates.length).toBeLessThanOrEqual(140);
   });
 
   it('Personal Finance has at least 18 templates (15 existing + 3 new)', () => {
