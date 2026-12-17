@@ -32,7 +32,7 @@ Import a workbook (.xlsx, .xls or CSV; for Google Sheets, download as .xlsx firs
 | **Formula Auditor** | Catches broken references, skipped cells in SUMs, inconsistent formulas, and outliers |
 | **Natural Language Q&A** | "Where am I overspending?" "What does this formula do?" "Is this number correct?" |
 | **Instant Actions** | "Bold the headers" "Sort by amount" "Add a row" — no formulas needed |
-| **Templates** | 119 built-in templates for budgets, invoices, trackers, and more |
+| **Templates** | 131 built-in templates for budgets, invoices, trackers, payroll, balance sheets, and more |
 
 ---
 

@@ -15,7 +15,7 @@ Set up 2026-12-09, after the click-oriented title and description rewrite (commi
 | `/vlookup-returns-wrong-value` | vlookup returns wrong value | VLOOKUP Wrong Value? The Approximate Match Trap |
 | `/excel-circular-reference-warning` | circular reference warning excel | Excel Circular Reference Warning: Find the Loop |
 | `/bank-csv-categorizer` | bank statement csv to budget | unchanged (baseline) |
-| `/spreadsheet-templates` | free budget template | unchanged (baseline) |
+| `/spreadsheet-templates` | free budget template | 131 Free Spreadsheet Templates: Budgets, Invoices |
 | `/works-with-excel-and-sheets` | second check for spreadsheets | A Second Check for Any Spreadsheet |
 
 Old titles are in git history (`51c2b31` and earlier). Revert a page by restoring its `<title>`, meta description and the matching JSON-LD strings.
@@ -47,3 +47,4 @@ Reading the numbers:
 | 2026-12-09 | home, formula-auditor, works-with, templates, bank | Excel and Google Sheets named less often in body copy | pending |
 | 2026-12-16 | all public pages | Brand spelling standardized to `smartsht`; homepage title, description, H1, hero file-picker/trust badges, and editor section moved below the auditor workflow | pending |
 | 2026-12-16 | all landing pages and `/app` | Added SoftwareApplication schema and exact homepage FAQPage schema; keyword-relevant image alt text; `/app` made indexable and added to sitemap alongside all guide routes; `/formula-auditor` title made distinct from homepage | pending |
+| 2026-12-17 | templates, landing pages | All 119 templates restyled to the navy design system (number formats, widths, frozen headers); 12 templates added (131 total); counts and category breakdown updated | pending |

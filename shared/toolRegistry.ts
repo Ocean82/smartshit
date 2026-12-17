@@ -158,6 +158,20 @@ const NICHE_TEMPLATES: Array<[string, string]> = [
   ['create_nda_log', 'Track NDA agreements with parties, dates, and expiration'],
   ['create_insurance_policy_tracker', 'Track insurance policies with coverage, premiums, and renewals'],
   ['create_regulatory_filing_deadlines', 'Track regulatory filing deadlines with status and responsible parties'],
+
+  // ─── Life-admin & professional additions (2026-12) ────────────────────────
+  ['create_investment_tracker', 'Track investment holdings with cost basis and gain/loss by account'],
+  ['create_bill_pay_calendar', 'Sort monthly bills by due date with autopay status and totals'],
+  ['create_job_application_tracker', 'Track job applications with stages, next steps, and notes'],
+  ['create_trip_itinerary', 'Plan a trip day by day with estimated costs and who pays'],
+  ['create_vehicle_log', 'Log fuel purchases and vehicle maintenance costs by date'],
+  ['create_balance_sheet', 'Assets, liabilities, and equity statement that checks it balances'],
+  ['create_payroll_register', 'Run payroll with gross-to-net deductions per employee'],
+  ['create_accounts_payable_aging', 'Age vendor bills into current and overdue buckets'],
+  ['create_blank_calendar', 'Blank monthly calendar grid to plan days and deadlines'],
+  ['create_decision_matrix', 'Weighted scoring matrix for choosing between options'],
+  ['create_home_inventory', 'Room-by-room home inventory with replacement values'],
+  ['create_reading_log', 'Log books read with dates, pages, and ratings'],
 ]
 
 export const TOOL_REGISTRY: ToolDefinition[] = [

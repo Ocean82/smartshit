@@ -22,9 +22,9 @@ function makeRecorder() {
 }
 
 describe('template registry', () => {
-  it('contains 119 data templates with unique tool names', () => {
-    expect(ALL_TEMPLATE_SPECS.length).toBe(119);
-    expect(Object.keys(TEMPLATE_SPECS).length).toBe(119);
+  it('contains 131 data templates with unique tool names', () => {
+    expect(ALL_TEMPLATE_SPECS.length).toBe(131);
+    expect(Object.keys(TEMPLATE_SPECS).length).toBe(131);
   });
 
   it('every spec has cells and a label', () => {
@@ -62,6 +62,31 @@ describe('template registry', () => {
       }
     }
   });
+
+  it('uses only the design-system palette for fills and font colors', () => {
+    const allowed = new Set(['#1E3A8A', '#FFFFFF', '#EFF6FF', '#E2E8F0', '#DBEAFE', '#F8FAFC', '#1D4ED8', '#64748B'])
+    for (const spec of ALL_TEMPLATE_SPECS) {
+      for (const step of spec.formats) {
+        if (step.format.bgColor) expect(allowed.has(step.format.bgColor), `${spec.tool} bgColor ${step.format.bgColor}`).toBe(true)
+        if (step.format.fontColor) expect(allowed.has(step.format.fontColor), `${spec.tool} fontColor ${step.format.fontColor}`).toBe(true)
+      }
+    }
+  })
+
+  it('declares column widths and a frozen header row for every spec', () => {
+    for (const spec of ALL_TEMPLATE_SPECS) {
+      expect(spec.columnWidths && Object.keys(spec.columnWidths).length > 0, spec.tool).toBe(true)
+      expect(spec.frozenRows, spec.tool).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  it('contains no *100 percent-hack formulas', () => {
+    for (const spec of ALL_TEMPLATE_SPECS) {
+      for (const [id, cell] of Object.entries(spec.cells)) {
+        if (cell.formula) expect(cell.formula, `${spec.tool} ${id}`).not.toMatch(/\*100\s*$/)
+      }
+    }
+  })
 
   it('executeTemplateTool fails cleanly for unknown tools', () => {
     const { ctx } = makeRecorder();

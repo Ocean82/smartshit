@@ -29,7 +29,7 @@ describe('template execution through the real store', () => {
     expect(sheet.cells['A1']?.value).toBe('Wedding Budget')
     expect(sheet.cells['C12']?.formula).toBe('=SUM(C5:C10)')
     expect(sheet.cells['A4']?.format?.bold).toBe(true)
-    expect(sheet.cells['A4']?.format?.bgColor).toBe('#7C3AED')
+    expect(sheet.cells['A4']?.format?.bgColor).toBe('#1E3A8A')
 
     const messages = useStore.getState().messages
     expect(messages[messages.length - 1].content).toContain('Built wedding budget')
