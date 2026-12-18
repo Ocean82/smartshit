@@ -4895,7 +4895,7 @@ export const personalFinanceTemplates: TemplateSpec[] = [
         "value": "Notes"
       },
       "A4": {
-        "value": "Day 1 — Thu, Dec 18"
+        "value": "Day 1 — Fri, Dec 18"
       },
       "A5": {
         "value": 46374
@@ -4947,7 +4947,7 @@ export const personalFinanceTemplates: TemplateSpec[] = [
         "formula": "=SUM(E5:E6)"
       },
       "A8": {
-        "value": "Day 2 — Fri, Dec 19"
+        "value": "Day 2 — Sat, Dec 19"
       },
       "A9": {
         "value": 46375
@@ -4999,7 +4999,7 @@ export const personalFinanceTemplates: TemplateSpec[] = [
         "formula": "=SUM(E9:E10)"
       },
       "A12": {
-        "value": "Day 3 — Sat, Dec 20"
+        "value": "Day 3 — Sun, Dec 20"
       },
       "A13": {
         "value": 46376
@@ -5030,7 +5030,7 @@ export const personalFinanceTemplates: TemplateSpec[] = [
         "formula": "=SUM(E13:E13)"
       },
       "A15": {
-        "value": "Day 4 — Sun, Dec 21"
+        "value": "Day 4 — Mon, Dec 21"
       },
       "A16": {
         "value": 46377
@@ -5061,7 +5061,7 @@ export const personalFinanceTemplates: TemplateSpec[] = [
         "formula": "=SUM(E16:E16)"
       },
       "A18": {
-        "value": "Day 5 — Mon, Dec 22"
+        "value": "Day 5 — Tue, Dec 22"
       },
       "A19": {
         "value": 46378

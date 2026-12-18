@@ -125,7 +125,9 @@ describe('follow-ups (2026-12-17): deferred review minors', () => {
   it('M4: payroll register has at least 5 employees with totals covering them', () => {
     const cells = TEMPLATE_SPECS['create_payroll_register'].cells
     expect(typeof cells['B8']?.value).toBe('number') // 5th employee gross
-    expect(cells['B9']?.formula).toContain('SUM(B4:B8)')
+    for (const col of ['B', 'C', 'D', 'E', 'F', 'G']) {
+      expect(cells[`${col}9`]?.formula, `${col}9`).toContain(`SUM(${col}4:${col}8)`)
+    }
   })
 
   it('M4: trip itinerary has per-day subtotals and a grand total over them', () => {
@@ -169,8 +171,13 @@ describe('follow-ups (2026-12-17): deferred review minors', () => {
 
   it('T3: both mileage templates deduct at the same $0.67 rate', () => {
     for (const tool of ['create_mileage_tracker', 'create_mileage_log']) {
-      for (const [id, cell] of Object.entries(TEMPLATE_SPECS[tool].cells)) {
-        if (cell.formula?.includes('*0.')) expect(cell.formula, `${tool} ${id}`).toContain('*0.67')
+      const deductionFormulas = Object.entries(TEMPLATE_SPECS[tool].cells)
+        .filter(([, cell]) => typeof cell.formula === 'string' && cell.formula.includes('*0.'))
+        .map(([id, cell]) => ({ id, formula: cell.formula as string }))
+      expect(deductionFormulas.length, `${tool} should have deduction formulas`).toBeGreaterThan(0)
+      for (const { id, formula } of deductionFormulas) {
+        expect(formula, `${tool} ${id}`).toContain('*0.67')
+        expect(formula, `${tool} ${id}`).not.toContain('0.655')
       }
     }
   })
