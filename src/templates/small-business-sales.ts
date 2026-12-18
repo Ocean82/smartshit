@@ -1552,7 +1552,7 @@ export const smallBusinessSalesTemplates: TemplateSpec[] = [
         "value": "Engagement"
       },
       "A4": {
-        "value": 45355
+        "value": 46085
       },
       "B4": {
         "value": "Instagram"
@@ -1573,7 +1573,7 @@ export const smallBusinessSalesTemplates: TemplateSpec[] = [
         "value": 312
       },
       "A5": {
-        "value": 45356
+        "value": 46086
       },
       "B5": {
         "value": "LinkedIn"
@@ -1594,7 +1594,7 @@ export const smallBusinessSalesTemplates: TemplateSpec[] = [
         "value": 567
       },
       "A6": {
-        "value": 45358
+        "value": 46088
       },
       "B6": {
         "value": "X/Twitter"
@@ -1615,7 +1615,7 @@ export const smallBusinessSalesTemplates: TemplateSpec[] = [
         "value": null
       },
       "A7": {
-        "value": 45359
+        "value": 46089
       },
       "B7": {
         "value": "TikTok"

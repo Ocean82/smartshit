@@ -1657,7 +1657,7 @@ export const nonprofitTemplates: TemplateSpec[] = [
         "value": "CFO"
       },
       "F5": {
-        "value": 45413
+        "value": 46143
       },
       "A6": {
         "value": "New Program Proposal"
@@ -1675,7 +1675,7 @@ export const nonprofitTemplates: TemplateSpec[] = [
         "value": "Director Ruiz"
       },
       "F6": {
-        "value": 45458
+        "value": 46188
       },
       "A7": {
         "value": "Board Recruitment"
@@ -1693,7 +1693,7 @@ export const nonprofitTemplates: TemplateSpec[] = [
         "value": "Chair Okafor"
       },
       "F7": {
-        "value": 45427
+        "value": 46157
       },
       "A8": {
         "value": "Annual Gala Planning"
@@ -1711,7 +1711,7 @@ export const nonprofitTemplates: TemplateSpec[] = [
         "value": "Events Team"
       },
       "F8": {
-        "value": 45536
+        "value": 46266
       }
     },
     "formats": [

@@ -1436,7 +1436,7 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
         "value": "Receipt"
       },
       "A5": {
-        "value": 45352
+        "value": 46082
       },
       "B5": {
         "value": "Travel"
@@ -1451,7 +1451,7 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
         "value": "Yes"
       },
       "A6": {
-        "value": 45352
+        "value": 46082
       },
       "B6": {
         "value": "Meals"
@@ -1466,7 +1466,7 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
         "value": "Yes"
       },
       "A7": {
-        "value": 45353
+        "value": 46083
       },
       "B7": {
         "value": "Lodging"
@@ -1481,7 +1481,7 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
         "value": "Yes"
       },
       "A8": {
-        "value": 45353
+        "value": 46083
       },
       "B8": {
         "value": "Transport"
@@ -1496,7 +1496,7 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
         "value": "Yes"
       },
       "A9": {
-        "value": 45354
+        "value": 46084
       },
       "B9": {
         "value": "Supplies"

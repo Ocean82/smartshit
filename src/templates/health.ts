@@ -1802,7 +1802,7 @@ export const healthTemplates: TemplateSpec[] = [
         "value": "Dr. Martinez"
       },
       "F4": {
-        "value": 45366
+        "value": 46096
       },
       "G4": {
         "value": 22
@@ -1823,7 +1823,7 @@ export const healthTemplates: TemplateSpec[] = [
         "value": "Dr. Martinez"
       },
       "F5": {
-        "value": 45352
+        "value": 46082
       },
       "G5": {
         "value": 14
@@ -1844,7 +1844,7 @@ export const healthTemplates: TemplateSpec[] = [
         "value": "Dr. Chen"
       },
       "F6": {
-        "value": 45392
+        "value": 46122
       },
       "G6": {
         "value": 48
@@ -1865,7 +1865,7 @@ export const healthTemplates: TemplateSpec[] = [
         "value": "Dr. Martinez"
       },
       "F7": {
-        "value": 45432
+        "value": 46162
       },
       "G7": {
         "value": 90
