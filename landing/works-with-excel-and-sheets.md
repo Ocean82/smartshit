@@ -12,7 +12,7 @@ Catches the mistakes your spreadsheet never mentions, and gives beginners a simp
 
 smartsht sits alongside whatever you already use. Build your spreadsheet where you like, then open the file here to look for broken totals, typed-over formulas, and other formula issues before you send it. Each finding names the cell, shows the formula involved, and says why it was flagged. The check runs in your browser, and your original file is never changed.
 
-It is not a replacement for a full spreadsheet app. It does not run macros or add-ins, and it has no live co-editing. It has a built-in editor for quick fixes and starter sheets, and 131 templates, but the job it is built for is review.
+It is not a replacement for a full spreadsheet app. It does not run macros or add-ins, and it has no live co-editing. It has a built-in editor for quick fixes and starter sheets, and 134 templates, but the job it is built for is review.
 
 ## Two ways people use it
 

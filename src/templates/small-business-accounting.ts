@@ -1571,7 +1571,6 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
           "A11"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
@@ -1871,7 +1870,6 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
           "A11"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
@@ -2393,6 +2391,9 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
       "C20": {
         "value": null,
         "formula": "=C7-C19"
+      },
+      "C15": {
+        "value": "Amount"
       }
     },
     "formats": [
@@ -2432,7 +2433,8 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "C9"
+          "C9",
+          "C15"
         ],
         "format": {
           "bold": true,
@@ -2441,7 +2443,6 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
           "borders": {
             "bottom": "1px solid #94A3B8"
           },
-          "numberFormat": "accounting-neg",
           "textAlign": "right"
         }
       },
@@ -2451,8 +2452,12 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
         ],
         "format": {
           "bold": true,
-          "bgColor": "#EFF6FF",
-          "fontColor": "#1E3A8A"
+          "bgColor": "#1E3A8A",
+          "fontColor": "#FFFFFF",
+          "borders": {
+            "bottom": "1px solid #94A3B8"
+          },
+          "textAlign": "left"
         }
       },
       {
@@ -2651,31 +2656,75 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
         "formula": "=B6-SUM(C6:F6)"
       },
       "A7": {
-        "value": "Payroll Totals"
+        "value": "Maya Patel"
       },
       "B7": {
-        "value": null,
-        "formula": "=SUM(B4:B6)"
+        "value": 4600
       },
       "C7": {
-        "value": null,
-        "formula": "=SUM(C4:C6)"
+        "value": 560
       },
       "D7": {
-        "value": null,
-        "formula": "=SUM(D4:D6)"
+        "value": 150
       },
       "E7": {
-        "value": null,
-        "formula": "=SUM(E4:E6)"
+        "value": 352
       },
       "F7": {
-        "value": null,
-        "formula": "=SUM(F4:F6)"
+        "value": 95
       },
       "G7": {
         "value": null,
-        "formula": "=SUM(G4:G6)"
+        "formula": "=B7-SUM(C7:F7)"
+      },
+      "A8": {
+        "value": "Tom Becker"
+      },
+      "B8": {
+        "value": 3300
+      },
+      "C8": {
+        "value": 290
+      },
+      "D8": {
+        "value": 85
+      },
+      "E8": {
+        "value": 253
+      },
+      "F8": {
+        "value": 60
+      },
+      "G8": {
+        "value": null,
+        "formula": "=B8-SUM(C8:F8)"
+      },
+      "A9": {
+        "value": "Payroll Totals"
+      },
+      "B9": {
+        "value": null,
+        "formula": "=SUM(B4:B8)"
+      },
+      "C9": {
+        "value": null,
+        "formula": "=SUM(C4:C8)"
+      },
+      "D9": {
+        "value": null,
+        "formula": "=SUM(D4:D8)"
+      },
+      "E9": {
+        "value": null,
+        "formula": "=SUM(E4:E8)"
+      },
+      "F9": {
+        "value": null,
+        "formula": "=SUM(F4:F8)"
+      },
+      "G9": {
+        "value": null,
+        "formula": "=SUM(G4:G8)"
       }
     },
     "formats": [
@@ -2719,14 +2768,7 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "A5"
-        ],
-        "format": {
-          "bgColor": "#F8FAFC"
-        }
-      },
-      {
-        "ids": [
+          "A5",
           "B5",
           "C5",
           "D5",
@@ -2735,33 +2777,12 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
           "G5"
         ],
         "format": {
-          "bgColor": "#F8FAFC",
-          "numberFormat": "accounting-neg",
-          "textAlign": "right"
+          "bgColor": "#F8FAFC"
         }
       },
       {
         "ids": [
-          "B4",
-          "B6",
-          "C4",
-          "C6",
-          "D4",
-          "D6",
-          "E4",
-          "E6",
-          "F4",
-          "F6",
-          "G4",
-          "G6"
-        ],
-        "format": {
-          "numberFormat": "accounting-neg",
-          "textAlign": "right"
-        }
-      },
-      {
-        "ids": [
+          "A7",
           "B7",
           "C7",
           "D7",
@@ -2770,18 +2791,102 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
           "G7"
         ],
         "format": {
-          "numberFormat": "accounting-neg",
-          "textAlign": "right",
-          "bold": true,
-          "bgColor": "#DBEAFE",
-          "borders": {
-            "top": "1px solid #94A3B8"
-          }
+          "bgColor": "#F8FAFC"
         }
       },
       {
         "ids": [
-          "A7"
+          "B4",
+          "B5",
+          "B6",
+          "B7",
+          "B8",
+          "B9"
+        ],
+        "format": {
+          "numberFormat": "accounting-neg",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "C8",
+          "C9"
+        ],
+        "format": {
+          "numberFormat": "accounting-neg",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "D4",
+          "D5",
+          "D6",
+          "D7",
+          "D8",
+          "D9"
+        ],
+        "format": {
+          "numberFormat": "accounting-neg",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "E4",
+          "E5",
+          "E6",
+          "E7",
+          "E8",
+          "E9"
+        ],
+        "format": {
+          "numberFormat": "accounting-neg",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "F4",
+          "F5",
+          "F6",
+          "F7",
+          "F8",
+          "F9"
+        ],
+        "format": {
+          "numberFormat": "accounting-neg",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "G4",
+          "G5",
+          "G6",
+          "G7",
+          "G8",
+          "G9"
+        ],
+        "format": {
+          "numberFormat": "accounting-neg",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "A9",
+          "B9",
+          "C9",
+          "D9",
+          "E9",
+          "F9",
+          "G9"
         ],
         "format": {
           "bold": true,
@@ -3136,11 +3241,253 @@ export const smallBusinessAccountingTemplates: TemplateSpec[] = [
       "D": 13,
       "E": 14,
       "F": 12,
-      "G": 10,
-      "H": 10,
-      "I": 10,
-      "J": 10
+      "G": 12,
+      "H": 12,
+      "I": 12,
+      "J": 12
     },
     "frozenRows": 4
+  },
+  {
+    "tool": "create_startup_costs",
+    "label": "startup costs",
+    "cells": {
+      "A1": {
+        "value": "Startup Costs"
+      },
+      "A2": {
+        "value": "One-time costs to open — example figures"
+      },
+      "A3": {
+        "value": "Item"
+      },
+      "B3": {
+        "value": "Category"
+      },
+      "C3": {
+        "value": "One-time Cost"
+      },
+      "D3": {
+        "value": "Notes"
+      },
+      "A4": {
+        "value": "Legal & registration"
+      },
+      "B4": {
+        "value": "Legal"
+      },
+      "C4": {
+        "value": 1200
+      },
+      "D4": {
+        "value": "Entity filing + operating agreement"
+      },
+      "A5": {
+        "value": "Branding & website"
+      },
+      "B5": {
+        "value": "Marketing"
+      },
+      "C5": {
+        "value": 2500
+      },
+      "D5": {
+        "value": "Logo, site, domain"
+      },
+      "A6": {
+        "value": "Equipment (2 laptops)"
+      },
+      "B6": {
+        "value": "Equipment"
+      },
+      "C6": {
+        "value": 4200
+      },
+      "D6": {
+        "value": "Computers and peripherals"
+      },
+      "A7": {
+        "value": "Software setup"
+      },
+      "B7": {
+        "value": "Software"
+      },
+      "C7": {
+        "value": 600
+      },
+      "D7": {
+        "value": "First-year subscriptions"
+      },
+      "A8": {
+        "value": "Initial inventory"
+      },
+      "B8": {
+        "value": "Inventory"
+      },
+      "C8": {
+        "value": 3500
+      },
+      "D8": {
+        "value": "Opening stock"
+      },
+      "A9": {
+        "value": "Deposits & permits"
+      },
+      "B9": {
+        "value": "Admin"
+      },
+      "C9": {
+        "value": 1800
+      },
+      "D9": {
+        "value": "Security deposit + licenses"
+      },
+      "A10": {
+        "value": "Total Startup Costs"
+      },
+      "C10": {
+        "value": null,
+        "formula": "=SUM(C4:C9)"
+      },
+      "A12": {
+        "value": "Monthly operating expenses (est.)"
+      },
+      "C12": {
+        "value": 4600
+      },
+      "A13": {
+        "value": "Cash needed to start"
+      },
+      "C13": {
+        "value": null,
+        "formula": "=C10+(C12*3)"
+      }
+    },
+    "formats": [
+      {
+        "ids": [
+          "A1"
+        ],
+        "format": {
+          "bold": true,
+          "fontSize": 16,
+          "fontColor": "#1E3A8A"
+        }
+      },
+      {
+        "ids": [
+          "A2"
+        ],
+        "format": {
+          "fontColor": "#64748B",
+          "fontSize": 12
+        }
+      },
+      {
+        "ids": [
+          "A3",
+          "B3",
+          "C3",
+          "D3"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#1E3A8A",
+          "fontColor": "#FFFFFF",
+          "borders": {
+            "bottom": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
+          "A5",
+          "B5",
+          "D5"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "A7",
+          "B7",
+          "D7"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "A9",
+          "B9",
+          "D9"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "C12"
+        ],
+        "format": {
+          "fontColor": "#1D4ED8",
+          "bgColor": "#EFF6FF"
+        }
+      },
+      {
+        "ids": [
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "C8",
+          "C9",
+          "C10",
+          "C12",
+          "C13"
+        ],
+        "format": {
+          "numberFormat": "accounting-neg",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "A10",
+          "C10"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#E2E8F0",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
+          "A13",
+          "C13"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#DBEAFE",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      }
+    ],
+    "columnWidths": {
+      "A": 32,
+      "B": 16,
+      "C": 17,
+      "D": 34
+    },
+    "frozenRows": 3
   }
 ];

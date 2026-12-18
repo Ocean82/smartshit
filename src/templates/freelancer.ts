@@ -457,7 +457,7 @@ export const freelancerTemplates: TemplateSpec[] = [
         ],
         "format": {
           "bgColor": "#F8FAFC",
-          "numberFormat": "currency",
+          "numberFormat": "accounting-neg",
           "textAlign": "right"
         }
       },
@@ -520,7 +520,7 @@ export const freelancerTemplates: TemplateSpec[] = [
           "F6"
         ],
         "format": {
-          "numberFormat": "currency",
+          "numberFormat": "accounting-neg",
           "textAlign": "right"
         }
       },
@@ -532,7 +532,7 @@ export const freelancerTemplates: TemplateSpec[] = [
           "F9"
         ],
         "format": {
-          "numberFormat": "currency",
+          "numberFormat": "accounting-neg",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
@@ -632,7 +632,7 @@ export const freelancerTemplates: TemplateSpec[] = [
       },
       "F4": {
         "value": null,
-        "formula": "=D4*0.655"
+        "formula": "=D4*0.67"
       },
       "A5": {
         "value": 46032
@@ -651,7 +651,7 @@ export const freelancerTemplates: TemplateSpec[] = [
       },
       "F5": {
         "value": null,
-        "formula": "=D5*0.655"
+        "formula": "=D5*0.67"
       },
       "A6": {
         "value": 46037
@@ -670,7 +670,7 @@ export const freelancerTemplates: TemplateSpec[] = [
       },
       "F6": {
         "value": null,
-        "formula": "=D6*0.655"
+        "formula": "=D6*0.67"
       },
       "A8": {
         "value": "Totals"
@@ -751,7 +751,6 @@ export const freelancerTemplates: TemplateSpec[] = [
           "A8"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
@@ -1460,7 +1459,7 @@ export const freelancerTemplates: TemplateSpec[] = [
     "label": "project quote",
     "cells": {
       "A1": {
-        "value": "PROJECT QUOTE"
+        "value": "Project Quote"
       },
       "A3": {
         "value": "Client:"
@@ -1951,7 +1950,6 @@ export const freelancerTemplates: TemplateSpec[] = [
           "A10"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
@@ -2746,10 +2744,10 @@ export const freelancerTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "B8"
+          "B8",
+          "B3"
         ],
         "format": {
-          "numberFormat": "currency",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#1E3A8A",
@@ -2784,20 +2782,6 @@ export const freelancerTemplates: TemplateSpec[] = [
           "bgColor": "#E2E8F0",
           "borders": {
             "top": "1px solid #94A3B8"
-          }
-        }
-      },
-      {
-        "ids": [
-          "B3"
-        ],
-        "format": {
-          "textAlign": "right",
-          "bold": true,
-          "bgColor": "#1E3A8A",
-          "fontColor": "#FFFFFF",
-          "borders": {
-            "bottom": "1px solid #94A3B8"
           }
         }
       },

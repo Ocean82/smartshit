@@ -395,12 +395,12 @@ describe('Homepage positioning and brand consistency', () => {
     expect(editorHeading).toBeGreaterThan(auditorWorkflow)
 
     const editorSection = html.slice(editorHeading, html.indexOf('</section>', editorHeading))
-    expect(editorSection).toContain('131 Templates')
+    expect(editorSection).toContain('134 Templates')
     expect(editorSection).toContain('Charts &amp; Graphs')
     expect(editorSection).toContain('Pivot Tables')
 
     const valuesSection = html.slice(html.indexOf('id="features"'), html.indexOf('id="editor-features"'))
-    expect(valuesSection).not.toContain('131 ready-made templates')
+    expect(valuesSection).not.toContain('134 ready-made templates')
   })
 
   it('uses only the smartsht brand spelling in public landing and crawler copy', () => {

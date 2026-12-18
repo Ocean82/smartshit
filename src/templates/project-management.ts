@@ -1872,7 +1872,15 @@ export const projectManagementTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "E6",
+          "E6"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "E8"
         ],
         "format": {
@@ -1945,7 +1953,14 @@ export const projectManagementTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "E5",
+          "E5"
+        ],
+        "format": {
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "E7",
           "E9"
         ],
@@ -2453,6 +2468,25 @@ export const projectManagementTemplates: TemplateSpec[] = [
           "E3",
           "F3",
           "G3",
+          "A7",
+          "B7",
+          "C7",
+          "D7",
+          "A5",
+          "B5",
+          "C5",
+          "D5",
+          "E5",
+          "F5",
+          "G5"
+        ],
+        "format": {
+          "numberFormat": "number-int",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "A4",
           "B4",
           "C4",
@@ -2466,26 +2500,7 @@ export const projectManagementTemplates: TemplateSpec[] = [
           "D6",
           "E6",
           "F6",
-          "G6",
-          "A7",
-          "B7",
-          "C7",
-          "D7"
-        ],
-        "format": {
-          "numberFormat": "number-int",
-          "textAlign": "right"
-        }
-      },
-      {
-        "ids": [
-          "A5",
-          "B5",
-          "C5",
-          "D5",
-          "E5",
-          "F5",
-          "G5"
+          "G6"
         ],
         "format": {
           "numberFormat": "number-int",

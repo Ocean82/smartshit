@@ -38,9 +38,9 @@ exports[`template registry > per-template structure summary (regression snapshot
     "formattedCells": 37,
   },
   "create_balance_sheet": {
-    "cells": 31,
+    "cells": 32,
     "formatSteps": 12,
-    "formattedCells": 25,
+    "formattedCells": 26,
   },
   "create_bill_pay_calendar": {
     "cells": 52,
@@ -184,7 +184,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_event_fundraising_pnl": {
     "cells": 52,
-    "formatSteps": 12,
+    "formatSteps": 13,
     "formattedCells": 52,
   },
   "create_expense_report": {
@@ -199,7 +199,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_freelancer_dashboard": {
     "cells": 29,
-    "formatSteps": 12,
+    "formatSteps": 11,
     "formattedCells": 29,
   },
   "create_freelancer_invoice": {
@@ -214,7 +214,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_gpa_what_if": {
     "cells": 46,
-    "formatSteps": 11,
+    "formatSteps": 12,
     "formattedCells": 46,
   },
   "create_grant_tracker": {
@@ -272,6 +272,11 @@ exports[`template registry > per-template structure summary (regression snapshot
     "formatSteps": 11,
     "formattedCells": 43,
   },
+  "create_inventory_tracker": {
+    "cells": 52,
+    "formatSteps": 12,
+    "formattedCells": 59,
+  },
   "create_investment_tracker": {
     "cells": 57,
     "formatSteps": 15,
@@ -279,7 +284,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_invoice": {
     "cells": 44,
-    "formatSteps": 13,
+    "formatSteps": 16,
     "formattedCells": 44,
   },
   "create_job_application_tracker": {
@@ -289,7 +294,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_kpi_dashboard": {
     "cells": 24,
-    "formatSteps": 7,
+    "formatSteps": 8,
     "formattedCells": 24,
   },
   "create_lead_tracking": {
@@ -299,7 +304,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_lease_comparison": {
     "cells": 41,
-    "formatSteps": 11,
+    "formatSteps": 12,
     "formattedCells": 41,
   },
   "create_lease_tracker": {
@@ -344,7 +349,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_medication_schedule": {
     "cells": 40,
-    "formatSteps": 13,
+    "formatSteps": 14,
     "formattedCells": 40,
   },
   "create_meeting_agenda": {
@@ -354,7 +359,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_meeting_notes": {
     "cells": 38,
-    "formatSteps": 10,
+    "formatSteps": 12,
     "formattedCells": 38,
   },
   "create_mileage_log": {
@@ -389,7 +394,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_net_worth_calculator": {
     "cells": 31,
-    "formatSteps": 12,
+    "formatSteps": 11,
     "formattedCells": 31,
   },
   "create_net_worth_tracker": {
@@ -403,9 +408,9 @@ exports[`template registry > per-template structure summary (regression snapshot
     "formattedCells": 37,
   },
   "create_payroll_register": {
-    "cells": 37,
-    "formatSteps": 8,
-    "formattedCells": 35,
+    "cells": 51,
+    "formatSteps": 12,
+    "formattedCells": 66,
   },
   "create_performance_review": {
     "cells": 39,
@@ -489,7 +494,7 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_regulatory_filing_deadlines": {
     "cells": 46,
-    "formatSteps": 12,
+    "formatSteps": 13,
     "formattedCells": 46,
   },
   "create_renovation_budget": {
@@ -572,6 +577,11 @@ exports[`template registry > per-template structure summary (regression snapshot
     "formatSteps": 10,
     "formattedCells": 42,
   },
+  "create_startup_costs": {
+    "cells": 36,
+    "formatSteps": 10,
+    "formattedCells": 29,
+  },
   "create_student_gradebook": {
     "cells": 29,
     "formatSteps": 7,
@@ -608,14 +618,19 @@ exports[`template registry > per-template structure summary (regression snapshot
     "formattedCells": 40,
   },
   "create_trip_itinerary": {
-    "cells": 59,
-    "formatSteps": 9,
-    "formattedCells": 29,
+    "cells": 74,
+    "formatSteps": 17,
+    "formattedCells": 63,
   },
   "create_tuition_savings": {
     "cells": 32,
     "formatSteps": 13,
     "formattedCells": 32,
+  },
+  "create_unit_economics": {
+    "cells": 35,
+    "formatSteps": 25,
+    "formattedCells": 34,
   },
   "create_vehicle_log": {
     "cells": 37,
@@ -644,12 +659,12 @@ exports[`template registry > per-template structure summary (regression snapshot
   },
   "create_weight_tracker": {
     "cells": 33,
-    "formatSteps": 10,
+    "formatSteps": 12,
     "formattedCells": 33,
   },
   "create_workout_log": {
     "cells": 41,
-    "formatSteps": 14,
+    "formatSteps": 15,
     "formattedCells": 39,
   },
   "create_workout_progress": {

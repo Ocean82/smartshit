@@ -829,22 +829,29 @@ export const nonprofitTemplates: TemplateSpec[] = [
         "ids": [
           "B5",
           "B7",
-          "B11",
           "B13",
           "B15",
           "C5",
           "C7",
-          "C11",
           "C13",
           "C15",
           "D5",
           "D7",
-          "D11",
           "D13",
           "D15"
         ],
         "format": {
           "numberFormat": "currency",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B11",
+          "C11",
+          "D11"
+        ],
+        "format": {
           "textAlign": "right"
         }
       },

@@ -16,19 +16,19 @@ The common thread: they don't want to fight formulas. They want clarity, control
 
 ## Product Purpose
 
-smartsh!t makes spreadsheets legible. Import any file and the app immediately tells you what it's tracking, flags formula errors, highlights unusual values, and answers questions about your specific data in plain English. The auditor catches silent accounting errors (skipped cells in SUMs, inconsistent formulas, outliers) before they compound. Chat handles everything from "explain this formula" to "bold the headers" — no formula syntax required.
+smartsht makes spreadsheets legible. Import any file and the app immediately tells you what it's tracking, flags formula errors, highlights unusual values, and answers questions about your specific data in plain English. The auditor catches silent accounting errors (skipped cells in SUMs, inconsistent formulas, outliers) before they compound. Chat handles everything from "explain this formula" to "bold the headers" — no formula syntax required.
 
 Success looks like: users feel confident their numbers are correct, spend less time deciphering formulas, catch errors before they matter, and feel in control of their financial data.
 
 ## Positioning
 
-A second set of eyes for your spreadsheet. Find the formula mistake before your boss does. smartsh!t works alongside Excel and Google Sheets: drop in a workbook, and a local, rule-based auditor points at the cell that looks wrong and says why. The AI explains findings in plain English, and it is optional. The original file is never changed. (Decided 2026-12-08: audit-first, matching the landing page. "The spreadsheet that explains itself" is the demo moment, not the headline.)
+A second set of eyes for your spreadsheet. Find the formula mistake before your boss does. smartsht works alongside Excel and Google Sheets: drop in a workbook, and a local, rule-based auditor points at the cell that looks wrong and says why. The AI explains findings in plain English, and it is optional. The original file is never changed. (Decided 2026-12-08: audit-first, matching the landing page. "The spreadsheet that explains itself" is the demo moment, not the headline.)
 
 **Primary audience for acquisition:** people who must send or sign off on a spreadsheet with money in it (freelancers, small-business owners, bookkeepers, analysts), and people who received a model they did not build. Beginners who feel lost remain served by the product but are not the acquisition target.
 
 ## Brand Personality
 
-**Punk-in-a-jacket.** Professional humor, beach-side with a corporate laptop that gets the job done. The voice is a sharp colleague who swears occasionally, catches your mistakes before your boss does, and explains things so clearly you feel smart — not talked down to. Confident without posturing. Irreverent without being crude. The name "smartsh!t" sets the tone: we're serious about the work, not serious about ourselves.
+**Punk-in-a-jacket.** Professional humor, beach-side with a corporate laptop that gets the job done. The voice is a sharp colleague who swears occasionally, catches your mistakes before your boss does, and explains things so clearly you feel smart — not talked down to. Confident without posturing. Irreverent without being crude. The name "smartsht" sets the tone: we're serious about the work, not serious about ourselves.
 
 Not "full death metal scream" — that alienates the everyday budget person. Not "full suit and tie in a cubicle" — that's forgettable. We sit between: competent enough to trust with your finances, casual enough that using this feels like relief rather than obligation.
 

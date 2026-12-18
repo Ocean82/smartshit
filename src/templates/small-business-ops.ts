@@ -2081,5 +2081,347 @@ export const smallBusinessOpsTemplates: TemplateSpec[] = [
       "E": 20
     },
     "frozenRows": 4
+  },
+  {
+    "tool": "create_inventory_tracker",
+    "label": "inventory tracker",
+    "cells": {
+      "A1": {
+        "value": "Inventory Tracker"
+      },
+      "A2": {
+        "value": "Stock valuation by SKU — for reorder planning use the Inventory Reorder Planner"
+      },
+      "A3": {
+        "value": "SKU"
+      },
+      "B3": {
+        "value": "Item"
+      },
+      "C3": {
+        "value": "Category"
+      },
+      "D3": {
+        "value": "Unit Cost"
+      },
+      "E3": {
+        "value": "Qty On Hand"
+      },
+      "F3": {
+        "value": "Inventory Value"
+      },
+      "G3": {
+        "value": "Supplier"
+      },
+      "H3": {
+        "value": "Last Counted"
+      },
+      "A4": {
+        "value": "WID-001"
+      },
+      "B4": {
+        "value": "Widget Pro"
+      },
+      "C4": {
+        "value": "Hardware"
+      },
+      "D4": {
+        "value": 12.5
+      },
+      "E4": {
+        "value": 150
+      },
+      "F4": {
+        "value": null,
+        "formula": "=D4*E4"
+      },
+      "G4": {
+        "value": "Acme Supply"
+      },
+      "H4": {
+        "value": 46357
+      },
+      "A5": {
+        "value": "CLD-002"
+      },
+      "B5": {
+        "value": "Cloud Suite (licenses)"
+      },
+      "C5": {
+        "value": "Subscription"
+      },
+      "D5": {
+        "value": 2
+      },
+      "E5": {
+        "value": 320
+      },
+      "F5": {
+        "value": null,
+        "formula": "=D5*E5"
+      },
+      "G5": {
+        "value": "Cloudhost"
+      },
+      "H5": {
+        "value": 46357
+      },
+      "A6": {
+        "value": "DAT-003"
+      },
+      "B6": {
+        "value": "Data Pack"
+      },
+      "C6": {
+        "value": "Digital"
+      },
+      "D6": {
+        "value": 8
+      },
+      "E6": {
+        "value": 200
+      },
+      "F6": {
+        "value": null,
+        "formula": "=D6*E6"
+      },
+      "G6": {
+        "value": "Internal"
+      },
+      "H6": {
+        "value": 46354
+      },
+      "A7": {
+        "value": "PRE-004"
+      },
+      "B7": {
+        "value": "Premium Plan"
+      },
+      "C7": {
+        "value": "Subscription"
+      },
+      "D7": {
+        "value": 2
+      },
+      "E7": {
+        "value": 85
+      },
+      "F7": {
+        "value": null,
+        "formula": "=D7*E7"
+      },
+      "G7": {
+        "value": "Billing dept"
+      },
+      "H7": {
+        "value": 46361
+      },
+      "A8": {
+        "value": "LAN-005"
+      },
+      "B8": {
+        "value": "Onsite Support Hours"
+      },
+      "C8": {
+        "value": "Service"
+      },
+      "D8": {
+        "value": 45
+      },
+      "E8": {
+        "value": 24
+      },
+      "F8": {
+        "value": null,
+        "formula": "=D8*E8"
+      },
+      "G8": {
+        "value": "FieldOps"
+      },
+      "H8": {
+        "value": 46356
+      },
+      "A9": {
+        "value": "Total Inventory Value"
+      },
+      "F9": {
+        "value": null,
+        "formula": "=SUM(F4:F8)"
+      }
+    },
+    "formats": [
+      {
+        "ids": [
+          "A1"
+        ],
+        "format": {
+          "bold": true,
+          "fontSize": 16,
+          "fontColor": "#1E3A8A"
+        }
+      },
+      {
+        "ids": [
+          "A2"
+        ],
+        "format": {
+          "fontColor": "#64748B",
+          "fontSize": 12
+        }
+      },
+      {
+        "ids": [
+          "A3",
+          "B3",
+          "C3",
+          "D3",
+          "E3",
+          "F3",
+          "G3",
+          "H3"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#1E3A8A",
+          "fontColor": "#FFFFFF",
+          "borders": {
+            "bottom": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
+          "A5",
+          "B5",
+          "C5",
+          "D5",
+          "E5",
+          "F5",
+          "G5",
+          "H5"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "A7",
+          "B7",
+          "C7",
+          "D7",
+          "E7",
+          "F7",
+          "G7",
+          "H7"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "D4",
+          "D5",
+          "D6",
+          "D7",
+          "D8"
+        ],
+        "format": {
+          "fontColor": "#1D4ED8",
+          "bgColor": "#EFF6FF"
+        }
+      },
+      {
+        "ids": [
+          "E4",
+          "E5",
+          "E6",
+          "E7",
+          "E8"
+        ],
+        "format": {
+          "fontColor": "#1D4ED8",
+          "bgColor": "#EFF6FF"
+        }
+      },
+      {
+        "ids": [
+          "D4",
+          "D5",
+          "D6",
+          "D7",
+          "D8"
+        ],
+        "format": {
+          "numberFormat": "currency",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "E4",
+          "E5",
+          "E6",
+          "E7",
+          "E8"
+        ],
+        "format": {
+          "numberFormat": "number-int",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "F4",
+          "F5",
+          "F6",
+          "F7",
+          "F8",
+          "F9"
+        ],
+        "format": {
+          "numberFormat": "currency",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "H4",
+          "H5",
+          "H6",
+          "H7",
+          "H8"
+        ],
+        "format": {
+          "numberFormat": "date",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "A9",
+          "F9"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#DBEAFE",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      }
+    ],
+    "columnWidths": {
+      "A": 12,
+      "B": 26,
+      "C": 16,
+      "D": 13,
+      "E": 14,
+      "F": 17,
+      "G": 18,
+      "H": 13
+    },
+    "frozenRows": 3
   }
 ];

@@ -1701,11 +1701,18 @@ export const legalComplianceTemplates: TemplateSpec[] = [
       {
         "ids": [
           "D5",
-          "D7",
-          "D9"
+          "D7"
         ],
         "format": {
           "numberFormat": "date",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "D9"
+        ],
+        "format": {
           "textAlign": "right"
         }
       },

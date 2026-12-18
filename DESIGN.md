@@ -1,6 +1,6 @@
 # Design
 
-Visual system documentation for smartsh!t. Generated from existing codebase.
+Visual system documentation for smartsht. Generated from existing codebase.
 
 ## Color Palette
 

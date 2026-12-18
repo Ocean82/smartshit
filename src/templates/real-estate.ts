@@ -2723,14 +2723,21 @@ export const realEstateTemplates: TemplateSpec[] = [
       {
         "ids": [
           "B4",
+          "C4",
+          "D4"
+        ],
+        "format": {
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "B6",
           "B8",
           "B10",
-          "C4",
           "C6",
           "C8",
           "C10",
-          "D4",
           "D6",
           "D8",
           "D10"

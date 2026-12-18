@@ -10,6 +10,32 @@ function getComputed(sheet: SheetData) {
 }
 
 describe('computeSortedCellUpdates', () => {
+  it('sorts ISO date text chronologically within a year (asc and desc)', () => {
+    const mk = (): SheetData => ({
+      id: 's1',
+      name: 'T',
+      cells: {
+        A1: { value: 'Task' }, B1: { value: 'Due' },
+        A2: { value: 'Late' }, B2: { value: '2026-12-02' },
+        A3: { value: 'Early' }, B3: { value: '2026-03-01' },
+        A4: { value: 'Mid' }, B4: { value: '2026-11-15' },
+      },
+      columnWidths: {},
+      rowHeights: {},
+      charts: [],
+    })
+    const asc = mk()
+    const { writes: ascWrites } = computeSortedCellUpdates(asc, 1, 'asc', getComputed(asc))
+    expect(ascWrites.A2?.value).toBe('Early')
+    expect(ascWrites.A3?.value).toBe('Mid')
+    expect(ascWrites.A4?.value).toBe('Late')
+
+    const desc = mk()
+    const { writes: descWrites } = computeSortedCellUpdates(desc, 1, 'desc', getComputed(desc))
+    expect(descWrites.A2?.value).toBe('Late')
+    expect(descWrites.A4?.value).toBe('Early')
+  })
+
   it('sorts data rows by numeric column ascending', () => {
     const sheet: SheetData = {
       id: 's1',

@@ -1,4 +1,4 @@
-# smartsh!t
+# smartsht
 
 **A second set of eyes for your spreadsheets.** A companion to Excel and Google Sheets, not a replacement for them.
 
@@ -18,7 +18,7 @@
 
 Someone sends you a spreadsheet. A budget, an expense report, a financial model. You open it and see a wall of numbers, formulas, and tabs. You don't know what half the cells do. You're afraid to change anything. You can't ask the spreadsheet what it means.
 
-**smartsh!t is the second look.** Keep building in Excel or Google Sheets, and bring a file here to check it before you share it, or to understand one someone sent you.
+**smartsht is the second look.** Keep building in Excel or Google Sheets, and bring a file here to check it before you share it, or to understand one someone sent you.
 
 Import a workbook (.xlsx, .xls or CSV; for Google Sheets, download as .xlsx first). The app tells you what it's tracking, flags possible formula issues, highlights unusual values, and answers questions about your specific data — in plain English.
 
@@ -32,13 +32,13 @@ Import a workbook (.xlsx, .xls or CSV; for Google Sheets, download as .xlsx firs
 | **Formula Auditor** | Catches broken references, skipped cells in SUMs, inconsistent formulas, and outliers |
 | **Natural Language Q&A** | "Where am I overspending?" "What does this formula do?" "Is this number correct?" |
 | **Instant Actions** | "Bold the headers" "Sort by amount" "Add a row" — no formulas needed |
-| **Templates** | 131 built-in templates for budgets, invoices, trackers, payroll, balance sheets, and more |
+| **Templates** | 134 built-in templates for budgets, invoices, trackers, payroll, balance sheets, and more |
 
 ---
 
 ## Screenshots
 
-![smartsh!t — the Auditor panel beside a budget sheet](docs/images/smartshit-screenshot.png)
+![smartsht — the Auditor panel beside a budget sheet](docs/images/smartshit-screenshot.png)
 
 Import a budget → the auditor flags a formula that skips a cell → the AI explains what your spreadsheet is tracking and where the risk is.
 
@@ -103,7 +103,7 @@ Open **http://localhost:5173**
 3. Check the auditor findings
 4. Ask: "Explain this spreadsheet" or "What's my biggest expense?"
 
-Imported formulas recalculate live when they match Excel's saved result (files with more than 50,000 formulas keep Excel's saved values). Formulas that use unsupported or volatile functions, differ from Excel's result, or link to other workbooks keep Excel's saved value, and smartsh!t tells you which.
+Imported formulas recalculate live when they match Excel's saved result (files with more than 50,000 formulas keep Excel's saved values). Formulas that use unsupported or volatile functions, differ from Excel's result, or link to other workbooks keep Excel's saved value, and smartsht tells you which.
 
 ---
 
@@ -189,7 +189,7 @@ instance (see "Running locally" above to run without them).
 
 ### Running locally (no account required)
 
-smartsh!t runs fully without any login. Leave `VITE_CLERK_PUBLISHABLE_KEY` **blank** and the app starts in open mode — no sign-in wall, unlimited local usage, and no upgrade prompts. This is the default for a fresh clone.
+smartsht runs fully without any login. Leave `VITE_CLERK_PUBLISHABLE_KEY` **blank** and the app starts in open mode — no sign-in wall, unlimited local usage, and no upgrade prompts. This is the default for a fresh clone.
 
 The `pk_live_...` / `sk_live_...` values in `.env.example` are placeholders for the **hosted** deployment at [smartsht.com](https://smartsht.com); you do not need them to run or develop locally. Clerk (auth), Stripe (billing), and the RDS/S3 cloud-sync layer are only required if you want to run your own hosted, account-gated instance:
 
@@ -242,7 +242,7 @@ See [LICENSE](LICENSE). Free to use, modify, and distribute with attribution.
 
 ## Sponsorship
 
-If smartsh!t saves you from spreadsheet confusion, consider sponsoring:
+If smartsht saves you from spreadsheet confusion, consider sponsoring:
 
 **[Sponsor Ocean82 on GitHub](https://github.com/sponsors/Ocean82)**
 

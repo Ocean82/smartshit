@@ -1,4 +1,4 @@
-# Contributing to smartsh!t
+# Contributing to smartsht
 
 Thanks for your interest in helping build an AI spreadsheet that normal people can actually use.
 

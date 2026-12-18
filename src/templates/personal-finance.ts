@@ -3610,10 +3610,10 @@ export const personalFinanceTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "B12"
+          "B12",
+          "B3"
         ],
         "format": {
-          "numberFormat": "accounting-neg",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#1E3A8A",
@@ -3649,20 +3649,6 @@ export const personalFinanceTemplates: TemplateSpec[] = [
           "bgColor": "#DBEAFE",
           "borders": {
             "top": "1px solid #94A3B8"
-          }
-        }
-      },
-      {
-        "ids": [
-          "B3"
-        ],
-        "format": {
-          "textAlign": "right",
-          "bold": true,
-          "bgColor": "#1E3A8A",
-          "fontColor": "#FFFFFF",
-          "borders": {
-            "bottom": "1px solid #94A3B8"
           }
         }
       },
@@ -4909,158 +4895,208 @@ export const personalFinanceTemplates: TemplateSpec[] = [
         "value": "Notes"
       },
       "A4": {
-        "value": 46374
-      },
-      "B4": {
-        "value": "09:00"
-      },
-      "C4": {
-        "value": "Flight arrival + hotel check-in"
-      },
-      "D4": {
-        "value": "Baixa"
-      },
-      "E4": {
-        "value": 180
-      },
-      "F4": {
-        "value": "Alex"
-      },
-      "G4": {
-        "value": "Airport metro €6.50"
+        "value": "Day 1 — Thu, Dec 18"
       },
       "A5": {
         "value": 46374
       },
       "B5": {
-        "value": "15:00"
+        "value": "09:00"
       },
       "C5": {
-        "value": "Alfama walking tour"
+        "value": "Flight arrival + hotel check-in"
       },
       "D5": {
-        "value": "Alfama"
-      },
-      "E5": {
-        "value": 0
-      },
-      "F5": {
-        "value": "—"
-      },
-      "G5": {
-        "value": "Free walking tour"
-      },
-      "A6": {
-        "value": 46375
-      },
-      "B6": {
-        "value": "10:00"
-      },
-      "C6": {
-        "value": "Belém day trip"
-      },
-      "D6": {
-        "value": "Belém"
-      },
-      "E6": {
-        "value": 45
-      },
-      "F6": {
-        "value": "Alex"
-      },
-      "G6": {
-        "value": "Tram 28 + pastéis"
-      },
-      "A7": {
-        "value": 46375
-      },
-      "B7": {
-        "value": "19:00"
-      },
-      "C7": {
-        "value": "Dinner"
-      },
-      "D7": {
-        "value": "Bairro Alto"
-      },
-      "E7": {
-        "value": 70
-      },
-      "F7": {
-        "value": "Sam"
-      },
-      "G7": {
-        "value": "Book ahead"
-      },
-      "A8": {
-        "value": 46376
-      },
-      "B8": {
-        "value": "11:00"
-      },
-      "C8": {
-        "value": "Sintra day trip"
-      },
-      "D8": {
-        "value": "Sintra"
-      },
-      "E8": {
-        "value": 65
-      },
-      "F8": {
-        "value": "Alex"
-      },
-      "G8": {
-        "value": "Train + palaces"
-      },
-      "A9": {
-        "value": 46377
-      },
-      "B9": {
-        "value": "09:30"
-      },
-      "C9": {
-        "value": "Market + souvenirs"
-      },
-      "D9": {
         "value": "Baixa"
       },
-      "E9": {
-        "value": 40
+      "E5": {
+        "value": 180
       },
-      "F9": {
-        "value": "Sam"
-      },
-      "G9": {
-        "value": "—"
-      },
-      "A10": {
-        "value": 46378
-      },
-      "B10": {
-        "value": "07:00"
-      },
-      "C10": {
-        "value": "Departure"
-      },
-      "D10": {
-        "value": "Airport"
-      },
-      "E10": {
-        "value": 25
-      },
-      "F10": {
+      "F5": {
         "value": "Alex"
       },
+      "G5": {
+        "value": "Airport metro €6.50"
+      },
+      "A6": {
+        "value": 46374
+      },
+      "B6": {
+        "value": "15:00"
+      },
+      "C6": {
+        "value": "Alfama walking tour"
+      },
+      "D6": {
+        "value": "Alfama"
+      },
+      "E6": {
+        "value": 0
+      },
+      "F6": {
+        "value": "—"
+      },
+      "G6": {
+        "value": "Free walking tour"
+      },
+      "A7": {
+        "value": "Day 1 subtotal"
+      },
+      "E7": {
+        "value": null,
+        "formula": "=SUM(E5:E6)"
+      },
+      "A8": {
+        "value": "Day 2 — Fri, Dec 19"
+      },
+      "A9": {
+        "value": 46375
+      },
+      "B9": {
+        "value": "10:00"
+      },
+      "C9": {
+        "value": "Belém day trip"
+      },
+      "D9": {
+        "value": "Belém"
+      },
+      "E9": {
+        "value": 45
+      },
+      "F9": {
+        "value": "Alex"
+      },
+      "G9": {
+        "value": "Tram 28 + pastéis"
+      },
+      "A10": {
+        "value": 46375
+      },
+      "B10": {
+        "value": "19:00"
+      },
+      "C10": {
+        "value": "Dinner"
+      },
+      "D10": {
+        "value": "Bairro Alto"
+      },
+      "E10": {
+        "value": 70
+      },
+      "F10": {
+        "value": "Sam"
+      },
       "G10": {
-        "value": "Early metro"
+        "value": "Book ahead"
       },
       "A11": {
-        "value": "Estimated Trip Total"
+        "value": "Day 2 subtotal"
       },
       "E11": {
         "value": null,
-        "formula": "=SUM(E4:E10)"
+        "formula": "=SUM(E9:E10)"
+      },
+      "A12": {
+        "value": "Day 3 — Sat, Dec 20"
+      },
+      "A13": {
+        "value": 46376
+      },
+      "B13": {
+        "value": "11:00"
+      },
+      "C13": {
+        "value": "Sintra day trip"
+      },
+      "D13": {
+        "value": "Sintra"
+      },
+      "E13": {
+        "value": 65
+      },
+      "F13": {
+        "value": "Alex"
+      },
+      "G13": {
+        "value": "Train + palaces"
+      },
+      "A14": {
+        "value": "Day 3 subtotal"
+      },
+      "E14": {
+        "value": null,
+        "formula": "=SUM(E13:E13)"
+      },
+      "A15": {
+        "value": "Day 4 — Sun, Dec 21"
+      },
+      "A16": {
+        "value": 46377
+      },
+      "B16": {
+        "value": "09:30"
+      },
+      "C16": {
+        "value": "Market + souvenirs"
+      },
+      "D16": {
+        "value": "Baixa"
+      },
+      "E16": {
+        "value": 40
+      },
+      "F16": {
+        "value": "Sam"
+      },
+      "G16": {
+        "value": "—"
+      },
+      "A17": {
+        "value": "Day 4 subtotal"
+      },
+      "E17": {
+        "value": null,
+        "formula": "=SUM(E16:E16)"
+      },
+      "A18": {
+        "value": "Day 5 — Mon, Dec 22"
+      },
+      "A19": {
+        "value": 46378
+      },
+      "B19": {
+        "value": "07:00"
+      },
+      "C19": {
+        "value": "Departure"
+      },
+      "D19": {
+        "value": "Airport"
+      },
+      "E19": {
+        "value": 25
+      },
+      "F19": {
+        "value": "Alex"
+      },
+      "G19": {
+        "value": "Early metro"
+      },
+      "A20": {
+        "value": "Day 5 subtotal"
+      },
+      "E20": {
+        "value": null,
+        "formula": "=SUM(E19:E19)"
+      },
+      "A21": {
+        "value": "Grand Total"
+      },
+      "E21": {
+        "value": null,
+        "formula": "=SUM(E7,E11,E14,E17,E20)"
       }
     },
     "formats": [
@@ -5095,21 +5131,63 @@ export const personalFinanceTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "A5"
+          "A4"
         ],
         "format": {
-          "bgColor": "#F8FAFC",
-          "numberFormat": "date",
-          "textAlign": "right"
+          "bold": true,
+          "bgColor": "#EFF6FF",
+          "fontColor": "#1E3A8A"
         }
       },
       {
         "ids": [
-          "B5",
-          "C5",
-          "D5",
-          "F5",
-          "G5"
+          "A8"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#EFF6FF",
+          "fontColor": "#1E3A8A"
+        }
+      },
+      {
+        "ids": [
+          "A12"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#EFF6FF",
+          "fontColor": "#1E3A8A"
+        }
+      },
+      {
+        "ids": [
+          "A15"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#EFF6FF",
+          "fontColor": "#1E3A8A"
+        }
+      },
+      {
+        "ids": [
+          "A18"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#EFF6FF",
+          "fontColor": "#1E3A8A"
+        }
+      },
+      {
+        "ids": [
+          "A6",
+          "B6",
+          "C6",
+          "D6",
+          "E6",
+          "F6",
+          "G6"
         ],
         "format": {
           "bgColor": "#F8FAFC"
@@ -5117,22 +5195,27 @@ export const personalFinanceTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "E5"
+          "A10",
+          "B10",
+          "C10",
+          "D10",
+          "E10",
+          "F10",
+          "G10"
         ],
         "format": {
-          "bgColor": "#F8FAFC",
-          "numberFormat": "accounting-neg",
-          "textAlign": "right"
+          "bgColor": "#F8FAFC"
         }
       },
       {
         "ids": [
-          "A4",
+          "A5",
           "A6",
-          "A7",
-          "A8",
           "A9",
-          "A10"
+          "A10",
+          "A13",
+          "A16",
+          "A19"
         ],
         "format": {
           "numberFormat": "date",
@@ -5141,12 +5224,23 @@ export const personalFinanceTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "E4",
+          "E5",
           "E6",
           "E7",
           "E8",
           "E9",
-          "E10"
+          "E10",
+          "E11",
+          "E12",
+          "E13",
+          "E14",
+          "E15",
+          "E16",
+          "E17",
+          "E18",
+          "E19",
+          "E20",
+          "E21"
         ],
         "format": {
           "numberFormat": "accounting-neg",
@@ -5155,13 +5249,12 @@ export const personalFinanceTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "E11"
+          "A7",
+          "E7"
         ],
         "format": {
-          "numberFormat": "accounting-neg",
-          "textAlign": "right",
           "bold": true,
-          "bgColor": "#DBEAFE",
+          "bgColor": "#E2E8F0",
           "borders": {
             "top": "1px solid #94A3B8"
           }
@@ -5169,7 +5262,60 @@ export const personalFinanceTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "A11"
+          "A11",
+          "E11"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#E2E8F0",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
+          "A14",
+          "E14"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#E2E8F0",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
+          "A17",
+          "E17"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#E2E8F0",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
+          "A20",
+          "E20"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#E2E8F0",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
+          "A21",
+          "E21"
         ],
         "format": {
           "bold": true,

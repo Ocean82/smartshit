@@ -95,10 +95,83 @@ describe('review fix pass: wrong number formats', () => {
     expect(cells['D12']?.formula).toContain('IPMT')
   })
 
-  it('M5 (re-graded): llms.txt carries the 131 count', () => {
+  it('M5 (re-graded): llms.txt carries the current template count', () => {
     const llms = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'llms.txt'), 'utf8')
-    expect(llms).toContain('131')
+    expect(llms).toContain('134 templates')
     expect(llms).not.toContain('119 templates')
     expect(llms).not.toContain('119 built-in')
+  })
+})
+
+describe('follow-ups (2026-12-17): deferred review minors', () => {
+  it('M1/M8: no emoji on budget NET BALANCE; quote title case; invoice date text shifted', () => {
+    expect(TEMPLATE_SPECS['create_budget_template'].cells['A22']?.value).toBe('NET BALANCE')
+    expect(TEMPLATE_SPECS['create_project_quote'].cells['A1']?.value).toBe('Project Quote')
+    expect(TEMPLATE_SPECS['create_invoice'].cells['A3']?.value).toBe('Date: 2026-01-15')
+  })
+
+  it('M3: quarterly-tax duplicates share the accounting money token', () => {
+    const spec = TEMPLATE_SPECS['create_quarterly_tax']
+    const moneyFormats = new Set<string>()
+    for (const [id, cell] of Object.entries(spec.cells)) {
+      if (typeof cell.value === 'number' || cell.formula) {
+        const f = mergedFormat('create_quarterly_tax', id).numberFormat
+        if (f === 'currency' || f === 'accounting-neg' || f === 'accounting') moneyFormats.add(f)
+      }
+    }
+    expect(moneyFormats).toEqual(new Set(['accounting-neg']))
+  })
+
+  it('M4: payroll register has at least 5 employees with totals covering them', () => {
+    const cells = TEMPLATE_SPECS['create_payroll_register'].cells
+    expect(typeof cells['B8']?.value).toBe('number') // 5th employee gross
+    expect(cells['B9']?.formula).toContain('SUM(B4:B8)')
+  })
+
+  it('M4: trip itinerary has per-day subtotals and a grand total over them', () => {
+    const spec = TEMPLATE_SPECS['create_trip_itinerary']
+    const subtotalIds: string[] = []
+    for (const [id, cell] of Object.entries(spec.cells)) {
+      const label = spec.cells[`A${id.replace(/^[A-Z]+/, '')}`]?.value
+      if (typeof label === 'string' && /subtotal/i.test(label) && cell.formula?.includes('SUM')) subtotalIds.push(id)
+    }
+    expect(subtotalIds.length).toBeGreaterThanOrEqual(3)
+    const grand = Object.entries(spec.cells).find(([, c]) => typeof c.value === 'string' && /grand total/i.test(c.value))
+    expect(grand).toBeDefined()
+    const grandFormulaCell = spec.cells[`E${grand![0].replace(/^[A-Z]+/, '')}`]
+    for (const id of subtotalIds) expect(grandFormulaCell?.formula).toContain(id)
+  })
+
+  it('M7: balance sheet EQUITY is a navy header; text cells carry no number formats', () => {
+    expect(mergedFormat('create_balance_sheet', 'A15').bgColor).toBe('#1E3A8A')
+    expect(TEMPLATE_SPECS['create_balance_sheet'].cells['C15']?.value).toBe('Amount')
+    expect(mergedFormat('create_balance_sheet', 'C9').numberFormat).toBeUndefined()
+    const numericText = /^-?[\d,.$%() ]+$/
+    for (const spec of ALL_TEMPLATE_SPECS) {
+      for (const [id, cell] of Object.entries(spec.cells)) {
+        if (typeof cell.value === 'string' && cell.value.trim() && !numericText.test(cell.value.trim())) {
+          expect(mergedFormat(spec.tool, id).numberFormat, `${spec.tool} ${id} "${cell.value}"`).toBeUndefined()
+        }
+      }
+    }
+  })
+
+  it('M9: calendar banding falls on even week rows (4 and 6, not 5)', () => {
+    expect(mergedFormat('create_blank_calendar', 'A4').bgColor).toBe('#F8FAFC')
+    expect(mergedFormat('create_blank_calendar', 'A5').bgColor).toBeUndefined()
+    expect(mergedFormat('create_blank_calendar', 'A6').bgColor).toBe('#F8FAFC')
+  })
+
+  it('M2 (partial): AP aging bucket columns widened to 12', () => {
+    const widths = TEMPLATE_SPECS['create_accounts_payable_aging'].columnWidths
+    expect(widths).toMatchObject({ G: 12, H: 12, I: 12, J: 12 })
+  })
+
+  it('T3: both mileage templates deduct at the same $0.67 rate', () => {
+    for (const tool of ['create_mileage_tracker', 'create_mileage_log']) {
+      for (const [id, cell] of Object.entries(TEMPLATE_SPECS[tool].cells)) {
+        if (cell.formula?.includes('*0.')) expect(cell.formula, `${tool} ${id}`).toContain('*0.67')
+      }
+    }
   })
 })

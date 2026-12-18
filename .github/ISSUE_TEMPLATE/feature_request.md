@@ -12,7 +12,7 @@ What problem does this solve? (e.g. "I want to track inventory without formulas"
 
 ## Proposed solution
 
-Describe what you'd like smartsh!t to do.
+Describe what you'd like smartsht to do.
 
 ## Alternatives considered
 

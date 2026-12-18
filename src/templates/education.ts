@@ -412,7 +412,6 @@ export const educationTemplates: TemplateSpec[] = [
           "B6"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right"
         }
       },
@@ -2048,11 +2047,18 @@ export const educationTemplates: TemplateSpec[] = [
         "ids": [
           "C4",
           "C6",
-          "C8",
-          "C11"
+          "C8"
         ],
         "format": {
           "numberFormat": "number-int",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "C11"
+        ],
+        "format": {
           "textAlign": "right"
         }
       },
@@ -2797,7 +2803,6 @@ export const educationTemplates: TemplateSpec[] = [
         ],
         "format": {
           "bgColor": "#F8FAFC",
-          "numberFormat": "date",
           "textAlign": "right"
         }
       },
@@ -2854,7 +2859,6 @@ export const educationTemplates: TemplateSpec[] = [
           "B6"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right"
         }
       },

@@ -1719,7 +1719,6 @@ export const smallBusinessSalesTemplates: TemplateSpec[] = [
           "A9"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
@@ -2433,6 +2432,370 @@ export const smallBusinessSalesTemplates: TemplateSpec[] = [
       "E": 20,
       "F": 20,
       "G": 20
+    },
+    "frozenRows": 3
+  },
+  {
+    "tool": "create_unit_economics",
+    "label": "unit economics",
+    "cells": {
+      "A1": {
+        "value": "Unit Economics — SaaS"
+      },
+      "A2": {
+        "value": "Example B2B SaaS figures — replace with your own"
+      },
+      "A3": {
+        "value": "Metric"
+      },
+      "B3": {
+        "value": "Value"
+      },
+      "C3": {
+        "value": "Notes"
+      },
+      "A4": {
+        "value": "Customers"
+      },
+      "B4": {
+        "value": 240
+      },
+      "C4": {
+        "value": "Active paying accounts"
+      },
+      "A5": {
+        "value": "ARPU (monthly)"
+      },
+      "B5": {
+        "value": 180
+      },
+      "C5": {
+        "value": "Revenue per customer"
+      },
+      "A6": {
+        "value": "Monthly Revenue"
+      },
+      "B6": {
+        "value": null,
+        "formula": "=B4*B5"
+      },
+      "C6": {
+        "value": "Customers × ARPU"
+      },
+      "A7": {
+        "value": "Gross Margin %"
+      },
+      "B7": {
+        "value": 0.78
+      },
+      "C7": {
+        "value": "After hosting and support"
+      },
+      "A8": {
+        "value": "Gross Profit / Customer"
+      },
+      "B8": {
+        "value": null,
+        "formula": "=B5*B7"
+      },
+      "C8": {
+        "value": "Per month"
+      },
+      "A9": {
+        "value": "CAC"
+      },
+      "B9": {
+        "value": 450
+      },
+      "C9": {
+        "value": "Fully loaded acquisition cost"
+      },
+      "A10": {
+        "value": "Avg Retention (months)"
+      },
+      "B10": {
+        "value": 30
+      },
+      "C10": {
+        "value": "Average customer lifetime"
+      },
+      "A11": {
+        "value": "LTV (gross profit)"
+      },
+      "B11": {
+        "value": null,
+        "formula": "=B8*B10"
+      },
+      "C11": {
+        "value": "Per customer"
+      },
+      "A12": {
+        "value": "LTV : CAC"
+      },
+      "B12": {
+        "value": null,
+        "formula": "=IF(B9=0,0,B11/B9)"
+      },
+      "C12": {
+        "value": "Ratio — above 3 is healthy"
+      },
+      "A13": {
+        "value": "Payback (months)"
+      },
+      "B13": {
+        "value": null,
+        "formula": "=IF(B8=0,0,B9/B8)"
+      },
+      "C13": {
+        "value": "Months to recover CAC"
+      }
+    },
+    "formats": [
+      {
+        "ids": [
+          "A1"
+        ],
+        "format": {
+          "bold": true,
+          "fontSize": 16,
+          "fontColor": "#1E3A8A"
+        }
+      },
+      {
+        "ids": [
+          "A2"
+        ],
+        "format": {
+          "fontColor": "#64748B",
+          "fontSize": 12
+        }
+      },
+      {
+        "ids": [
+          "A3",
+          "B3",
+          "C3"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#1E3A8A",
+          "fontColor": "#FFFFFF",
+          "borders": {
+            "bottom": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
+          "A5",
+          "C5"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "A7",
+          "C7"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "A9",
+          "C9"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "A11",
+          "C11"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "A13",
+          "C13"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC"
+        }
+      },
+      {
+        "ids": [
+          "B4"
+        ],
+        "format": {
+          "fontColor": "#1D4ED8",
+          "bgColor": "#EFF6FF"
+        }
+      },
+      {
+        "ids": [
+          "B5"
+        ],
+        "format": {
+          "fontColor": "#1D4ED8",
+          "bgColor": "#EFF6FF"
+        }
+      },
+      {
+        "ids": [
+          "B7"
+        ],
+        "format": {
+          "fontColor": "#1D4ED8",
+          "bgColor": "#EFF6FF"
+        }
+      },
+      {
+        "ids": [
+          "B9"
+        ],
+        "format": {
+          "fontColor": "#1D4ED8",
+          "bgColor": "#EFF6FF"
+        }
+      },
+      {
+        "ids": [
+          "B10"
+        ],
+        "format": {
+          "fontColor": "#1D4ED8",
+          "bgColor": "#EFF6FF"
+        }
+      },
+      {
+        "ids": [
+          "B4"
+        ],
+        "format": {
+          "numberFormat": "number-int",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B5"
+        ],
+        "format": {
+          "numberFormat": "currency",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B6"
+        ],
+        "format": {
+          "numberFormat": "currency",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B7"
+        ],
+        "format": {
+          "numberFormat": "percent",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B8"
+        ],
+        "format": {
+          "numberFormat": "currency",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B9"
+        ],
+        "format": {
+          "numberFormat": "currency",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B10"
+        ],
+        "format": {
+          "numberFormat": "number-int",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B11"
+        ],
+        "format": {
+          "numberFormat": "currency",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B12"
+        ],
+        "format": {
+          "numberFormat": "number",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "B13"
+        ],
+        "format": {
+          "numberFormat": "number",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "A6",
+          "B6"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#E2E8F0",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
+          "A11",
+          "B11"
+        ],
+        "format": {
+          "bold": true,
+          "bgColor": "#DBEAFE",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      }
+    ],
+    "columnWidths": {
+      "A": 34,
+      "B": 16,
+      "C": 32
     },
     "frozenRows": 3
   }

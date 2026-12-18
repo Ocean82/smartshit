@@ -65,6 +65,12 @@ function cloneCell(cell: CellData): CellData {
  * Numbers sort numerically, strings sort locale-aware.
  */
 function extractSortKey(computed: string): number | string {
+  // ISO dates sort chronologically by epoch ms. Without this branch
+  // parseFloat collapses every same-year date to the year alone.
+  if (/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?$/.test(computed.trim())) {
+    const epoch = Date.parse(computed.trim())
+    if (!isNaN(epoch)) return epoch
+  }
   const num = parseFloat(computed.replace(/[$€£¥,\s]/g, ''))
   return isNaN(num) ? computed.toLowerCase() : num
 }
