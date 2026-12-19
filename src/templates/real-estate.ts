@@ -2251,7 +2251,7 @@ export const realEstateTemplates: TemplateSpec[] = [
         "value": "Leaking faucet in kitchen"
       },
       "C4": {
-        "value": 45547
+        "value": 46277
       },
       "D4": {
         "value": "Ace Plumbing"
@@ -2263,7 +2263,7 @@ export const realEstateTemplates: TemplateSpec[] = [
         "value": "Completed"
       },
       "G4": {
-        "value": 45549
+        "value": 46279
       },
       "A5": {
         "value": "456 Oak Ave, Unit 1"
@@ -2272,7 +2272,7 @@ export const realEstateTemplates: TemplateSpec[] = [
         "value": "Broken window latch"
       },
       "C5": {
-        "value": 45553
+        "value": 46283
       },
       "D5": {
         "value": "HandyPro Services"
@@ -2284,7 +2284,7 @@ export const realEstateTemplates: TemplateSpec[] = [
         "value": "Completed"
       },
       "G5": {
-        "value": 45555
+        "value": 46285
       },
       "A6": {
         "value": "789 Elm Dr, Unit 3"
@@ -2293,7 +2293,7 @@ export const realEstateTemplates: TemplateSpec[] = [
         "value": "HVAC not cooling"
       },
       "C6": {
-        "value": 45566
+        "value": 46296
       },
       "D6": {
         "value": "CoolAir HVAC"
@@ -2314,7 +2314,7 @@ export const realEstateTemplates: TemplateSpec[] = [
         "value": "Garage door motor failure"
       },
       "C7": {
-        "value": 45570
+        "value": 46300
       },
       "D7": {
         "value": "DoorTech Inc"
@@ -2723,14 +2723,21 @@ export const realEstateTemplates: TemplateSpec[] = [
       {
         "ids": [
           "B4",
+          "C4",
+          "D4"
+        ],
+        "format": {
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "B6",
           "B8",
           "B10",
-          "C4",
           "C6",
           "C8",
           "C10",
-          "D4",
           "D6",
           "D8",
           "D10"

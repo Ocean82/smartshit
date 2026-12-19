@@ -60,13 +60,38 @@ function cloneCell(cell: CellData): CellData {
   }
 }
 
+const ISO_DATE_RE =
+  /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/
+
+/** Excel serial day (1900 date system, including the Lotus 1-2-3 bug) to epoch ms. */
+function excelSerialToEpochMs(serial: number): number {
+  // For serials >= 60, Excel's phantom 1900-02-29 means the real day is one less.
+  const adjusted = serial >= 60 ? serial - 1 : serial
+  return Math.round((adjusted - 25568) * 86400000)
+}
+
+function isEpochMs(n: number): boolean {
+  return Math.abs(n) >= 1e10
+}
+
+function isExcelSerial(n: number): boolean {
+  return Number.isFinite(n) && Math.abs(n) < 1e7
+}
+
 /**
  * Extract a sort key from a cell display value.
  * Numbers sort numerically, strings sort locale-aware.
  */
 function extractSortKey(computed: string): number | string {
-  const num = parseFloat(computed.replace(/[$€£¥,\s]/g, ''))
-  return isNaN(num) ? computed.toLowerCase() : num
+  const raw = computed.trim()
+  // ISO dates/timestamps sort chronologically by epoch ms. Without this branch
+  // parseFloat collapses every same-year date to the year alone.
+  if (ISO_DATE_RE.test(raw)) {
+    const epoch = Date.parse(raw)
+    if (!isNaN(epoch)) return epoch
+  }
+  const num = parseFloat(raw.replace(/[$€£¥,\s]/g, ''))
+  return isNaN(num) ? raw.toLowerCase() : num
 }
 
 /**
@@ -75,11 +100,53 @@ function extractSortKey(computed: string): number | string {
  */
 function compareSortKeys(a: number | string, b: number | string, direction: SortDirection): number {
   if (typeof a === 'number' && typeof b === 'number') {
-    return direction === 'asc' ? a - b : b - a
+    let left = a
+    let right = b
+    // ISO dates return epoch ms; Excel serial dates return day counts. Normalize
+    // to the same scale when one is epoch-ms and the other is a serial.
+    if (isEpochMs(left) && isExcelSerial(right)) right = excelSerialToEpochMs(right)
+    else if (isExcelSerial(left) && isEpochMs(right)) left = excelSerialToEpochMs(left)
+    return direction === 'asc' ? left - right : right - left
   }
   const aStr = String(a)
   const bStr = String(b)
   return direction === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr)
+}
+
+const A1_REF_RE = /(?<![A-Za-z])(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7})/g
+
+function adjustFormulaRefsForMovedRows(
+  formula: string,
+  deltaRow: number,
+  movedOriginalRows: ReadonlySet<number>,
+): string {
+  return formula.replace(A1_REF_RE, (match, colAbs: string, colStr: string, rowAbs: string, rowStr: string) => {
+    const rowIndex = parseInt(rowStr, 10) - 1
+    if (rowAbs || !movedOriginalRows.has(rowIndex)) return match
+    return `${colAbs}${colStr}${rowAbs}${String(rowIndex + 1 + deltaRow)}`
+  })
+}
+
+function isSectionHeaderRow(sheet: SheetData, row: number, lastCol: number): boolean {
+  let nonEmpty = 0
+  let hasText = false
+  let firstNonEmptyCol = -1
+  for (let c = 0; c <= lastCol; c++) {
+    const cell = sheet.cells[refToCell(row, c)]
+    if (!cell) continue
+    const hasFormula = typeof cell.formula === 'string' && cell.formula.trim() !== ''
+    const hasValue = cell.value !== null && cell.value !== undefined && String(cell.value).trim() !== ''
+    if (!hasFormula && !hasValue) continue
+    if (firstNonEmptyCol === -1) firstNonEmptyCol = c
+    nonEmpty++
+    if (hasFormula) return false
+    if (typeof cell.value === 'number') return false
+    if (typeof cell.value === 'string' && cell.value.trim() !== '') hasText = true
+  }
+  // A sparse label-only row (e.g. "Day 1 — Fri, Dec 18") acts as a group header.
+  // Require a single text cell in a multi-column sheet so normal 1-2 column data
+  // rows are not misclassified.
+  return hasText && nonEmpty === 1 && firstNonEmptyCol === 0 && lastCol >= 2
 }
 
 /**
@@ -109,8 +176,8 @@ export function computeMultiSortedCellUpdates(
 
   const headerRow = findHeaderRow(sheet)
   const lastRow = findLastDataRow(sheet)
+  const lastCol = findLastDataCol(sheet)
   const summaryRows = findSummaryRowIndexes(sheet, getComputedValue)
-  const sortableRowIndexes: number[] = []
   const oldIds: string[] = []
 
   interface RowData {
@@ -119,19 +186,50 @@ export function computeMultiSortedCellUpdates(
     cells: Record<string, CellData>
   }
 
-  const rows: RowData[] = []
+  const writes: Record<string, CellData> = {}
 
-  for (let r = headerRow + 1; r <= lastRow; r++) {
-    // Keep totals/subtotals anchored instead of sorting them into detail rows.
-    if (summaryRows.has(r)) continue
-    sortableRowIndexes.push(r)
-    // Compute sort keys for all rule columns
-    const sortKeys = rules.map((rule) => {
-      const computed = getComputedValue(r, rule.column)
-      return extractSortKey(computed)
+  // Sort contiguous data segments independently. Section headers and summary rows
+  // are anchors; they stay in place and prevent rows from crossing group boundaries.
+  let segmentRowIndexes: number[] = []
+  let segmentRows: RowData[] = []
+
+  const flushSegment = () => {
+    if (segmentRows.length === 0) return
+    segmentRows.sort((a, b) => {
+      for (let i = 0; i < rules.length; i++) {
+        const cmp = compareSortKeys(a.sortKeys[i], b.sortKeys[i], rules[i].direction)
+        if (cmp !== 0) return cmp
+      }
+      // Stable: preserve original order for identical keys
+      return a.originalRow - b.originalRow
     })
 
-    // Collect all cells in this row
+    const movedOriginalRows = new Set(segmentRows.map((r) => r.originalRow))
+    for (let i = 0; i < segmentRows.length; i++) {
+      const targetRow = segmentRowIndexes[i]
+      const rowDelta = targetRow - segmentRows[i].originalRow
+      for (const [cellId, cell] of Object.entries(segmentRows[i].cells)) {
+        const ref = cellToRef(cellId)
+        const newCellId = refToCell(targetRow, ref.col)
+        const next = cloneCell(cell)
+        if (rowDelta !== 0 && typeof next.formula === 'string' && next.formula.trim() !== '') {
+          next.formula = adjustFormulaRefsForMovedRows(next.formula, rowDelta, movedOriginalRows)
+        }
+        writes[newCellId] = next
+      }
+    }
+    segmentRowIndexes = []
+    segmentRows = []
+  }
+
+  for (let r = headerRow + 1; r <= lastRow; r++) {
+    if (summaryRows.has(r) || isSectionHeaderRow(sheet, r, lastCol)) {
+      flushSegment()
+      continue
+    }
+    segmentRowIndexes.push(r)
+    const sortKeys = rules.map((rule) => extractSortKey(getComputedValue(r, rule.column)))
+
     const rowCells: Record<string, CellData> = {}
     for (const [cellId, cell] of Object.entries(sheet.cells)) {
       const ref = cellToRef(cellId)
@@ -141,29 +239,9 @@ export function computeMultiSortedCellUpdates(
       }
     }
 
-    rows.push({ originalRow: r, sortKeys, cells: rowCells })
+    segmentRows.push({ originalRow: r, sortKeys, cells: rowCells })
   }
-
-  // Stable multi-key sort
-  rows.sort((a, b) => {
-    for (let i = 0; i < rules.length; i++) {
-      const cmp = compareSortKeys(a.sortKeys[i], b.sortKeys[i], rules[i].direction)
-      if (cmp !== 0) return cmp
-    }
-    // Stable: preserve original order for identical keys
-    return a.originalRow - b.originalRow
-  })
-
-  // Rebuild cell map with new row positions
-  const writes: Record<string, CellData> = {}
-  for (let i = 0; i < rows.length; i++) {
-    const targetRow = sortableRowIndexes[i]
-    for (const [cellId, cell] of Object.entries(rows[i].cells)) {
-      const ref = cellToRef(cellId)
-      const newCellId = refToCell(targetRow, ref.col)
-      writes[newCellId] = cloneCell(cell)
-    }
-  }
+  flushSegment()
 
   const writeKeys = new Set(Object.keys(writes))
   const deletes = oldIds.filter((id) => !writeKeys.has(id))

@@ -37,10 +37,10 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Alice Nguyen"
       },
       "C4": {
-        "value": 45474
+        "value": 46204
       },
       "D4": {
-        "value": 45485
+        "value": 46215
       },
       "E4": {
         "value": 10
@@ -58,10 +58,10 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Carlos Ruiz"
       },
       "C5": {
-        "value": 45488
+        "value": 46218
       },
       "D5": {
-        "value": 45499
+        "value": 46229
       },
       "E5": {
         "value": 10
@@ -79,10 +79,10 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Mei Chen"
       },
       "C6": {
-        "value": 45495
+        "value": 46225
       },
       "D6": {
-        "value": 45520
+        "value": 46250
       },
       "E6": {
         "value": 20
@@ -100,10 +100,10 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "David Park"
       },
       "C7": {
-        "value": 45509
+        "value": 46239
       },
       "D7": {
-        "value": 45527
+        "value": 46257
       },
       "E7": {
         "value": 15
@@ -121,10 +121,10 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Fatima Ali"
       },
       "C8": {
-        "value": 45523
+        "value": 46253
       },
       "D8": {
-        "value": 45534
+        "value": 46264
       },
       "E8": {
         "value": 10
@@ -1494,10 +1494,10 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Project Kickoff"
       },
       "B5": {
-        "value": 45383
+        "value": 46113
       },
       "C5": {
-        "value": 45383
+        "value": 46113
       },
       "D5": {
         "value": "PM Team"
@@ -1512,10 +1512,10 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Design Sign-off"
       },
       "B6": {
-        "value": 45427
+        "value": 46157
       },
       "C6": {
-        "value": 45430
+        "value": 46160
       },
       "D6": {
         "value": "Carlos Ruiz"
@@ -1530,7 +1530,7 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Alpha Release"
       },
       "B7": {
-        "value": 45474
+        "value": 46204
       },
       "C7": {
         "value": "—"
@@ -1548,7 +1548,7 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Beta Testing"
       },
       "B8": {
-        "value": 45505
+        "value": 46235
       },
       "C8": {
         "value": "—"
@@ -1566,7 +1566,7 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "App Store Submission"
       },
       "B9": {
-        "value": 45536
+        "value": 46266
       },
       "C9": {
         "value": "—"
@@ -1800,7 +1800,7 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Scrum Master"
       },
       "E7": {
-        "value": 45481
+        "value": 46211
       },
       "F7": {
         "value": "Action"
@@ -1818,7 +1818,7 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "David Park"
       },
       "E8": {
-        "value": 45485
+        "value": 46215
       },
       "F8": {
         "value": "Action"
@@ -1836,7 +1836,7 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Alice Nguyen"
       },
       "E9": {
-        "value": 45481
+        "value": 46211
       },
       "F9": {
         "value": "Decided"
@@ -1872,7 +1872,15 @@ export const projectManagementTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "E6",
+          "E6"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "E8"
         ],
         "format": {
@@ -1945,7 +1953,14 @@ export const projectManagementTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "E5",
+          "E5"
+        ],
+        "format": {
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "E7",
           "E9"
         ],
@@ -2022,13 +2037,13 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Phase 1"
       },
       "C5": {
-        "value": 45422
+        "value": 46152
       },
       "D5": {
-        "value": 45421
+        "value": 46151
       },
       "E5": {
-        "value": 45424
+        "value": 46154
       },
       "F5": {
         "value": 5000
@@ -2043,13 +2058,13 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Phase 2"
       },
       "C6": {
-        "value": 45458
+        "value": 46188
       },
       "D6": {
-        "value": 45457
+        "value": 46187
       },
       "E6": {
-        "value": 45463
+        "value": 46193
       },
       "F6": {
         "value": 12000
@@ -2064,10 +2079,10 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Phase 2"
       },
       "C7": {
-        "value": 45474
+        "value": 46204
       },
       "D7": {
-        "value": 45476
+        "value": 46206
       },
       "E7": {
         "value": "—"
@@ -2085,7 +2100,7 @@ export const projectManagementTemplates: TemplateSpec[] = [
         "value": "Phase 3"
       },
       "C8": {
-        "value": 45505
+        "value": 46235
       },
       "D8": {
         "value": "—"
@@ -2453,6 +2468,25 @@ export const projectManagementTemplates: TemplateSpec[] = [
           "E3",
           "F3",
           "G3",
+          "A7",
+          "B7",
+          "C7",
+          "D7",
+          "A5",
+          "B5",
+          "C5",
+          "D5",
+          "E5",
+          "F5",
+          "G5"
+        ],
+        "format": {
+          "numberFormat": "number-int",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "A4",
           "B4",
           "C4",
@@ -2466,26 +2500,7 @@ export const projectManagementTemplates: TemplateSpec[] = [
           "D6",
           "E6",
           "F6",
-          "G6",
-          "A7",
-          "B7",
-          "C7",
-          "D7"
-        ],
-        "format": {
-          "numberFormat": "number-int",
-          "textAlign": "right"
-        }
-      },
-      {
-        "ids": [
-          "A5",
-          "B5",
-          "C5",
-          "D5",
-          "E5",
-          "F5",
-          "G5"
+          "G6"
         ],
         "format": {
           "numberFormat": "number-int",

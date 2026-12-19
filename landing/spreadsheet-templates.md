@@ -1,6 +1,6 @@
 ---
-title: "131 Free Spreadsheet Templates: Budgets, Invoices | smartsht"
-description: "Pick from 131 free spreadsheet templates for budgets, invoices, expense reports and trackers. Edit in your browser and export to Excel. No account needed."
+title: "134 Free Spreadsheet Templates: Budgets, Invoices | smartsht"
+description: "Pick from 134 free spreadsheet templates for budgets, invoices, expense reports and trackers. Edit in your browser and export to Excel. No account needed."
 image: "https://smartsht.com/og-image.png"
 ---
 
@@ -8,21 +8,21 @@ image: "https://smartsht.com/og-image.png"
 
 # Free spreadsheet templates
 
-131 templates. Open in your browser, no account needed.
+134 templates. Open in your browser, no account needed.
 
-smartsht includes 131 spreadsheet templates for budgets, invoices, expense reports, trackers and calculators. Pick one, and it opens as a normal spreadsheet you can edit, extend and export to Excel. You can also describe what you need in chat, such as "build a wedding budget", and the assistant builds the sheet.
+smartsht includes 134 spreadsheet templates for budgets, invoices, expense reports, trackers and calculators. Pick one, and it opens as a normal spreadsheet you can edit, extend and export to Excel. You can also describe what you need in chat, such as "build a wedding budget", and the assistant builds the sheet.
 
 ## Personal finance (19)
 
 Wedding budget, student loan payoff, retirement calculator, emergency fund, debt snowball, savings goal, net worth tracker, holiday budget, travel budget, baby budget, college savings, subscription tracker, net worth calculator, emergency fund planner, investment portfolio tracker, bill pay calendar, job application tracker, trip itinerary and costs, and vehicle maintenance and fuel log. The core set also has a monthly budget template and an expense report.
 
-## Small business (27)
+## Small business (30)
 
-**Accounting:** profit and loss statement, cash flow forecast, quarterly tax estimator, accounts receivable aging, break-even analysis, business expense report, mileage log, annual budget versus actual, balance sheet, payroll register, and accounts payable aging.
+**Accounting:** profit and loss statement, cash flow forecast, quarterly tax estimator, accounts receivable aging, break-even analysis, business expense report, mileage log, annual budget versus actual, balance sheet, payroll register, accounts payable aging, and startup costs.
 
-**Sales:** sales pipeline CRM, revenue dashboard, marketing campaign budget, lead tracking, customer churn calculator, social media calendar, email campaign metrics, and competitor analysis.
+**Sales:** sales pipeline CRM, revenue dashboard, marketing campaign budget, lead tracking, customer churn calculator, social media calendar, email campaign metrics, competitor analysis, and unit economics.
 
-**Operations:** employee schedule, PTO tracker, hiring pipeline, vendor manager, inventory reorder, meeting agenda, performance review, and onboarding checklist.
+**Operations:** employee schedule, PTO tracker, hiring pipeline, vendor manager, inventory reorder, meeting agenda, performance review, onboarding checklist, and inventory tracker for stock valuation.
 
 ## Freelancers (14)
 
@@ -50,6 +50,8 @@ Project timeline, sprint planning, resource allocation, project budget, risk reg
 
 **Legal and compliance:** contract renewal calendar, legal matter tracker, compliance audit checklist, NDA log, insurance policy tracker, and regulatory filing deadlines.
 
+The core set also includes a SaaS financial model demo covering ARR growth, operating expenses, and EBITDA.
+
 ## How to use a template
 
 1. Open [smartsht](https://smartsht.com/app) and choose Start with a template.
@@ -67,7 +69,7 @@ Templates are starting points for tracking numbers. They are not tax, legal or c
 
 ### Are the spreadsheet templates free?
 
-Yes. All 131 templates are on the Free plan. You can open them without a credit card.
+Yes. All 134 templates are on the Free plan. You can open them without a credit card.
 
 ### How do I use a template?
 
@@ -90,5 +92,5 @@ No. They are starting points for tracking numbers. Check tax, legal and complian
 Turn a bank statement into a budget with the [bank CSV categorizer](https://smartsht.com/bank-csv-categorizer), see [how smartsht fits into your workflow](https://smartsht.com/works-with-excel-and-sheets), or go back to the [homepage](https://smartsht.com/).
 
 ```json
-{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://smartsht.com/spreadsheet-templates#webpage","url":"https://smartsht.com/spreadsheet-templates","name":"131 Free Spreadsheet Templates: Budgets, Invoices | smartsht","description":"Pick from 131 free spreadsheet templates for budgets, invoices, expense reports and trackers. Edit in your browser and export to Excel. No account needed.","isPartOf":{"@id":"https://smartsht.com/#website"},"about":{"@id":"https://smartsht.com/#app"},"dateModified":"2026-12-17","inLanguage":"en-US","breadcrumb":{"@id":"https://smartsht.com/spreadsheet-templates#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://smartsht.com/spreadsheet-templates#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://smartsht.com/"},{"@type":"ListItem","position":2,"name":"Spreadsheet templates","item":"https://smartsht.com/spreadsheet-templates"}]},{"@type":"FAQPage","@id":"https://smartsht.com/spreadsheet-templates#faq","isPartOf":{"@id":"https://smartsht.com/spreadsheet-templates#webpage"},"mainEntity":[{"@type":"Question","name":"Are the spreadsheet templates free?","acceptedAnswer":{"@type":"Answer","text":"Yes. All 131 templates are on the Free plan. You can open them without a credit card."}},{"@type":"Question","name":"How do I use a template?","acceptedAnswer":{"@type":"Answer","text":"Open smartsht, choose Start with a template, search or pick a category, and select one. It opens as a normal spreadsheet that you can edit. You can also describe what you want in chat, such as a wedding budget or an invoice."}},{"@type":"Question","name":"Can I use a template in Excel?","acceptedAnswer":{"@type":"Answer","text":"Yes. Export the finished sheet to .xlsx or CSV and open it in Excel or Google Sheets."}},{"@type":"Question","name":"Can I change a template after I open it?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every template is an ordinary spreadsheet. Edit the cells, add rows, change formulas, or ask the assistant to adjust it."}},{"@type":"Question","name":"Are the templates tax or legal advice?","acceptedAnswer":{"@type":"Answer","text":"No. They are starting points for tracking numbers. Check tax, legal and compliance templates against current rules or with a professional before you rely on them."}}]}]}
+{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://smartsht.com/spreadsheet-templates#webpage","url":"https://smartsht.com/spreadsheet-templates","name":"134 Free Spreadsheet Templates: Budgets, Invoices | smartsht","description":"Pick from 134 free spreadsheet templates for budgets, invoices, expense reports and trackers. Edit in your browser and export to Excel. No account needed.","isPartOf":{"@id":"https://smartsht.com/#website"},"about":{"@id":"https://smartsht.com/#app"},"dateModified":"2026-12-17","inLanguage":"en-US","breadcrumb":{"@id":"https://smartsht.com/spreadsheet-templates#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://smartsht.com/spreadsheet-templates#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://smartsht.com/"},{"@type":"ListItem","position":2,"name":"Spreadsheet templates","item":"https://smartsht.com/spreadsheet-templates"}]},{"@type":"FAQPage","@id":"https://smartsht.com/spreadsheet-templates#faq","isPartOf":{"@id":"https://smartsht.com/spreadsheet-templates#webpage"},"mainEntity":[{"@type":"Question","name":"Are the spreadsheet templates free?","acceptedAnswer":{"@type":"Answer","text":"Yes. All 134 templates are on the Free plan. You can open them without a credit card."}},{"@type":"Question","name":"How do I use a template?","acceptedAnswer":{"@type":"Answer","text":"Open smartsht, choose Start with a template, search or pick a category, and select one. It opens as a normal spreadsheet that you can edit. You can also describe what you want in chat, such as a wedding budget or an invoice."}},{"@type":"Question","name":"Can I use a template in Excel?","acceptedAnswer":{"@type":"Answer","text":"Yes. Export the finished sheet to .xlsx or CSV and open it in Excel or Google Sheets."}},{"@type":"Question","name":"Can I change a template after I open it?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every template is an ordinary spreadsheet. Edit the cells, add rows, change formulas, or ask the assistant to adjust it."}},{"@type":"Question","name":"Are the templates tax or legal advice?","acceptedAnswer":{"@type":"Answer","text":"No. They are starting points for tracking numbers. Check tax, legal and compliance templates against current rules or with a professional before you rely on them."}}]}]}
 ```

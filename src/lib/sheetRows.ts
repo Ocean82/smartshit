@@ -20,6 +20,7 @@ export function getSheetBounds(sheet: SheetData): SheetBounds {
 /** Labels that unambiguously identify an aggregate/summary row. */
 const EXACT_SUMMARY_LABEL = /^(?:(?:grand|annual)\s+)?(?:sub)?totals?\s*:?$/i
 const PREFIXED_SUMMARY_LABEL = /^(?:(?:grand|annual)\s+)?(?:sub)?totals?\s+\S+/i
+const SUFFIXED_SUMMARY_LABEL = /\S.*\b(?:sub)?totals?\s*:?$/i
 const KNOWN_SUMMARY_LABEL = /^(?:(?:grand|annual)\s+)?(?:sub)?totals?\s+(?:amount|income|expenses?|revenue|cogs|costs?|cash\s+receipts|opex|paid|interest|investment|payments?|outstanding|inventory\s+value|budget|contributions?|assets?|liabilities|payroll|employees?|tasks?|credits?|potential|applied|sets?|lost|\d+-year\s+cost)\s*:?$/i
 
 function displayValue(
@@ -54,6 +55,7 @@ export function findSummaryRowIndexes(
     let hasExactLabel = false
     let hasKnownSummaryLabel = false
     let hasPrefixedLabel = false
+    let hasSuffixedLabel = false
     let hasFormula = false
 
     for (let col = 0; col <= maxCol; col++) {
@@ -64,9 +66,10 @@ export function findSummaryRowIndexes(
       if (EXACT_SUMMARY_LABEL.test(value)) hasExactLabel = true
       else if (KNOWN_SUMMARY_LABEL.test(value)) hasKnownSummaryLabel = true
       else if (PREFIXED_SUMMARY_LABEL.test(value)) hasPrefixedLabel = true
+      else if (SUFFIXED_SUMMARY_LABEL.test(value)) hasSuffixedLabel = true
     }
 
-    if (hasExactLabel || hasKnownSummaryLabel || (hasPrefixedLabel && hasFormula)) {
+    if (hasExactLabel || hasKnownSummaryLabel || ((hasPrefixedLabel || hasSuffixedLabel) && hasFormula)) {
       rows.add(row)
     }
   }

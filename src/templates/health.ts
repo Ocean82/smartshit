@@ -137,12 +137,20 @@ export const healthTemplates: TemplateSpec[] = [
       {
         "ids": [
           "A5",
-          "A7",
-          "A11"
+          "A7"
         ],
         "format": {
           "bgColor": "#F8FAFC",
           "numberFormat": "date",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "A11"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC",
           "textAlign": "right"
         }
       },
@@ -217,7 +225,6 @@ export const healthTemplates: TemplateSpec[] = [
           "A10"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
@@ -727,13 +734,21 @@ export const healthTemplates: TemplateSpec[] = [
       {
         "ids": [
           "A5",
-          "A7",
+          "A7"
+        ],
+        "format": {
+          "bgColor": "#F8FAFC",
+          "numberFormat": "date",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "A10",
           "A13"
         ],
         "format": {
           "bgColor": "#F8FAFC",
-          "numberFormat": "date",
           "textAlign": "right"
         }
       },
@@ -767,11 +782,18 @@ export const healthTemplates: TemplateSpec[] = [
         "ids": [
           "A4",
           "A6",
-          "A8",
-          "A11"
+          "A8"
         ],
         "format": {
           "numberFormat": "date",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "A11"
+        ],
+        "format": {
           "textAlign": "right"
         }
       },
@@ -795,7 +817,6 @@ export const healthTemplates: TemplateSpec[] = [
           "A12"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
@@ -1302,7 +1323,6 @@ export const healthTemplates: TemplateSpec[] = [
           "A9"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
@@ -1782,7 +1802,7 @@ export const healthTemplates: TemplateSpec[] = [
         "value": "Dr. Martinez"
       },
       "F4": {
-        "value": 45366
+        "value": 46096
       },
       "G4": {
         "value": 22
@@ -1803,7 +1823,7 @@ export const healthTemplates: TemplateSpec[] = [
         "value": "Dr. Martinez"
       },
       "F5": {
-        "value": 45352
+        "value": 46082
       },
       "G5": {
         "value": 14
@@ -1824,7 +1844,7 @@ export const healthTemplates: TemplateSpec[] = [
         "value": "Dr. Chen"
       },
       "F6": {
-        "value": 45392
+        "value": 46122
       },
       "G6": {
         "value": 48
@@ -1845,7 +1865,7 @@ export const healthTemplates: TemplateSpec[] = [
         "value": "Dr. Martinez"
       },
       "F7": {
-        "value": 45432
+        "value": 46162
       },
       "G7": {
         "value": 90
@@ -1889,7 +1909,6 @@ export const healthTemplates: TemplateSpec[] = [
         ],
         "format": {
           "bgColor": "#F8FAFC",
-          "numberFormat": "number-int",
           "textAlign": "right"
         }
       },
@@ -1964,7 +1983,14 @@ export const healthTemplates: TemplateSpec[] = [
       {
         "ids": [
           "B4",
-          "B6",
+          "B6"
+        ],
+        "format": {
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
           "B10"
         ],
         "format": {

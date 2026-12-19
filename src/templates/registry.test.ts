@@ -22,9 +22,9 @@ function makeRecorder() {
 }
 
 describe('template registry', () => {
-  it('contains 131 data templates with unique tool names', () => {
-    expect(ALL_TEMPLATE_SPECS.length).toBe(131);
-    expect(Object.keys(TEMPLATE_SPECS).length).toBe(131);
+  it('contains 134 data templates with unique tool names', () => {
+    expect(ALL_TEMPLATE_SPECS.length).toBe(134);
+    expect(Object.keys(TEMPLATE_SPECS).length).toBe(134);
   });
 
   it('every spec has cells and a label', () => {

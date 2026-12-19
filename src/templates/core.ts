@@ -202,7 +202,7 @@ export const coreTemplates: TemplateSpec[] = [
         "formula": "=C20-B20"
       },
       "A22": {
-        "value": "📊 NET BALANCE"
+        "value": "NET BALANCE"
       },
       "B22": {
         "value": null,
@@ -1502,7 +1502,7 @@ export const coreTemplates: TemplateSpec[] = [
         "value": "Invoice #: INV-001"
       },
       "A3": {
-        "value": "Date: 2024-01-15"
+        "value": "Date: 2026-01-15"
       },
       "A5": {
         "value": "From:"
@@ -1674,7 +1674,19 @@ export const coreTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "D18",
+          "D18"
+        ],
+        "format": {
+          "bgColor": "#DBEAFE",
+          "textAlign": "right",
+          "bold": true,
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
           "E18"
         ],
         "format": {
@@ -1754,7 +1766,6 @@ export const coreTemplates: TemplateSpec[] = [
         "ids": [
           "D11",
           "D13",
-          "D17",
           "E11",
           "E13",
           "E17"
@@ -1766,7 +1777,27 @@ export const coreTemplates: TemplateSpec[] = [
       },
       {
         "ids": [
-          "D16",
+          "D17"
+        ],
+        "format": {
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "D16"
+        ],
+        "format": {
+          "textAlign": "right",
+          "bold": true,
+          "bgColor": "#E2E8F0",
+          "borders": {
+            "top": "1px solid #94A3B8"
+          }
+        }
+      },
+      {
+        "ids": [
           "E16"
         ],
         "format": {
@@ -1954,11 +1985,18 @@ export const coreTemplates: TemplateSpec[] = [
           "B6",
           "B9",
           "C4",
-          "C6",
-          "C9"
+          "C6"
         ],
         "format": {
           "numberFormat": "currency",
+          "textAlign": "right"
+        }
+      },
+      {
+        "ids": [
+          "C9"
+        ],
+        "format": {
           "textAlign": "right"
         }
       },
@@ -2124,7 +2162,6 @@ export const coreTemplates: TemplateSpec[] = [
           "A10"
         ],
         "format": {
-          "numberFormat": "date",
           "textAlign": "right",
           "bold": true,
           "bgColor": "#DBEAFE",
